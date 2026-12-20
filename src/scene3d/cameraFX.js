@@ -5,14 +5,15 @@ import * as THREE from 'three';
  * và chiếu tọa độ 3D sang % màn hình cho Floating Damage.
  */
 export function createCameraFX(camera) {
-  let mode = 'BATTLE';
+  let mode = 'INTRO';
+  let elapsed = 0;
   let shakeIntensity = 0;
   let shakeDuration = 0;
   let shakeTimer = 0;
   let hitStopRemaining = 0;
 
-  const targetPos = new THREE.Vector3(-2.35, 3.25, 7.6);
-  const targetLook = new THREE.Vector3(0.35, 2.3, -4.6);
+  const targetPos = new THREE.Vector3(0, 4.1, 10.6);
+  const targetLook = new THREE.Vector3(0.2, 2.3, -4.6);
   const currentLook = targetLook.clone();
   const shakeOffset = new THREE.Vector3();
 
@@ -47,7 +48,15 @@ export function createCameraFX(camera) {
       };
     },
     update(dt) {
-      if (mode === 'ULTIMATE') {
+      elapsed += dt;
+      if (mode === 'INTRO') {
+        targetPos.set(
+          Math.sin(elapsed * 0.25) * 4.8,
+          4.15 + Math.sin(elapsed * 0.5) * 0.22,
+          10.6
+        );
+        targetLook.set(0.2, 2.4, -4.6);
+      } else if (mode === 'ULTIMATE') {
         targetPos.set(-3.1, 4.35, 10.2);
         targetLook.set(0.35, 2.5, -4.9);
       } else if (mode === 'RESULT') {
