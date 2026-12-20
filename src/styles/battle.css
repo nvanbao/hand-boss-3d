@@ -1,0 +1,294 @@
+/* Battle HUD Milestone 2 — 100% đơn vị tương đối (TUYỆT ĐỐI KHÔNG dùng px) */
+
+.battle-hud {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: clamp(0.65rem, 2vmin, 1.35rem);
+  pointer-events: none;
+  z-index: 12;
+}
+
+.boss-hp-wrap {
+  width: 80%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: 0.75rem;
+  background: var(--glass-bg);
+  border: 0.09rem solid rgba(244, 63, 94, 0.55);
+  backdrop-filter: blur(0.6rem);
+  -webkit-backdrop-filter: blur(0.6rem);
+}
+
+.hp-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: clamp(0.64rem, 1.35vmin, 0.84rem);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.boss-label {
+  color: #fb7185;
+}
+
+.hp-track {
+  width: 100%;
+  height: clamp(0.55rem, 1.35vmin, 0.85rem);
+  border-radius: 99rem;
+  background: rgba(15, 23, 42, 0.85);
+  overflow: hidden;
+}
+
+.hp-fill-boss {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #dc2626, #f43f5e, #fb7185);
+  transition: width 120ms ease-out;
+}
+
+.hp-fill-player {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #06b6d4, #22d3ee, #67e8f9);
+  transition: width 120ms ease-out;
+}
+
+.event-banner {
+  padding: 0.4rem 1.15rem;
+  border-radius: 99rem;
+  font-size: clamp(0.8rem, 2.2vmin, 1.25rem);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.event-banner.visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.event-banner.telegraph {
+  background: rgba(239, 68, 68, 0.25);
+  border: 0.1rem solid #f87171;
+  color: #fecaca;
+}
+
+.event-banner.parry {
+  background: rgba(251, 191, 36, 0.28);
+  border: 0.1rem solid #fbbf24;
+  color: #fef08a;
+}
+
+.event-banner.ultimate {
+  background: rgba(232, 121, 249, 0.28);
+  border: 0.1rem solid #e879f9;
+  color: #fae8ff;
+}
+
+.battle-bottom-row {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.player-panel {
+  width: min(17.5rem, 48%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  pointer-events: auto;
+}
+
+.player-hp-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 0.7rem;
+  background: var(--glass-bg);
+  border: 0.09rem solid rgba(34, 211, 238, 0.5);
+  backdrop-filter: blur(0.6rem);
+  -webkit-backdrop-filter: blur(0.6rem);
+}
+
+.cam-control-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn-cam-mini {
+  padding: 0.36rem 0.78rem;
+  border-radius: 0.55rem;
+  border: 0.09rem solid var(--neon-cyan);
+  background: rgba(34, 211, 238, 0.16);
+  color: var(--text-primary);
+  font-size: clamp(0.64rem, 1.35vmin, 0.78rem);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.btn-cam-mini.live {
+  border-color: var(--neon-danger);
+  background: rgba(248, 113, 113, 0.18);
+}
+
+.cam-status-mini {
+  font-size: clamp(0.6rem, 1.25vmin, 0.74rem);
+  color: var(--text-muted);
+}
+
+.cam-status-mini.error {
+  color: var(--neon-danger);
+}
+
+/* 3 Radial Cooldown circles */
+.radial-bar {
+  display: flex;
+  gap: clamp(0.45rem, 1.4vmin, 0.85rem);
+}
+
+.radial-slot {
+  --cd-pct: 100%;
+  --ring-color: var(--neon-cyan);
+  width: clamp(3.3rem, 8.8vmin, 4.6rem);
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  padding: 0.22rem;
+  background: conic-gradient(var(--ring-color) var(--cd-pct), rgba(148, 163, 184, 0.22) 0%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0.9rem rgba(0, 0, 0, 0.45);
+}
+
+.radial-slot.guard {
+  --ring-color: var(--neon-amber);
+}
+
+.radial-slot.ultimate {
+  --ring-color: var(--neon-magenta);
+}
+
+.radial-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: rgba(7, 11, 24, 0.92);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.05;
+}
+
+.radial-icon {
+  font-size: clamp(0.85rem, 2.2vmin, 1.15rem);
+}
+
+.radial-text {
+  font-size: clamp(0.5rem, 1.05vmin, 0.64rem);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* Floating Damage */
+.damage-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 13;
+}
+
+.float-dmg {
+  position: absolute;
+  font-weight: 900;
+  font-size: clamp(0.95rem, 2.8vmin, 1.65rem);
+  text-shadow: 0 0 0.7rem rgba(0, 0, 0, 0.95);
+  transform: translate(-50%, -50%);
+  animation: dmgRise 800ms ease-out forwards;
+}
+
+.float-dmg.attack {
+  color: var(--neon-cyan);
+}
+
+.float-dmg.parry {
+  color: #fde047;
+  font-size: clamp(1.15rem, 3.3vmin, 2rem);
+}
+
+.float-dmg.ultimate {
+  color: var(--neon-magenta);
+  font-size: clamp(1.3rem, 3.8vmin, 2.35rem);
+}
+
+.float-dmg.player-hit {
+  color: var(--neon-danger);
+}
+
+@keyframes dmgRise {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+  25% {
+    transform: translate(-50%, -110%) scale(1.18);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -220%) scale(0.95);
+  }
+}
+
+/* Temporary Victory / Game Over Screen */
+.result-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.7rem, 2vmin, 1.2rem);
+  padding: 1.5rem;
+  background: rgba(4, 7, 17, 0.72);
+  backdrop-filter: blur(0.4rem);
+  -webkit-backdrop-filter: blur(0.4rem);
+  z-index: 18;
+  transition: opacity 200ms ease;
+}
+
+.result-overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.result-title {
+  font-size: clamp(1.8rem, 6.2vmin, 3.4rem);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--neon-cyan);
+  text-shadow: 0 0 1.6rem rgba(34, 211, 238, 0.55);
+}
+
+.result-title.lose {
+  color: var(--neon-danger);
+  text-shadow: 0 0 1.6rem rgba(248, 113, 113, 0.55);
+}

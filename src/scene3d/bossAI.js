@@ -1,17 +1,24 @@
 /**
- * Logic Boss & chu kỳ Telegraph 3D (có cửa sổ Parry & Phase 2 khi HP < 50%).
+ * Boss AI chu kỳ rõ ràng:
+ * idle -> telegraph (1.5s báo hiệu đỏ) -> attack (cửa sổ Parry 0.35s) -> recover (hoặc stunned nếu bị Parry).
  */
+const TELEGRAPH_DURATION = 1.5;
+const ATTACK_PARRY_WINDOW = 0.35;
+const RECOVER_DURATION = 1.6;
+const STUNNED_DURATION = 1.6;
+
 export function createBossAI({
   onTelegraphStart,
-  onStrikeStart,
-  onStrikeImpact,
+  onTelegraphTick,
+  onAttackStart,
+  onAttackImpact,
   onParried,
   onStateChange
 } = {}) {
-  let state = 'IDLE';
-  let timer = 2.0;
+  let state = 'idle';
+  let timer = 1.8;
   let running = false;
-  let parriedThisStrike = false;
+  let parriedThisAttack = false;
 
   function setState(next) {
     if (state === next) return;
@@ -26,63 +33,70 @@ export function createBossAI({
       return state;
     },
     isInParryWindow() {
-      return state === 'STRIKE' && !parriedThisStrike;
+      return running && state === 'attack' && !parriedThisAttack;
     },
     reset() {
       running = false;
-      parriedThisStrike = false;
-      timer = 1.9;
-      setState('IDLE');
+      parriedThisAttack = false;
+      timer = 1.8;
+      setState('idle');
     },
     start() {
       running = true;
-      parriedThisStrike = false;
+      parriedThisAttack = false;
       timer = 1.8;
-      setState('IDLE');
+      setState('idle');
     },
     stop() {
       running = false;
-      setState('IDLE');
+      setState('idle');
     },
     attemptParry() {
-      if (running && state === 'STRIKE' && !parriedThisStrike) {
-        parriedThisStrike = true;
-        timer = 1.65;
-        setState('STUNNED');
+      if (running && state === 'attack' && !parriedThisAttack) {
+        parriedThisAttack = true;
+        timer = STUNNED_DURATION;
+        setState('stunned');
         if (typeof onParried === 'function') {
-          onParried(120);
+          onParried(130);
         }
         return true;
       }
       return false;
     },
-    update(dt, bossHpRatio = 1) {
+    update(dt) {
       if (!running) return;
 
-      const phase2 = bossHpRatio < 0.5;
       timer -= dt;
+
+      if (state === 'telegraph' && typeof onTelegraphTick === 'function') {
+        const progress = Math.min(
+          1,
+          Math.max(0, 1 - timer / TELEGRAPH_DURATION)
+        );
+        onTelegraphTick(progress);
+      }
+
       if (timer > 0) return;
 
-      if (state === 'IDLE' || state === 'RECOVER' || state === 'STUNNED') {
-        parriedThisStrike = false;
-        const telegraphDur = phase2 ? 1.0 : 1.3;
-        timer = telegraphDur;
-        setState('TELEGRAPH');
+      if (state === 'idle' || state === 'recover' || state === 'stunned') {
+        parriedThisAttack = false;
+        timer = TELEGRAPH_DURATION;
+        setState('telegraph');
         if (typeof onTelegraphStart === 'function') {
-          onTelegraphStart({ phase2, duration: telegraphDur });
+          onTelegraphStart(TELEGRAPH_DURATION);
         }
-      } else if (state === 'TELEGRAPH') {
-        timer = 0.42;
-        setState('STRIKE');
-        if (typeof onStrikeStart === 'function') {
-          onStrikeStart({ phase2, duration: 0.42 });
+      } else if (state === 'telegraph') {
+        timer = ATTACK_PARRY_WINDOW;
+        setState('attack');
+        if (typeof onAttackStart === 'function') {
+          onAttackStart(ATTACK_PARRY_WINDOW);
         }
-      } else if (state === 'STRIKE') {
-        if (!parriedThisStrike && typeof onStrikeImpact === 'function') {
-          onStrikeImpact(phase2 ? 22 : 16);
+      } else if (state === 'attack') {
+        if (!parriedThisAttack && typeof onAttackImpact === 'function') {
+          onAttackImpact(20);
         }
-        timer = phase2 ? 1.45 : 2.1;
-        setState('RECOVER');
+        timer = RECOVER_DURATION;
+        setState('recover');
       }
     }
   };
