@@ -292,3 +292,242 @@
   color: var(--neon-danger);
   text-shadow: 0 0 1.6rem rgba(248, 113, 113, 0.55);
 }
+
+/* Screen Flash (Parry / Ultimate) */
+.screen-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 11;
+}
+
+.screen-flash.parry {
+  background: radial-gradient(circle, rgba(254, 240, 138, 0.55), transparent 72%);
+  animation: flashFade 360ms ease-out forwards;
+}
+
+.screen-flash.ultimate {
+  background: radial-gradient(circle, rgba(232, 121, 249, 0.5), transparent 75%);
+  animation: flashFade 480ms ease-out forwards;
+}
+
+@keyframes flashFade {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Combo Counter */
+.combo-badge {
+  position: absolute;
+  top: 15%;
+  left: 4%;
+  padding: 0.35rem 0.85rem;
+  border-radius: 0.65rem;
+  background: rgba(9, 15, 31, 0.72);
+  border: 0.1rem solid var(--neon-amber);
+  color: #fde047;
+  font-size: clamp(0.9rem, 2.5vmin, 1.45rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 0 1.2rem rgba(251, 191, 36, 0.35);
+  pointer-events: none;
+  z-index: 14;
+  transition: opacity 180ms ease, transform 160ms ease;
+}
+
+.combo-badge.hidden {
+  opacity: 0;
+  transform: scale(0.75);
+}
+
+/* Holographic Rank Card */
+.result-card-holo {
+  width: min(24rem, 92%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.55rem, 1.6vmin, 0.9rem);
+  padding: clamp(1rem, 2.6vmin, 1.65rem);
+  border-radius: 1.1rem;
+  background:
+    linear-gradient(125deg, rgba(34, 211, 238, 0.14), rgba(232, 121, 249, 0.14), rgba(251, 191, 36, 0.14)),
+    rgba(8, 12, 26, 0.94);
+  background-size: 240% 240%;
+  animation: holoShift 4s linear infinite;
+  border: 0.14rem solid var(--neon-cyan);
+  box-shadow: 0 0 2.4rem rgba(34, 211, 238, 0.35);
+  text-align: center;
+}
+
+@keyframes holoShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.result-rank-badge {
+  font-size: clamp(2.8rem, 10vmin, 4.6rem);
+  font-weight: 900;
+  line-height: 1;
+  background: linear-gradient(135deg, #fef08a, #fbbf24, #f43f5e, #22d3ee);
+  background-size: 220% 220%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: holoShift 2.4s linear infinite;
+}
+
+.result-stats-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.result-stat-box {
+  padding: 0.45rem 0.3rem;
+  border-radius: 0.55rem;
+  background: rgba(5, 7, 15, 0.62);
+  border: 0.06rem solid rgba(148, 163, 184, 0.25);
+}
+
+.result-stat-val {
+  font-size: clamp(0.88rem, 2vmin, 1.18rem);
+  font-weight: 800;
+  color: var(--neon-cyan);
+}
+
+.result-stat-lbl {
+  font-size: clamp(0.56rem, 1.1vmin, 0.68rem);
+  color: var(--text-muted);
+}
+
+.result-reward-text {
+  font-size: clamp(0.72rem, 1.5vmin, 0.88rem);
+  font-weight: 700;
+  color: #fde047;
+}
+
+.result-unlock-toast {
+  font-size: clamp(0.72rem, 1.5vmin, 0.86rem);
+  font-weight: 800;
+  color: var(--neon-green);
+}
+
+.result-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.55rem;
+}
+
+/* Cyber Armory Modal (Kho Skill) */
+.armory-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.2rem;
+  background: rgba(4, 7, 17, 0.78);
+  backdrop-filter: blur(0.45rem);
+  -webkit-backdrop-filter: blur(0.45rem);
+  z-index: 25;
+  transition: opacity 180ms ease;
+}
+
+.armory-overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.armory-modal {
+  width: min(40rem, 96%);
+  max-height: 90%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: clamp(0.9rem, 2.4vmin, 1.4rem);
+  border-radius: 1rem;
+  background: rgba(9, 15, 31, 0.96);
+  border: 0.12rem solid var(--neon-cyan);
+  box-shadow: 0 0 2rem rgba(34, 211, 238, 0.25);
+}
+
+.armory-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.armory-title {
+  font-size: clamp(1rem, 2.6vmin, 1.45rem);
+  font-weight: 900;
+  color: var(--neon-cyan);
+}
+
+.armory-stats {
+  font-size: clamp(0.68rem, 1.4vmin, 0.84rem);
+  color: #fde047;
+}
+
+.armory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.65rem;
+}
+
+.skill-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.72rem;
+  border-radius: 0.75rem;
+  background: rgba(15, 23, 42, 0.82);
+  border: 0.09rem solid rgba(148, 163, 184, 0.32);
+}
+
+.skill-card.equipped {
+  border-color: var(--neon-green);
+  box-shadow: 0 0 1rem rgba(52, 211, 153, 0.28);
+}
+
+.skill-card.locked {
+  opacity: 0.82;
+}
+
+.skill-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.skill-card-icon {
+  font-size: clamp(1.1rem, 2.6vmin, 1.5rem);
+}
+
+.skill-slot-tag {
+  font-size: clamp(0.55rem, 1.05vmin, 0.66rem);
+  font-weight: 800;
+  color: var(--neon-magenta);
+}
+
+.skill-card-name {
+  font-size: clamp(0.78rem, 1.65vmin, 0.96rem);
+  font-weight: 800;
+}
+
+.skill-card-desc {
+  font-size: clamp(0.62rem, 1.25vmin, 0.74rem);
+  color: var(--text-muted);
+  flex: 1 1 auto;
+}
+
+.skill-card-hint {
+  font-size: clamp(0.58rem, 1.15vmin, 0.68rem);
+  color: var(--neon-amber);
+}

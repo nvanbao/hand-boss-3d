@@ -98,6 +98,35 @@ function buildCyberStickmanMesh() {
   const leftArm = createArm(-1);
   const rightArm = createArm(1);
 
+  // Vòng năng lượng xoay quanh 2 cổ tay
+  const wristRings = [];
+  const wristGeo = new THREE.TorusGeometry(0.16, 0.018, 6, 20);
+  for (const arm of [leftArm, rightArm]) {
+    const ring = new THREE.Mesh(wristGeo, glowMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = -0.6;
+    arm.add(ring);
+    wristRings.push(ring);
+  }
+
+  // Cánh phản lực neon sau lưng
+  const wingGeo = new THREE.BoxGeometry(0.08, 0.92, 0.34);
+  for (const side of [-1, 1]) {
+    const wing = new THREE.Mesh(wingGeo, glowMat);
+    wing.position.set(side * 0.44, 0.48, -0.28);
+    wing.rotation.z = side * -0.58;
+    wing.rotation.y = side * 0.28;
+    torsoPivot.add(wing);
+
+    const wingSub = new THREE.Mesh(
+      new THREE.BoxGeometry(0.055, 0.62, 0.2),
+      armorMat
+    );
+    wingSub.position.set(side * 0.62, 0.22, -0.34);
+    wingSub.rotation.z = side * -0.85;
+    torsoPivot.add(wingSub);
+  }
+
   // Chân
   function createLeg(side) {
     const hip = new THREE.Group();
@@ -145,6 +174,7 @@ function buildCyberStickmanMesh() {
     chestCore,
     leftArm,
     rightArm,
+    wristRings,
     leftLeg,
     rightLeg,
     armorMat,
@@ -273,6 +303,13 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-1.05, 0, 2.
       parts.torsoPivot.position.y += (torsoY - parts.torsoPivot.position.y) * k;
       parts.torsoPivot.rotation.x += (torsoTilt - parts.torsoPivot.rotation.x) * k;
       group.rotation.x += (bodyTilt - group.rotation.x) * k;
+
+      const ringScale = 0.85 + chargeLevel * 0.85 + (state === 'ultimate' ? 0.5 : 0);
+      for (const ring of parts.wristRings) {
+        ring.rotation.z += dt * (state === 'charge' || state === 'ultimate' ? 8 : 2.2);
+        ring.scale.setScalar(ringScale);
+      }
+      parts.baseRing.rotation.z += dt * (0.6 + chargeLevel * 3.5);
     }
   };
 }

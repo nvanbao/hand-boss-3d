@@ -108,17 +108,41 @@ export function createBossRig(scene, position = new THREE.Vector3(0.4, 0, -5.0))
   const leftArm = createArm(-1);
   const rightArm = createArm(1);
 
-  // Vòng năng lượng xoay sau lưng Boss
+  // 2 vòng hào quang xoay ngược chiều sau lưng Boss
   const haloRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.95, 0.03, 8, 48),
+    new THREE.TorusGeometry(0.95, 0.032, 8, 48),
     new THREE.MeshBasicMaterial({
       color: 0xf43f5e,
       transparent: true,
-      opacity: 0.72
+      opacity: 0.78
     })
   );
   haloRing.position.set(0, 1.65, -0.36);
   bodyGroup.add(haloRing);
+
+  const haloInner = new THREE.Mesh(
+    new THREE.TorusGeometry(0.68, 0.022, 6, 36),
+    new THREE.MeshBasicMaterial({
+      color: 0xfb7185,
+      transparent: true,
+      opacity: 0.65
+    })
+  );
+  haloInner.position.set(0, 1.65, -0.32);
+  bodyGroup.add(haloInner);
+
+  // 4 lưỡi kiếm / cánh cơ khí năng lượng nổi hai bên Boss
+  const floatingBlades = [];
+  const bladeGeo = new THREE.BoxGeometry(0.08, 1.15, 0.22);
+  for (let i = 0; i < 4; i += 1) {
+    const side = i < 2 ? -1 : 1;
+    const tier = i % 2;
+    const blade = new THREE.Mesh(bladeGeo, neonMat);
+    blade.position.set(side * (0.95 + tier * 0.28), 1.88 - tier * 0.42, -0.25);
+    blade.rotation.z = side * (-0.38 - tier * 0.22);
+    bodyGroup.add(blade);
+    floatingBlades.push({ mesh: blade, baseY: 1.88 - tier * 0.42, phase: i * 1.4 });
+  }
 
   // Vòng cảnh báo trên sàn (nhấp nháy nhanh dần khi Telegraph)
   const warnMat = new THREE.MeshBasicMaterial({
@@ -140,9 +164,13 @@ export function createBossRig(scene, position = new THREE.Vector3(0.4, 0, -5.0))
   let telegraphProgress = 0;
   let hitFlashTimer = 0;
   let elapsed = 0;
+  let enraged = false;
 
   return {
     group,
+    setEnraged(next) {
+      enraged = next;
+    },
     setState(nextState, duration = 0) {
       state = nextState;
       stateTimer = duration;
@@ -172,8 +200,13 @@ export function createBossRig(scene, position = new THREE.Vector3(0.4, 0, -5.0))
         }
       }
 
-      haloRing.rotation.z += dt * (state === 'telegraph' ? 2.6 : 0.65);
-      core.rotation.y += dt * 1.6;
+      const spinBoost = enraged ? 2.1 : 1;
+      haloRing.rotation.z += dt * (state === 'telegraph' ? 2.8 : 0.7) * spinBoost;
+      haloInner.rotation.z -= dt * (state === 'telegraph' ? 3.4 : 1.1) * spinBoost;
+      core.rotation.y += dt * 1.8 * spinBoost;
+      for (const b of floatingBlades) {
+        b.mesh.position.y = b.baseY + Math.sin(elapsed * 3.2 + b.phase) * 0.08;
+      }
 
       if (hitFlashTimer > 0) {
         hitFlashTimer = Math.max(0, hitFlashTimer - dt);
