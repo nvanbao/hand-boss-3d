@@ -30,9 +30,9 @@ export async function startCamera(videoEl) {
     audio: false,
     video: {
       facingMode: 'user',
-      width: { ideal: 640, max: 640 },
-      height: { ideal: 480, max: 480 },
-      frameRate: { ideal: 30, max: 60 }
+      width: { ideal: 480, max: 480 },
+      height: { ideal: 360, max: 360 },
+      frameRate: { ideal: 60, min: 30 }
     }
   };
 
@@ -98,4 +98,51 @@ export function isCameraReady(videoEl) {
       videoEl.videoWidth > 0 &&
       videoEl.videoHeight > 0
   );
+}
+
+/**
+ * Đăng ký callback chỉ chạy khi thực sự có video frame mới.
+ * Ưu tiên requestVideoFrameCallback, fallback về requestAnimationFrame + currentTime.
+ */
+export function subscribeVideoFrames(videoEl, onFrame) {
+  let cancelled = false;
+  let lastVideoTime = -1;
+  let handle = null;
+  const hasRVFC =
+    videoEl && typeof videoEl.requestVideoFrameCallback === 'function';
+
+  function scheduleNext() {
+    if (cancelled) return;
+    if (hasRVFC) {
+      handle = videoEl.requestVideoFrameCallback((now) => {
+        if (cancelled) return;
+        if (isCameraReady(videoEl)) {
+          onFrame(now);
+        }
+        scheduleNext();
+      });
+    } else {
+      handle = requestAnimationFrame((now) => {
+        if (cancelled) return;
+        if (isCameraReady(videoEl) && videoEl.currentTime !== lastVideoTime) {
+          lastVideoTime = videoEl.currentTime;
+          onFrame(now);
+        }
+        scheduleNext();
+      });
+    }
+  }
+
+  scheduleNext();
+
+  return () => {
+    cancelled = true;
+    if (handle === null) return;
+    if (hasRVFC && typeof videoEl.cancelVideoFrameCallback === 'function') {
+      videoEl.cancelVideoFrameCallback(handle);
+    } else {
+      cancelAnimationFrame(handle);
+    }
+    handle = null;
+  };
 }
