@@ -3,12 +3,12 @@
  * và chống nhiễu bằng hold-time + release grace.
  */
 const HOLD_TIMES_MS = {
-  DOUBLE_PINCH: 130,
-  DOUBLE_FIST: 130,
-  DOUBLE_OPEN_PALM: 400
+  DOUBLE_PINCH: 45,
+  DOUBLE_FIST: 55,
+  DOUBLE_OPEN_PALM: 280
 };
 
-const RELEASE_GRACE_MS = 100;
+const RELEASE_GRACE_MS = 50;
 
 function dist2D(a, b) {
   const dx = a.x - b.x;
@@ -130,6 +130,7 @@ export function createGestureClassifier() {
       const rawGesture = getRawTwoHandGesture(safeList, handStates);
 
       let holdProgress = 0;
+      let chargeProgress = 0;
 
       if (rawGesture !== 'NONE') {
         if (candidateGesture !== rawGesture) {
@@ -137,7 +138,7 @@ export function createGestureClassifier() {
           candidateSince = nowMs;
         }
 
-        const requiredHold = HOLD_TIMES_MS[rawGesture] ?? 130;
+        const requiredHold = HOLD_TIMES_MS[rawGesture] ?? 45;
         const elapsed = Math.max(0, nowMs - candidateSince);
         holdProgress = Math.min(1, elapsed / requiredHold);
 
@@ -147,6 +148,11 @@ export function createGestureClassifier() {
         } else if (activeGesture === rawGesture) {
           lastMatchedActiveAt = nowMs;
           holdProgress = 1;
+        }
+
+        if (rawGesture === 'DOUBLE_OPEN_PALM') {
+          chargeProgress =
+            activeGesture === 'DOUBLE_OPEN_PALM' ? 1 : holdProgress;
         }
       } else {
         candidateGesture = 'NONE';
@@ -159,6 +165,7 @@ export function createGestureClassifier() {
           activeGesture = 'NONE';
         }
         holdProgress = activeGesture !== 'NONE' ? 1 : 0;
+        chargeProgress = activeGesture === 'DOUBLE_OPEN_PALM' ? 1 : 0;
       }
 
       return {
@@ -166,6 +173,7 @@ export function createGestureClassifier() {
         activeGesture,
         candidateGesture,
         holdProgress,
+        chargeProgress,
         handsDetected: safeList.length,
         handStates
       };

@@ -16,6 +16,7 @@ let handLandmarker = null;
 let activeDelegate = null;
 let lastVideoTime = -1;
 let lastLandmarks = [];
+let latencyMs = 0;
 
 /**
  * Khởi tạo MediaPipe HandLandmarker (2 bàn tay, ưu tiên GPU delegate, fallback CPU).
@@ -37,7 +38,7 @@ export async function initHandTracker() {
       numHands: 2,
       minHandDetectionConfidence: 0.5,
       minHandPresenceConfidence: 0.5,
-      minTrackingConfidence: 0.5
+      minTrackingConfidence: 0.45
     });
   };
 
@@ -52,11 +53,12 @@ export async function initHandTracker() {
 
   lastVideoTime = -1;
   lastLandmarks = [];
+  latencyMs = 0;
   return { delegate: activeDelegate };
 }
 
 /**
- * Nhận diện tối đa 2 bàn tay từ frame video hiện tại (bỏ qua frame trùng).
+ * Nhận diện tối đa 2 bàn tay từ frame video mới và đo thời gian chạy detectForVideo (ms).
  */
 export function detectHands(videoEl, timestampMs) {
   if (
@@ -66,17 +68,20 @@ export function detectHands(videoEl, timestampMs) {
     videoEl.videoWidth === 0 ||
     videoEl.videoHeight === 0
   ) {
-    return lastLandmarks;
+    return { landmarks: lastLandmarks, latencyMs };
   }
 
   if (videoEl.currentTime === lastVideoTime) {
-    return lastLandmarks;
+    return { landmarks: lastLandmarks, latencyMs };
   }
 
   lastVideoTime = videoEl.currentTime;
+  const t0 = performance.now();
   const result = handLandmarker.detectForVideo(videoEl, timestampMs);
+  const elapsed = performance.now() - t0;
+  latencyMs = latencyMs === 0 ? elapsed : latencyMs * 0.8 + elapsed * 0.2;
   lastLandmarks = result?.landmarks || [];
-  return lastLandmarks;
+  return { landmarks: lastLandmarks, latencyMs };
 }
 
 export function clearHandOverlay(canvasEl) {
@@ -87,10 +92,11 @@ export function clearHandOverlay(canvasEl) {
   }
   lastLandmarks = [];
   lastVideoTime = -1;
+  latencyMs = 0;
 }
 
 /**
- * Vẽ khung xương phát sáng cho tối đa 2 bàn tay khớp 1:1 với video lật gương.
+ * Vẽ khung xương phát sáng tốc độ cao (2-pass stroke, không dùng shadowBlur gây tụt FPS).
  */
 export function drawHandSkeleton(canvasEl, videoEl, landmarksList, activeGesture) {
   if (!canvasEl || !videoEl || !videoEl.videoWidth || !videoEl.videoHeight) {
@@ -118,16 +124,19 @@ export function drawHandSkeleton(canvasEl, videoEl, landmarksList, activeGesture
 
   const palette = GESTURE_COLORS[activeGesture] || GESTURE_COLORS.NONE;
   const connections = HandLandmarker.HAND_CONNECTIONS;
+  const coreWidth = Math.max(1.8, w * 0.0045);
+  const radius = Math.max(2.6, w * 0.0068);
 
   ctx.save();
-  ctx.lineWidth = Math.max(2, Math.round(w * 0.0045));
   ctx.lineCap = 'round';
-  ctx.strokeStyle = palette.line;
-  ctx.shadowColor = palette.line;
-  ctx.shadowBlur = Math.max(6, Math.round(w * 0.015));
+  ctx.lineJoin = 'round';
 
+  // Pass 1: hào quang mờ (rẻ hơn shadowBlur rất nhiều trên GPU/CPU)
+  ctx.globalAlpha = 0.28;
+  ctx.lineWidth = coreWidth * 2.6;
+  ctx.strokeStyle = palette.line;
+  ctx.beginPath();
   for (const landmarks of landmarksList) {
-    ctx.beginPath();
     for (const conn of connections) {
       const start = landmarks[conn.start];
       const end = landmarks[conn.end];
@@ -135,16 +144,26 @@ export function drawHandSkeleton(canvasEl, videoEl, landmarksList, activeGesture
       ctx.moveTo(start.x * w, start.y * h);
       ctx.lineTo(end.x * w, end.y * h);
     }
-    ctx.stroke();
+  }
+  ctx.stroke();
 
-    ctx.fillStyle = palette.joint;
-    const radius = Math.max(3, Math.round(w * 0.0065));
+  // Pass 2: đường xương sắc nét
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = coreWidth;
+  ctx.stroke();
+
+  // Vẽ các khớp tay
+  ctx.fillStyle = palette.joint;
+  ctx.beginPath();
+  for (const landmarks of landmarksList) {
     for (const pt of landmarks) {
-      ctx.beginPath();
-      ctx.arc(pt.x * w, pt.y * h, radius, 0, Math.PI * 2);
-      ctx.fill();
+      const x = pt.x * w;
+      const y = pt.y * h;
+      ctx.moveTo(x + radius, y);
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
     }
   }
+  ctx.fill();
 
   ctx.restore();
 }

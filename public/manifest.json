@@ -1,0 +1,10 @@
+{
+  "name": "Cyber Hand-Gesture 3D Boss Battle",
+  "short_name": "HandBoss3D",
+  "description": "Game đối kháng Boss 3D thời gian thực điều khiển bằng cử chỉ 2 bàn tay qua Camera.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#05070f",
+  "theme_color": "#22d3ee",
+  "orientation": "any"
+}
