@@ -1,0 +1,101 @@
+/**
+ * Khởi tạo và quản lý luồng Webcam (lật gương qua CSS, giới hạn 640x480 tối ưu FPS).
+ */
+let activeStream = null;
+
+function mapCameraError(error) {
+  const name = error?.name || '';
+  if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+    return 'Bạn đã từ chối quyền Camera. Hãy cấp quyền rồi thử lại.';
+  }
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+    return 'Không tìm thấy thiết bị Camera trên máy.';
+  }
+  if (name === 'NotReadableError' || name === 'TrackStartError') {
+    return 'Camera đang được ứng dụng khác sử dụng.';
+  }
+  return error?.message || 'Không thể khởi động Camera.';
+}
+
+export async function startCamera(videoEl) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    throw new Error(
+      'Trình duyệt không hỗ trợ Camera (hoặc cần mở qua HTTPS / localhost).'
+    );
+  }
+
+  stopCamera(videoEl);
+
+  const constraints = {
+    audio: false,
+    video: {
+      facingMode: 'user',
+      width: { ideal: 640, max: 640 },
+      height: { ideal: 480, max: 480 },
+      frameRate: { ideal: 30, max: 60 }
+    }
+  };
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    activeStream = stream;
+
+    videoEl.srcObject = stream;
+    videoEl.playsInline = true;
+    videoEl.muted = true;
+    videoEl.autoplay = true;
+
+    await new Promise((resolve, reject) => {
+      const onReady = () => {
+        cleanup();
+        resolve();
+      };
+      const onError = (err) => {
+        cleanup();
+        reject(err);
+      };
+      const cleanup = () => {
+        videoEl.removeEventListener('loadedmetadata', onReady);
+        videoEl.removeEventListener('error', onError);
+      };
+
+      if (videoEl.readyState >= 1) {
+        resolve();
+        return;
+      }
+      videoEl.addEventListener('loadedmetadata', onReady, { once: true });
+      videoEl.addEventListener('error', onError, { once: true });
+    });
+
+    await videoEl.play();
+    return {
+      width: videoEl.videoWidth,
+      height: videoEl.videoHeight
+    };
+  } catch (error) {
+    stopCamera(videoEl);
+    throw new Error(mapCameraError(error));
+  }
+}
+
+export function stopCamera(videoEl) {
+  if (activeStream) {
+    for (const track of activeStream.getTracks()) {
+      track.stop();
+    }
+    activeStream = null;
+  }
+  if (videoEl) {
+    videoEl.srcObject = null;
+  }
+}
+
+export function isCameraReady(videoEl) {
+  return Boolean(
+    activeStream &&
+      videoEl &&
+      videoEl.readyState >= 2 &&
+      videoEl.videoWidth > 0 &&
+      videoEl.videoHeight > 0
+  );
+}

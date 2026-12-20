@@ -1,0 +1,45 @@
+:root {
+  --bg-dark: #05070f;
+  --bg-panel: #0a1020;
+  --glass-bg: rgba(9, 15, 31, 0.72);
+  --glass-strong: rgba(9, 15, 31, 0.86);
+  --text-primary: #eef6ff;
+  --text-muted: #93a7c6;
+  --border-idle: rgba(96, 165, 250, 0.35);
+  --neon-cyan: #22d3ee;
+  --neon-amber: #fbbf24;
+  --neon-magenta: #e879f9;
+  --neon-green: #34d399;
+  --neon-danger: #f87171;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: clamp(0.875rem, 1.8vmin, 1.125rem);
+  background: var(--bg-dark);
+  color: var(--text-primary);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+html,
+body,
+#app {
+  width: 100dvw;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg-dark);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
