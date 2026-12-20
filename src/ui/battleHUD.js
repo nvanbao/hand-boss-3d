@@ -15,6 +15,7 @@ export function createBattleHUD({
   cameraPanelEl,
   arenaPanelEl,
   onToggleCamera,
+  onToggleMute,
   onOpenArmory,
   onRestart
 }) {
@@ -46,7 +47,7 @@ export function createBattleHUD({
   arenaPanelEl.appendChild(damageLayer);
 
   const hudEl = document.createElement('div');
-  hudEl.className = 'battle-hud';
+  hudEl.className = 'battle-hud hidden';
   hudEl.innerHTML = `
     <div class="boss-hp-wrap">
       <div class="hp-meta">
@@ -64,6 +65,7 @@ export function createBattleHUD({
       <div class="player-panel">
         <div class="cam-control-row">
           <button type="button" class="btn-cam-mini" data-cam-btn>Bật Camera</button>
+          <button type="button" class="btn-cam-mini" data-mute-btn>🔊</button>
           <button type="button" class="btn-cam-mini" data-armory-btn>⚡ Kho Skill</button>
           <span class="cam-status-mini" data-cam-status>Sẵn sàng</span>
         </div>
@@ -125,8 +127,10 @@ export function createBattleHUD({
       <div class="result-unlock-toast" data-unlock-toast></div>
       <div class="result-actions-row">
         <button type="button" class="btn-primary" data-restart-btn>Chơi lại</button>
-        <button type="button" class="btn-cam-mini" data-res-armory-btn>⚡ Mở Kho Skill</button>
+        <button type="button" class="btn-cam-mini" data-res-armory-btn>⚡ Kho Skill</button>
+        <button type="button" class="btn-ghost" data-share-btn>Sao chép</button>
       </div>
+      <div class="copy-toast" data-copy-toast></div>
     </div>
   `;
   arenaPanelEl.appendChild(resultEl);
@@ -136,6 +140,7 @@ export function createBattleHUD({
   const latencyPill = camTopBar.querySelector('[data-latency-pill]');
   const fpsPill = camTopBar.querySelector('[data-fps-pill]');
   const camBtn = hudEl.querySelector('[data-cam-btn]');
+  const muteBtn = hudEl.querySelector('[data-mute-btn]');
   const armoryBtn = hudEl.querySelector('[data-armory-btn]');
   const camStatus = hudEl.querySelector('[data-cam-status]');
 
@@ -162,16 +167,37 @@ export function createBattleHUD({
   const unlockToast = resultEl.querySelector('[data-unlock-toast]');
   const restartBtn = resultEl.querySelector('[data-restart-btn]');
   const resArmoryBtn = resultEl.querySelector('[data-res-armory-btn]');
+  const shareBtn = resultEl.querySelector('[data-share-btn]');
+  const copyToast = resultEl.querySelector('[data-copy-toast]');
 
   let bannerTimer = null;
   let lastBorderClass = '';
+  let shareSummary = '';
 
   camBtn.addEventListener('click', () => onToggleCamera?.());
+  muteBtn.addEventListener('click', () => {
+    const muted = onToggleMute?.();
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+  });
   armoryBtn.addEventListener('click', () => onOpenArmory?.());
   resArmoryBtn.addEventListener('click', () => onOpenArmory?.());
   restartBtn.addEventListener('click', () => onRestart?.());
+  shareBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(shareSummary);
+      copyToast.textContent = 'Đã sao chép thành tích!';
+    } catch {
+      copyToast.textContent = shareSummary;
+    }
+  });
 
   return {
+    show() {
+      hudEl.classList.remove('hidden');
+    },
+    hide() {
+      hudEl.classList.add('hidden');
+    },
     setCameraState({ state, delegate, message }) {
       const isLive = state === 'live';
       const isLoading = state === 'loading';
@@ -246,6 +272,8 @@ export function createBattleHUD({
         newlyUnlocked && newlyUnlocked.length > 0
           ? `🎉 Đã mở khóa: ${newlyUnlocked.map((s) => s.name).join(', ')}!`
           : '';
+      copyToast.textContent = '';
+      shareSummary = `Cyber Hand-Gesture 3D • Rank ${rank} | ${durationSec}s | ${parries} Parry | +${coresEarned} Cores`;
       resultEl.classList.remove('hidden');
     },
     hideResult() {

@@ -1,0 +1,159 @@
+/* Overlays Milestone 3: Landing Intro & Micro Tutorial (100% đơn vị tương đối, KHÔNG dùng px) */
+
+.overlay-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(0.9rem, 2.8vmin, 2rem);
+  z-index: 16;
+  transition: opacity 220ms ease;
+}
+
+.overlay-screen.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Landing Intro */
+.intro-screen {
+  background: radial-gradient(circle at center, rgba(4, 7, 17, 0.22), rgba(4, 7, 17, 0.72));
+  backdrop-filter: blur(0.24rem);
+  -webkit-backdrop-filter: blur(0.24rem);
+  text-align: center;
+  gap: clamp(0.75rem, 2.2vmin, 1.35rem);
+}
+
+.intro-badge {
+  padding: 0.28rem 0.85rem;
+  border-radius: 99rem;
+  border: 0.08rem solid rgba(34, 211, 238, 0.55);
+  background: rgba(9, 15, 31, 0.78);
+  color: var(--neon-cyan);
+  font-size: clamp(0.65rem, 1.35vmin, 0.8rem);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.intro-title {
+  font-size: clamp(1.5rem, 5.4vmin, 3.2rem);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: 0.03em;
+  text-shadow: 0 0 1.6rem rgba(34, 211, 238, 0.45);
+}
+
+.intro-sub {
+  max-width: min(30rem, 92%);
+  font-size: clamp(0.76rem, 1.8vmin, 0.98rem);
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.intro-hand-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  width: min(22rem, 90%);
+  padding: 0.85rem 1rem;
+  border-radius: 0.85rem;
+  background: var(--glass-strong);
+  border: 0.1rem solid var(--neon-cyan);
+}
+
+.intro-hand-prompt.hidden {
+  display: none;
+}
+
+.intro-prompt-text {
+  font-size: clamp(0.8rem, 1.8vmin, 0.98rem);
+  font-weight: 700;
+  color: var(--neon-cyan);
+}
+
+.intro-error {
+  color: var(--neon-danger);
+  font-size: clamp(0.74rem, 1.6vmin, 0.88rem);
+  max-width: min(26rem, 92%);
+}
+
+/* Micro Tutorial */
+.tutorial-screen {
+  background: rgba(4, 7, 17, 0.58);
+  backdrop-filter: blur(0.24rem);
+  -webkit-backdrop-filter: blur(0.24rem);
+  gap: clamp(0.75rem, 2.2vmin, 1.25rem);
+  text-align: center;
+}
+
+.tutorial-title {
+  font-size: clamp(1.1rem, 3.2vmin, 1.75rem);
+  font-weight: 800;
+}
+
+.tutorial-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.5rem, 1.6vmin, 1rem);
+  width: min(38rem, 96%);
+}
+
+.tutorial-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: clamp(0.65rem, 1.8vmin, 1rem);
+  border-radius: 0.85rem;
+  background: var(--glass-strong);
+  border: 0.12rem solid rgba(148, 163, 184, 0.35);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.tutorial-card.done {
+  border-color: var(--neon-green);
+  box-shadow: 0 0 1.2rem rgba(52, 211, 153, 0.45);
+  transform: translateY(-0.2rem);
+}
+
+.tutorial-emoji {
+  font-size: clamp(1.5rem, 4.4vmin, 2.4rem);
+}
+
+.tutorial-name {
+  font-size: clamp(0.7rem, 1.6vmin, 0.9rem);
+  font-weight: 800;
+}
+
+.tutorial-desc {
+  font-size: clamp(0.62rem, 1.3vmin, 0.76rem);
+  color: var(--text-muted);
+}
+
+.btn-ghost {
+  padding: 0.55rem 1.1rem;
+  border-radius: 0.6rem;
+  border: 0.08rem solid rgba(148, 163, 184, 0.45);
+  background: rgba(15, 23, 42, 0.72);
+  color: var(--text-primary);
+  font-size: clamp(0.74rem, 1.55vmin, 0.88rem);
+  font-weight: 600;
+}
+
+.btn-ghost:hover {
+  border-color: var(--neon-cyan);
+}
+
+.battle-hud.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.copy-toast {
+  font-size: clamp(0.68rem, 1.35vmin, 0.8rem);
+  color: var(--neon-green);
+  min-height: 1rem;
+}

@@ -2,10 +2,14 @@ import './styles/base.css';
 import './styles/layout.css';
 import './styles/hud.css';
 import './styles/battle.css';
+import './styles/overlays.css';
 
 import { createGameLoop } from './core/gameLoop.js';
+import { createStateManager } from './core/stateManager.js';
 import { createCombatSystem } from './core/combatSystem.js';
 import { createProgressionSystem } from './core/progressionSystem.js';
+import { ensureAudioContext, toggleAudioMute } from './audio/audioEngine.js';
+import { startAmbient, stopAmbient } from './audio/ambientSound.js';
 import { createArenaSetup } from './scene3d/arenaSetup.js';
 import { createPlayerRig } from './scene3d/playerRig.js';
 import { createBossRig } from './scene3d/bossRig.js';
@@ -23,8 +27,12 @@ import {
   clearHandOverlay
 } from './vision/handTracker.js';
 import { createGestureClassifier } from './vision/gestureClassifier.js';
+import { createLandingIntro } from './ui/landingIntro.js';
+import { createMicroTutorial } from './ui/microTutorial.js';
 import { createBattleHUD } from './ui/battleHUD.js';
 import { createSkillLoadoutPanel } from './ui/skillLoadoutPanel.js';
+
+const INTRO_HOLD_READY_SEC = 0.5;
 
 function mountApp() {
   const root = document.getElementById('app');
@@ -46,6 +54,7 @@ function mountApp() {
   const arenaPanelEl = root.querySelector('.arena-panel');
 
   const loop = createGameLoop();
+  const stateManager = createStateManager('INTRO');
   const progression = createProgressionSystem();
   const arena = createArenaSetup(arenaPanelEl);
   const playerRig = createPlayerRig(arena.scene);
@@ -57,6 +66,7 @@ function mountApp() {
   let cameraLoading = false;
   let unsubscribeFrames = null;
   let visionLatencyMs = 0;
+  let introTwoHandsTimer = 0;
   let visionState = classifier.update([], 0);
   let bossAI = null;
   let combat = null;
@@ -67,11 +77,20 @@ function mountApp() {
     cameraPanelEl,
     arenaPanelEl,
     onToggleCamera: handleToggleCamera,
+    onToggleMute: () => toggleAudioMute(),
     onOpenArmory: () => armoryPanel.open(),
-    onRestart: () => combat?.restart()
+    onRestart: () => stateManager.setState('BATTLE')
   });
 
-  // Tạo combat & bossAI sau khi có hud
+  const landingIntro = createLandingIntro(arenaPanelEl, {
+    onStartCamera: handleToggleCamera,
+    onOpenArmory: () => armoryPanel.open()
+  });
+
+  const microTutorial = createMicroTutorial(arenaPanelEl, {
+    onComplete: () => stateManager.setState('BATTLE')
+  });
+
   const combatHandlersRef = {};
   bossAI = createBossAI({
     onTelegraphStart: (d) => combatHandlersRef.onTelegraphStart?.(d),
@@ -89,12 +108,41 @@ function mountApp() {
     cameraFX: arena.cameraFX,
     environment: arena.environment,
     progression,
-    hud
+    hud,
+    onMatchEnd: () => {
+      stopAmbient();
+      stateManager.setState('RESULT');
+    }
   });
   Object.assign(combatHandlersRef, combat.handlers);
 
+  // Điều phối trạng thái: Boss CHỈ được đánh khi vào BATTLE
+  stateManager.onChange((next) => {
+    landingIntro.hide();
+    microTutorial.hide();
+    hud.hide();
+
+    if (next === 'INTRO') {
+      bossAI.stop();
+      arena.cameraFX.setMode('INTRO');
+      landingIntro.show();
+    } else if (next === 'TUTORIAL') {
+      bossAI.stop();
+      arena.cameraFX.setMode('BATTLE');
+      microTutorial.show();
+    } else if (next === 'BATTLE') {
+      hud.show();
+      startAmbient();
+      combat.start();
+    } else if (next === 'RESULT') {
+      bossAI.stop();
+      arena.cameraFX.setMode('RESULT');
+    }
+  });
+
   async function handleToggleCamera() {
     if (cameraLoading) return;
+    ensureAudioContext();
 
     if (cameraActive) {
       cameraActive = false;
@@ -106,15 +154,16 @@ function mountApp() {
       stopCamera(videoEl);
       clearHandOverlay(overlayCanvasEl);
       classifier.reset();
+      landingIntro.setCameraReady(false);
       hud.setCameraState({ state: 'idle', message: 'Đã tắt Camera' });
       return;
     }
 
     cameraLoading = true;
-    hud.setCameraState({
-      state: 'loading',
-      message: 'Đang mở Camera...'
-    });
+    landingIntro.setLoading(true);
+    landingIntro.setError('');
+    hud.setCameraState({ state: 'loading', message: 'Đang mở Camera...' });
+    startAmbient();
 
     try {
       const size = await startCamera(videoEl);
@@ -132,6 +181,7 @@ function mountApp() {
           visionState.activeGesture
         );
       });
+      landingIntro.setCameraReady(true);
       hud.setCameraState({
         state: 'live',
         delegate,
@@ -145,16 +195,18 @@ function mountApp() {
       visionLatencyMs = 0;
       stopCamera(videoEl);
       clearHandOverlay(overlayCanvasEl);
-      hud.setCameraState({
-        state: 'error',
-        message: error?.message || 'Lỗi Camera / MediaPipe'
-      });
+      const msg = error?.message || 'Lỗi Camera / MediaPipe';
+      landingIntro.setLoading(false);
+      landingIntro.setError(msg);
+      hud.setCameraState({ state: 'error', message: msg });
     } finally {
       cameraLoading = false;
     }
   }
 
-  combat.start();
+  // Bắt đầu ở INTRO: Boss đứng thở làm nền, tuyệt đối CHƯA đánh người chơi
+  bossAI.stop();
+  arena.cameraFX.setMode('INTRO');
 
   loop.onTick(({ dt, now, fps }) => {
     if (!cameraActive) {
@@ -162,6 +214,26 @@ function mountApp() {
     }
 
     hud.setCameraGestureBorder(visionState.activeGesture);
+    const appState = stateManager.getState();
+
+    if (appState === 'INTRO' && cameraActive) {
+      if (visionState.handsDetected >= 2) {
+        introTwoHandsTimer = Math.min(
+          INTRO_HOLD_READY_SEC,
+          introTwoHandsTimer + dt
+        );
+      } else {
+        introTwoHandsTimer = Math.max(0, introTwoHandsTimer - dt * 1.5);
+      }
+      landingIntro.setReadyProgress(introTwoHandsTimer / INTRO_HOLD_READY_SEC);
+      if (introTwoHandsTimer >= INTRO_HOLD_READY_SEC) {
+        introTwoHandsTimer = 0;
+        stateManager.setState('TUTORIAL');
+      }
+    } else if (appState === 'TUTORIAL') {
+      microTutorial.recordGesture(visionState.activeGesture);
+    }
+
     const combatHudState = combat.update(dt, visionState);
 
     arena.update(dt);

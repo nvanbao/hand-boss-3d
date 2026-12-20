@@ -1,9 +1,24 @@
+import {
+  playAttack,
+  playThunderBarrage,
+  playGuard,
+  playParry,
+  playAegisNova,
+  playUltimateCharge,
+  playUltimateBeam,
+  playMeteorStorm,
+  playTelegraph,
+  playHit,
+  playVictory,
+  playDefeat
+} from '../audio/skillSFX.js';
+
 const PLAYER_MAX_HP = 100;
 const BOSS_MAX_HP = 1000;
 
 /**
  * Kết nối gestureClassifier -> Skill đang trang bị (progressionSystem),
- * HP, Combo, Phase 2 Enraged Environment, Boss Explosion, Parry slow-mo & Restart.
+ * Web Audio SFX, HP, Combo, Phase 2 Enraged Environment, Boss Explosion & Restart.
  */
 export function createCombatSystem({
   playerRig,
@@ -13,11 +28,12 @@ export function createCombatSystem({
   cameraFX,
   environment,
   progression,
-  hud
+  hud,
+  onMatchEnd
 }) {
   let playerHp = PLAYER_MAX_HP;
   let bossHp = BOSS_MAX_HP;
-  let matchState = 'PLAYING'; // 'PLAYING' | 'VICTORY' | 'GAME_OVER'
+  let matchState = 'IDLE'; // 'IDLE' | 'PLAYING' | 'VICTORY' | 'GAME_OVER'
   let attackCd = 0;
   let ultCd = 0;
   let guarding = false;
@@ -55,6 +71,8 @@ export function createCombatSystem({
     cameraFX.setMode('RESULT');
 
     const won = resultType === 'VICTORY';
+    if (won) playVictory();
+    else playDefeat();
     const durationSec = Math.max(
       1,
       Math.round(((performance.now() - matchStartMs) / 1000) * 10) / 10
@@ -62,6 +80,7 @@ export function createCombatSystem({
     const rank = !won ? 'B' : durationSec <= 25 && parryCount >= 1 ? 'S' : durationSec <= 40 ? 'A' : 'B';
     const rewards = progression.recordMatch({ won, parries: parryCount });
 
+    onMatchEnd?.(resultType);
     hud.showResult({
       type: resultType,
       rank,
@@ -107,6 +126,7 @@ export function createCombatSystem({
     }
     playerRig.flashHit();
     playerRig.setState('hit', 0.24);
+    playHit();
     cameraFX.triggerShake(blocked ? 0.14 : 0.36, blocked ? 0.12 : 0.24);
     showWorldDamage(
       playerRig.getAnchor('head'),
@@ -133,12 +153,14 @@ export function createCombatSystem({
     const shieldPos = playerRig.getAnchor('chest');
     const bossPos = bossRig.getAnchor('chest');
     if (isNova) {
+      playAegisNova();
       vfx.spawnAegisNova(shieldPos, bossPos);
       playerHp = Math.min(PLAYER_MAX_HP, playerHp + 15);
       showWorldDamage(playerRig.getAnchor('head'), '+15 HP', 'attack');
       hud.showBanner('⚡ AEGIS NOVA PARRY!', 'parry', 1100);
       damageBoss(200, 'parry');
     } else {
+      playParry();
       vfx.spawnParryFlash(shieldPos, bossPos);
       hud.showBanner('⚡ PARRY!', 'parry', 950);
       damageBoss(130, 'parry');
@@ -179,6 +201,7 @@ export function createCombatSystem({
     handlers: {
       onTelegraphStart() {
         bossRig.setState('telegraph', 1.5);
+        playTelegraph();
         hud.showBanner('CẢNH BÁO! NẮM 2 TAY ĐỂ PARRY', 'telegraph', 1200);
       },
       onTelegraphTick(progress) {
@@ -230,6 +253,7 @@ export function createCombatSystem({
         guarding = active === 'DOUBLE_FIST';
         vfx.setShieldActive(guarding, playerRig.getAnchor('chest'));
         if (guarding && !wasGuarding) {
+          playGuard();
           playerRig.setState('guard', 0.28);
           if (bossAI.isInParryWindow()) bossAI.attemptParry();
         }
@@ -242,15 +266,19 @@ export function createCombatSystem({
           const from = playerRig.getAnchor('front');
           const to = bossRig.getAnchor('chest');
           if (equipped.attack.id === 'thunder_barrage') {
+            playThunderBarrage();
             vfx.spawnThunderBarrage(from, to, () => {
               cameraFX.triggerHitStop(42);
               cameraFX.triggerShake(0.22, 0.16);
+              playHit();
               damageBoss(72, 'attack');
             });
           } else {
+            playAttack();
             vfx.spawnAttackBolt(from, to, () => {
               cameraFX.triggerHitStop(40);
               cameraFX.triggerShake(0.16, 0.14);
+              playHit();
               damageBoss(45, 'attack');
             });
           }
@@ -272,16 +300,20 @@ export function createCombatSystem({
           cameraFX.setMode('ULTIMATE');
           playerRig.setState('ultimate', 0.72);
           hud.triggerFlash('ultimate');
+          playUltimateCharge();
           vfx.updateChargeParticles(false, 0, playerRig.getAnchor('chest'));
 
           if (equipped.ultimate.id === 'meteor_storm') {
+            playMeteorStorm();
             hud.showBanner('☄️ METEOR STORM!', 'ultimate', 1050);
             vfx.spawnMeteorStorm(bossRig.getAnchor('chest'), () => {
               cameraFX.triggerHitStop(58);
               cameraFX.triggerShake(0.62, 0.45);
+              playHit();
               damageBoss(360, 'ultimate');
             });
           } else {
+            playUltimateBeam();
             hud.showBanner('⚡ HYPER LASER!', 'ultimate', 950);
             vfx.spawnUltimateLaser(
               playerRig.getAnchor('front'),
