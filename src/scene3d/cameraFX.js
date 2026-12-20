@@ -1,0 +1,89 @@
+import * as THREE from 'three';
+
+/**
+ * Điều khiển Camera Dynamic 3rd-Person, Camera Shake 3D, Hit-stop (~40ms)
+ * và chiếu tọa độ 3D sang % màn hình cho Floating Damage.
+ */
+export function createCameraFX(camera) {
+  let mode = 'BATTLE';
+  let shakeIntensity = 0;
+  let shakeDuration = 0;
+  let shakeTimer = 0;
+  let hitStopRemaining = 0;
+
+  const targetPos = new THREE.Vector3(-2.35, 3.25, 7.6);
+  const targetLook = new THREE.Vector3(0.35, 2.3, -4.6);
+  const currentLook = targetLook.clone();
+  const shakeOffset = new THREE.Vector3();
+
+  camera.position.copy(targetPos);
+  camera.lookAt(currentLook);
+
+  return {
+    setMode(nextMode) {
+      mode = nextMode;
+    },
+    triggerShake(intensity = 0.24, duration = 0.2) {
+      shakeIntensity = Math.max(shakeIntensity, intensity);
+      shakeDuration = Math.max(shakeDuration, duration);
+      shakeTimer = Math.max(shakeTimer, duration);
+    },
+    triggerHitStop(ms = 40) {
+      hitStopRemaining = Math.max(hitStopRemaining, ms / 1000);
+    },
+    consumeHitStop(dt) {
+      if (hitStopRemaining > 0) {
+        hitStopRemaining = Math.max(0, hitStopRemaining - dt);
+        return true;
+      }
+      return false;
+    },
+    projectToScreen(worldVec) {
+      const projected = worldVec.clone().project(camera);
+      return {
+        xPct: (projected.x * 0.5 + 0.5) * 100,
+        yPct: (-projected.y * 0.5 + 0.5) * 100,
+        visible: projected.z >= -1 && projected.z <= 1
+      };
+    },
+    update(dt) {
+      if (mode === 'ULTIMATE') {
+        targetPos.set(-3.1, 4.35, 10.2);
+        targetLook.set(0.35, 2.5, -4.9);
+      } else if (mode === 'RESULT') {
+        targetPos.set(-3.8, 3.8, 9.2);
+        targetLook.set(0.2, 2.0, -2.8);
+      } else {
+        // Dynamic 3rd-Person: hơi chếch sau vai người chơi, nhìn thẳng Boss khổng lồ
+        targetPos.set(-2.35, 3.25, 7.6);
+        targetLook.set(0.35, 2.3, -4.6);
+      }
+
+      const alpha = Math.min(1, dt * 4.2);
+      camera.position.lerp(targetPos, alpha);
+      currentLook.lerp(targetLook, alpha);
+
+      shakeOffset.set(0, 0, 0);
+      if (shakeTimer > 0) {
+        shakeTimer = Math.max(0, shakeTimer - dt);
+        const falloff = shakeDuration > 0 ? shakeTimer / shakeDuration : 0;
+        const mag = shakeIntensity * falloff;
+        shakeOffset.set(
+          (Math.random() - 0.5) * 2 * mag,
+          (Math.random() - 0.5) * 2 * mag,
+          (Math.random() - 0.5) * mag
+        );
+        if (shakeTimer === 0) {
+          shakeIntensity = 0;
+          shakeDuration = 0;
+        }
+      }
+
+      camera.lookAt(
+        currentLook.x + shakeOffset.x,
+        currentLook.y + shakeOffset.y,
+        currentLook.z + shakeOffset.z
+      );
+    }
+  };
+}

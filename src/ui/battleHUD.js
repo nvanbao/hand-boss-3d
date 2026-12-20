@@ -1,6 +1,9 @@
 /**
- * HUD chiến đấu: Thanh máu Player/Boss, Cooldown 3 skill, nút Mute,
- * viền Camera phản hồi màu theo Skill, và Floating Damage 3D.
+ * Battle HUD (Milestone 2):
+ * - Thanh máu Boss phía trên (width: 80%)
+ * - Thanh máu Player + 3 vòng tròn hồi chiêu (Radial Cooldown) ở cạnh dưới
+ * - Camera Top Bar (Live dot, Vision Latency ms, FPS) + viền đổi màu theo skill
+ * - Màn hình VICTORY / GAME OVER tạm thời + nút Chơi lại (Restart)
  */
 const GESTURE_CLASS_MAP = {
   NONE: '',
@@ -12,7 +15,8 @@ const GESTURE_CLASS_MAP = {
 export function createBattleHUD({
   cameraPanelEl,
   arenaPanelEl,
-  onToggleMute
+  onToggleCamera,
+  onRestart
 }) {
   // Badge trên khung Camera
   const camTopBar = document.createElement('div');
@@ -24,103 +28,142 @@ export function createBattleHUD({
   `;
   cameraPanelEl.appendChild(camTopBar);
 
+  // Placeholder khi chưa bật Camera
+  const placeholder = document.createElement('div');
+  placeholder.className = 'camera-placeholder';
+  placeholder.textContent = 'Nhấn "BẬT CAMERA" để chiến bằng 2 tay';
+  cameraPanelEl.appendChild(placeholder);
+
+  // Lớp Floating Damage
   const damageLayer = document.createElement('div');
   damageLayer.className = 'damage-layer';
   arenaPanelEl.appendChild(damageLayer);
 
+  // Battle HUD
   const hudEl = document.createElement('div');
-  hudEl.className = 'battle-hud hidden';
+  hudEl.className = 'battle-hud';
   hudEl.innerHTML = `
-    <div class="battle-top-row">
-      <div class="boss-hp-panel">
-        <div class="hp-meta">
-          <span class="boss-name" data-boss-name>Cyber Titan</span>
-          <span data-boss-hp-text>1000 / 1000</span>
-        </div>
-        <div class="hp-track">
-          <div class="hp-fill-boss" data-boss-hp-fill></div>
-        </div>
+    <div class="boss-hp-wrap">
+      <div class="hp-meta">
+        <span class="boss-label">Cyber Titan</span>
+        <span data-boss-hp-text>1000 / 1000</span>
       </div>
-      <button type="button" class="btn-mute" data-mute-btn>🔊 Âm thanh</button>
+      <div class="hp-track">
+        <div class="hp-fill-boss" data-boss-hp-fill></div>
+      </div>
     </div>
 
     <div class="event-banner" data-event-banner></div>
 
     <div class="battle-bottom-row">
-      <div class="player-hp-panel">
-        <div class="hp-meta">
-          <span>Người chơi</span>
-          <span data-player-hp-text>100 / 100</span>
+      <div class="player-panel">
+        <div class="cam-control-row">
+          <button type="button" class="btn-cam-mini" data-cam-btn>Bật Camera</button>
+          <span class="cam-status-mini" data-cam-status>Sẵn sàng</span>
         </div>
-        <div class="hp-track">
-          <div class="hp-fill-player" data-player-hp-fill></div>
+        <div class="player-hp-wrap">
+          <div class="hp-meta">
+            <span>Người chơi</span>
+            <span data-player-hp-text>100 / 100</span>
+          </div>
+          <div class="hp-track">
+            <div class="hp-fill-player" data-player-hp-fill></div>
+          </div>
         </div>
       </div>
 
-      <div class="skill-bar">
-        <div class="skill-pill ready attack" data-skill-attack>
-          <strong>👌 Attack</strong>
-          <span class="skill-cd" data-cd-attack>Sẵn sàng</span>
+      <div class="radial-bar">
+        <div class="radial-slot attack" data-slot-attack>
+          <div class="radial-inner">
+            <span class="radial-icon">👌</span>
+            <span class="radial-text" data-cd-attack>RDY</span>
+          </div>
         </div>
-        <div class="skill-pill ready guard" data-skill-guard>
-          <strong>✊ Parry</strong>
-          <span class="skill-cd" data-cd-guard>Sẵn sàng</span>
+        <div class="radial-slot guard" data-slot-guard>
+          <div class="radial-inner">
+            <span class="radial-icon">✊</span>
+            <span class="radial-text" data-cd-guard>RDY</span>
+          </div>
         </div>
-        <div class="skill-pill ready ultimate" data-skill-ultimate>
-          <strong>🖐 Ulti</strong>
-          <span class="skill-cd" data-cd-ultimate>Sẵn sàng</span>
+        <div class="radial-slot ultimate" data-slot-ult>
+          <div class="radial-inner">
+            <span class="radial-icon">🖐</span>
+            <span class="radial-text" data-cd-ult>RDY</span>
+          </div>
         </div>
       </div>
     </div>
   `;
   arenaPanelEl.appendChild(hudEl);
 
+  // Result Overlay (Victory / Game Over)
+  const resultEl = document.createElement('div');
+  resultEl.className = 'result-overlay hidden';
+  resultEl.innerHTML = `
+    <h2 class="result-title" data-result-title>VICTORY</h2>
+    <button type="button" class="btn-primary" data-restart-btn>Chơi lại</button>
+  `;
+  arenaPanelEl.appendChild(resultEl);
+
   const camDot = camTopBar.querySelector('[data-cam-dot]');
   const camBadge = camTopBar.querySelector('[data-cam-badge]');
   const latencyPill = camTopBar.querySelector('[data-latency-pill]');
   const fpsPill = camTopBar.querySelector('[data-fps-pill]');
-  const bossName = hudEl.querySelector('[data-boss-name]');
+  const camBtn = hudEl.querySelector('[data-cam-btn]');
+  const camStatus = hudEl.querySelector('[data-cam-status]');
+
   const bossHpText = hudEl.querySelector('[data-boss-hp-text]');
   const bossHpFill = hudEl.querySelector('[data-boss-hp-fill]');
   const playerHpText = hudEl.querySelector('[data-player-hp-text]');
   const playerHpFill = hudEl.querySelector('[data-player-hp-fill]');
-  const muteBtn = hudEl.querySelector('[data-mute-btn]');
   const eventBanner = hudEl.querySelector('[data-event-banner]');
 
-  const skillAttack = hudEl.querySelector('[data-skill-attack]');
-  const cdAttack = hudEl.querySelector('[data-cd-attack]');
-  const skillGuard = hudEl.querySelector('[data-skill-guard]');
-  const cdGuard = hudEl.querySelector('[data-cd-guard]');
-  const skillUlt = hudEl.querySelector('[data-skill-ultimate]');
-  const cdUlt = hudEl.querySelector('[data-cd-ultimate]');
+  const slotAttack = hudEl.querySelector('[data-slot-attack]');
+  const cdAttackText = hudEl.querySelector('[data-cd-attack]');
+  const slotGuard = hudEl.querySelector('[data-slot-guard]');
+  const cdGuardText = hudEl.querySelector('[data-cd-guard]');
+  const slotUlt = hudEl.querySelector('[data-slot-ult]');
+  const cdUltText = hudEl.querySelector('[data-cd-ult]');
+
+  const resultTitle = resultEl.querySelector('[data-result-title]');
+  const restartBtn = resultEl.querySelector('[data-restart-btn]');
 
   let bannerTimer = null;
   let lastBorderClass = '';
 
-  muteBtn.addEventListener('click', () => {
-    if (typeof onToggleMute === 'function') {
-      const muted = onToggleMute();
-      muteBtn.textContent = muted ? '🔇 Đã tắt' : '🔊 Âm thanh';
-    }
+  camBtn.addEventListener('click', () => {
+    if (typeof onToggleCamera === 'function') onToggleCamera();
   });
 
-  function updateSkillPill(pill, cdText, remainingSec) {
-    const isReady = remainingSec <= 0.01;
-    pill.classList.toggle('ready', isReady);
-    pill.classList.toggle('cooldown', !isReady);
-    cdText.textContent = isReady ? 'Sẵn sàng' : `${remainingSec.toFixed(1)}s`;
-  }
+  restartBtn.addEventListener('click', () => {
+    if (typeof onRestart === 'function') onRestart();
+  });
 
   return {
-    show() {
-      hudEl.classList.remove('hidden');
-    },
-    hide() {
-      hudEl.classList.add('hidden');
-    },
-    setCameraState(live, label) {
-      camDot.classList.toggle('live', live);
-      camBadge.textContent = label || (live ? 'LIVE' : 'OFFLINE');
+    setCameraState({ state, delegate, message }) {
+      const isLive = state === 'live';
+      const isLoading = state === 'loading';
+      const isError = state === 'error';
+
+      camDot.classList.toggle('live', isLive);
+      camDot.classList.toggle('error', isError);
+      placeholder.classList.toggle('hidden', isLive);
+      camBtn.classList.toggle('live', isLive);
+      camBtn.disabled = isLoading;
+
+      if (isLoading) {
+        camBadge.textContent = 'LOAD';
+        camBtn.textContent = 'Đang tải...';
+      } else if (isLive) {
+        camBadge.textContent = delegate ? `LIVE • ${delegate}` : 'LIVE';
+        camBtn.textContent = 'Tắt Camera';
+      } else {
+        camBadge.textContent = isError ? 'ERR' : 'OFFLINE';
+        camBtn.textContent = 'Bật Camera';
+      }
+
+      camStatus.classList.toggle('error', isError);
+      camStatus.textContent = message || (isLive ? 'Đang theo dõi 2 tay' : 'Sẵn sàng');
     },
     setCameraGestureBorder(activeGesture) {
       const next = GESTURE_CLASS_MAP[activeGesture] || '';
@@ -144,38 +187,55 @@ export function createBattleHUD({
       el.style.top = `${Math.min(82, Math.max(16, yPct))}%`;
       el.textContent = text;
       damageLayer.appendChild(el);
-      setTimeout(() => el.remove(), 860);
+      setTimeout(() => el.remove(), 840);
     },
-    update({
-      stats,
-      attackCd,
-      ultCd,
-      guarding,
-      fps,
-      visionLatencyMs = 0,
-      chargeProgress = 0
-    }) {
-      const bossPct = Math.max(0, (stats.bossHp / stats.bossMaxHp) * 100);
-      const playerPct = Math.max(0, (stats.playerHp / stats.playerMaxHp) * 100);
-      const enraged = bossPct < 50;
+    showResult(type) {
+      const isWin = type === 'VICTORY';
+      resultTitle.textContent = isWin ? 'VICTORY' : 'GAME OVER';
+      resultTitle.classList.toggle('lose', !isWin);
+      resultEl.classList.remove('hidden');
+    },
+    hideResult() {
+      resultEl.classList.add('hidden');
+    },
+    update({ combat, fps, visionLatencyMs = 0 }) {
+      const bossPct = Math.max(0, (combat.bossHp / combat.bossMaxHp) * 100);
+      const playerPct = Math.max(0, (combat.playerHp / combat.playerMaxHp) * 100);
 
       bossHpFill.style.width = `${bossPct}%`;
-      bossHpText.textContent = `${Math.ceil(stats.bossHp)} / ${stats.bossMaxHp}`;
-      bossName.textContent = enraged ? 'Cyber Titan • Cuồng Nộ' : 'Cyber Titan';
-      bossName.classList.toggle('enraged', enraged);
+      bossHpText.textContent = `${Math.ceil(combat.bossHp)} / ${combat.bossMaxHp}`;
 
       playerHpFill.style.width = `${playerPct}%`;
-      playerHpText.textContent = `${Math.ceil(stats.playerHp)} / ${stats.playerMaxHp}`;
+      playerHpText.textContent = `${Math.ceil(combat.playerHp)} / ${combat.playerMaxHp}`;
 
-      updateSkillPill(skillAttack, cdAttack, attackCd);
-      if (ultCd <= 0.01 && chargeProgress > 0 && chargeProgress < 1) {
-        skillUlt.classList.add('ready');
-        skillUlt.classList.remove('cooldown');
-        cdUlt.textContent = `Tụ ${Math.round(chargeProgress * 100)}%`;
+      // Radial Cooldown: Attack
+      const atkReadyPct = Math.max(
+        0,
+        Math.min(100, (1 - combat.attackCd / combat.attackMaxCd) * 100)
+      );
+      slotAttack.style.setProperty('--cd-pct', `${atkReadyPct}%`);
+      cdAttackText.textContent =
+        combat.attackCd <= 0.02 ? 'RDY' : `${combat.attackCd.toFixed(1)}s`;
+
+      // Radial Cooldown: Guard / Parry
+      slotGuard.style.setProperty('--cd-pct', '100%');
+      cdGuardText.textContent = combat.guarding ? 'ON' : 'RDY';
+
+      // Radial Cooldown: Ultimate (kết hợp chargeProgress 0..1 tức thì)
+      if (combat.ultCd <= 0.02 && combat.chargeProgress > 0) {
+        const pct = Math.round(combat.chargeProgress * 100);
+        slotUlt.style.setProperty('--cd-pct', `${pct}%`);
+        cdUltText.textContent = `${pct}%`;
       } else {
-        updateSkillPill(skillUlt, cdUlt, ultCd);
+        const ultReadyPct = Math.max(
+          0,
+          Math.min(100, (1 - combat.ultCd / combat.ultMaxCd) * 100)
+        );
+        slotUlt.style.setProperty('--cd-pct', `${ultReadyPct}%`);
+        cdUltText.textContent =
+          combat.ultCd <= 0.02 ? 'RDY' : `${combat.ultCd.toFixed(1)}s`;
       }
-      cdGuard.textContent = guarding ? 'Đang đỡ' : 'Sẵn sàng';
+
       latencyPill.textContent = `${Math.round(visionLatencyMs)} ms`;
       fpsPill.textContent = `${fps} FPS`;
     }
