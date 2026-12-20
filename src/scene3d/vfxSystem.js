@@ -57,6 +57,21 @@ export function createVFXSystem(scene) {
     });
   }
 
+  // Vòng trận đồ xoay dưới chân khi tụ lực Ultimate
+  const summonMat = new THREE.MeshBasicMaterial({
+    color: 0xe879f9,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0
+  });
+  const summonCircle = new THREE.Mesh(
+    new THREE.RingGeometry(1.15, 1.38, 6),
+    summonMat
+  );
+  summonCircle.rotation.x = -Math.PI / 2;
+  summonCircle.visible = false;
+  scene.add(summonCircle);
+
   let shieldElapsed = 0;
 
   function disposeMesh(mesh) {
@@ -211,6 +226,14 @@ export function createVFXSystem(scene) {
       }
     },
     updateChargeParticles(active, progress, targetPos) {
+      summonCircle.visible = active && progress > 0.01;
+      if (summonCircle.visible) {
+        summonCircle.position.set(targetPos.x, 0.04, targetPos.z);
+        summonCircle.rotation.z += 0.06 + progress * 0.14;
+        summonCircle.scale.setScalar(0.65 + progress * 1.15);
+        summonMat.opacity = 0.25 + progress * 0.65;
+      }
+
       for (let i = 0; i < chargeParticles.length; i += 1) {
         const p = chargeParticles[i];
         if (!active || progress <= 0.01) {
@@ -230,32 +253,72 @@ export function createVFXSystem(scene) {
       }
     },
     spawnAttackBolt(from, to, onHit) {
+      spawnRing(from, 0x22d3ee, 1.35, 0.22);
       spawnBolt(from, to, 0x22d3ee, 0.26, 22, true, onHit);
     },
+    spawnThunderBarrage(from, to, onHit) {
+      spawnRing(from, 0x38bdf8, 1.85, 0.28);
+      for (let i = -1; i <= 1; i += 1) {
+        const offsetFrom = from.clone().add(new THREE.Vector3(i * 0.48, Math.abs(i) * 0.25, 0));
+        const offsetTo = to.clone().add(new THREE.Vector3(i * 0.35, (i === 0 ? 0.2 : -0.1), 0));
+        spawnBolt(
+          offsetFrom,
+          offsetTo,
+          i === 0 ? 0xfef08a : 0x22d3ee,
+          0.22,
+          26 + i * 2,
+          true,
+          i === 0 ? onHit : undefined
+        );
+      }
+    },
     spawnParryFlash(shieldPos, bossPos) {
-      spawnRing(shieldPos, 0xfef08a, 5.2, 0.48);
-      spawnSparks(shieldPos, 0xfbbf24, 20);
+      spawnRing(shieldPos, 0xfef08a, 5.4, 0.48);
+      spawnRing(new THREE.Vector3(shieldPos.x, 0.05, shieldPos.z), 0xfbbf24, 9.5, 0.6, true);
+      spawnSparks(shieldPos, 0xfbbf24, 22);
       spawnBolt(shieldPos, bossPos, 0xfbbf24, 0.36, 28, true);
+    },
+    spawnAegisNova(shieldPos, bossPos) {
+      spawnRing(new THREE.Vector3(shieldPos.x, 0.08, shieldPos.z), 0xfef08a, 14.5, 0.72, true);
+      spawnRing(shieldPos, 0x22d3ee, 6.2, 0.55);
+      spawnSparks(shieldPos, 0xfef08a, 28);
+      spawnBolt(shieldPos, bossPos, 0xfde047, 0.5, 25, true);
     },
     spawnUltimateLaser(from, to) {
       const dir = new THREE.Vector3().subVectors(to, from);
       const len = dir.length();
       const mid = new THREE.Vector3().addVectors(from, to).multiplyScalar(0.5);
 
+      // Lõi 1: trắng rực
       const coreMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.45, 0.45, len, 14, 1, true).rotateX(Math.PI / 2),
+        new THREE.CylinderGeometry(0.42, 0.42, len, 14, 1, true).rotateX(Math.PI / 2),
         new THREE.MeshBasicMaterial({
           color: 0xffffff,
           transparent: true,
-          opacity: 0.96
+          opacity: 0.98
         })
       );
       coreMesh.position.copy(mid);
       coreMesh.lookAt(to);
       scene.add(coreMesh);
 
+      // Lõi 2: tia cyan xoắn
+      const midMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.72, 0.72, len, 6, 1, true).rotateX(Math.PI / 2),
+        new THREE.MeshBasicMaterial({
+          color: 0x22d3ee,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.85
+        })
+      );
+      midMesh.position.copy(mid);
+      midMesh.lookAt(to);
+      scene.add(midMesh);
+
+      // Lõi 3: hào quang tím neon
       const auraMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.05, 1.05, len, 16, 1, true).rotateX(Math.PI / 2),
+        new THREE.CylinderGeometry(1.18, 1.18, len, 16, 1, true).rotateX(Math.PI / 2),
         new THREE.MeshBasicMaterial({
           color: 0xe879f9,
           transparent: true,
@@ -267,12 +330,12 @@ export function createVFXSystem(scene) {
       auraMesh.lookAt(to);
       scene.add(auraMesh);
 
-      spawnRing(from, 0x22d3ee, 3.8, 0.52);
-      spawnRing(to, 0xe879f9, 5.8, 0.68);
-      spawnSparks(to, 0xe879f9, 26);
+      spawnRing(from, 0x22d3ee, 4.2, 0.56);
+      spawnRing(to, 0xe879f9, 6.4, 0.72);
+      spawnSparks(to, 0xe879f9, 30);
 
       let age = 0;
-      const duration = 0.72;
+      const duration = 0.78;
       effects.push({
         update(dt) {
           age += dt;
@@ -280,17 +343,93 @@ export function createVFXSystem(scene) {
           const pulse = 1 + Math.sin(age * 42) * 0.14;
           const fade = 1 - t * t;
           coreMesh.scale.set(pulse * fade, pulse * fade, 1);
-          auraMesh.scale.set(pulse * (1.28 - t * 0.35), pulse * (1.28 - t * 0.35), 1);
+          midMesh.scale.set(pulse * (1.1 - t * 0.3), pulse * (1.1 - t * 0.3), 1);
+          midMesh.rotation.z += dt * 12;
+          auraMesh.scale.set(pulse * (1.3 - t * 0.35), pulse * (1.3 - t * 0.35), 1);
           coreMesh.material.opacity = fade;
+          midMesh.material.opacity = fade * 0.85;
           auraMesh.material.opacity = fade * 0.7;
           if (t >= 1) {
             disposeMesh(coreMesh);
+            disposeMesh(midMesh);
             disposeMesh(auraMesh);
             return false;
           }
           return true;
         }
       });
+    },
+    spawnMeteorStorm(bossPos, onHit) {
+      for (let i = 0; i < 5; i += 1) {
+        const delay = i * 0.1;
+        const start = new THREE.Vector3(
+          bossPos.x + (Math.random() - 0.5) * 6.5,
+          13.5 + i * 1.4,
+          bossPos.z + (Math.random() - 0.5) * 4.5
+        );
+        const target = new THREE.Vector3(
+          bossPos.x + (Math.random() - 0.5) * 2.2,
+          bossPos.y + (Math.random() - 0.5) * 1.2,
+          bossPos.z + (Math.random() - 0.5) * 1.5
+        );
+        setTimeout(() => {
+          spawnBolt(
+            start,
+            target,
+            i % 2 === 0 ? 0xf43f5e : 0xe879f9,
+            0.52,
+            24,
+            true,
+            i === 2 ? onHit : undefined
+          );
+          spawnRing(
+            new THREE.Vector3(target.x, 0.06, target.z),
+            0xf43f5e,
+            4.5,
+            0.48,
+            true
+          );
+        }, delay * 1000);
+      }
+    },
+    spawnBossExplosion(pos) {
+      spawnRing(pos, 0xf43f5e, 10.5, 0.85);
+      spawnRing(new THREE.Vector3(pos.x, 0.08, pos.z), 0xfbbf24, 13.5, 0.95, true);
+      for (let i = 0; i < 42; i += 1) {
+        const mesh = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.16 + Math.random() * 0.22, 0),
+          new THREE.MeshBasicMaterial({
+            color: i % 3 === 0 ? 0xfbbf24 : i % 2 === 0 ? 0xf43f5e : 0xe879f9,
+            transparent: true,
+            opacity: 1
+          })
+        );
+        mesh.position.copy(pos);
+        const vel = new THREE.Vector3(
+          (Math.random() - 0.5) * 18,
+          Math.random() * 11 + 2,
+          (Math.random() - 0.5) * 18
+        );
+        scene.add(mesh);
+
+        let age = 0;
+        const life = 0.85 + Math.random() * 0.45;
+        effects.push({
+          update(dt) {
+            age += dt;
+            mesh.position.addScaledVector(vel, dt);
+            vel.y -= 12 * dt;
+            mesh.rotation.x += dt * 7;
+            mesh.rotation.y += dt * 6;
+            mesh.material.opacity = Math.max(0, 1 - age / life);
+            if (age >= life) {
+              disposeMesh(mesh);
+              return false;
+            }
+            return true;
+          }
+        });
+      }
     },
     spawnBossAttack(from, to) {
       spawnBolt(from, to, 0xf43f5e, 0.42, 18, true);

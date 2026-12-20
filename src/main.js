@@ -5,6 +5,7 @@ import './styles/battle.css';
 
 import { createGameLoop } from './core/gameLoop.js';
 import { createCombatSystem } from './core/combatSystem.js';
+import { createProgressionSystem } from './core/progressionSystem.js';
 import { createArenaSetup } from './scene3d/arenaSetup.js';
 import { createPlayerRig } from './scene3d/playerRig.js';
 import { createBossRig } from './scene3d/bossRig.js';
@@ -23,6 +24,7 @@ import {
 } from './vision/handTracker.js';
 import { createGestureClassifier } from './vision/gestureClassifier.js';
 import { createBattleHUD } from './ui/battleHUD.js';
+import { createSkillLoadoutPanel } from './ui/skillLoadoutPanel.js';
 
 function mountApp() {
   const root = document.getElementById('app');
@@ -44,6 +46,7 @@ function mountApp() {
   const arenaPanelEl = root.querySelector('.arena-panel');
 
   const loop = createGameLoop();
+  const progression = createProgressionSystem();
   const arena = createArenaSetup(arenaPanelEl);
   const playerRig = createPlayerRig(arena.scene);
   const bossRig = createBossRig(arena.scene);
@@ -58,10 +61,13 @@ function mountApp() {
   let bossAI = null;
   let combat = null;
 
+  const armoryPanel = createSkillLoadoutPanel(arenaPanelEl, progression);
+
   const hud = createBattleHUD({
     cameraPanelEl,
     arenaPanelEl,
     onToggleCamera: handleToggleCamera,
+    onOpenArmory: () => armoryPanel.open(),
     onRestart: () => combat?.restart()
   });
 
@@ -81,6 +87,8 @@ function mountApp() {
     bossAI,
     vfx,
     cameraFX: arena.cameraFX,
+    environment: arena.environment,
+    progression,
     hud
   });
   Object.assign(combatHandlersRef, combat.handlers);

@@ -1,9 +1,8 @@
 /**
- * Battle HUD (Milestone 2):
- * - Thanh máu Boss phía trên (width: 80%)
- * - Thanh máu Player + 3 vòng tròn hồi chiêu (Radial Cooldown) ở cạnh dưới
- * - Camera Top Bar (Live dot, Vision Latency ms, FPS) + viền đổi màu theo skill
- * - Màn hình VICTORY / GAME OVER tạm thời + nút Chơi lại (Restart)
+ * Battle HUD nâng cấp:
+ * - Thanh máu Boss 80%, thanh máu Player, 3 vòng tròn hồi chiêu (Radial Cooldown)
+ * - Combo Counter, Screen Flash (Parry/Ulti), nút mở Kho Skill (Armory)
+ * - Thẻ Rank S/A/B Hologram kèm Cores thưởng & thông báo mở khóa skill mới
  */
 const GESTURE_CLASS_MAP = {
   NONE: '',
@@ -16,6 +15,7 @@ export function createBattleHUD({
   cameraPanelEl,
   arenaPanelEl,
   onToggleCamera,
+  onOpenArmory,
   onRestart
 }) {
   // Badge trên khung Camera
@@ -28,18 +28,23 @@ export function createBattleHUD({
   `;
   cameraPanelEl.appendChild(camTopBar);
 
-  // Placeholder khi chưa bật Camera
   const placeholder = document.createElement('div');
   placeholder.className = 'camera-placeholder';
   placeholder.textContent = 'Nhấn "BẬT CAMERA" để chiến bằng 2 tay';
   cameraPanelEl.appendChild(placeholder);
 
-  // Lớp Floating Damage
+  const flashEl = document.createElement('div');
+  flashEl.className = 'screen-flash';
+  arenaPanelEl.appendChild(flashEl);
+
+  const comboEl = document.createElement('div');
+  comboEl.className = 'combo-badge hidden';
+  arenaPanelEl.appendChild(comboEl);
+
   const damageLayer = document.createElement('div');
   damageLayer.className = 'damage-layer';
   arenaPanelEl.appendChild(damageLayer);
 
-  // Battle HUD
   const hudEl = document.createElement('div');
   hudEl.className = 'battle-hud';
   hudEl.innerHTML = `
@@ -59,6 +64,7 @@ export function createBattleHUD({
       <div class="player-panel">
         <div class="cam-control-row">
           <button type="button" class="btn-cam-mini" data-cam-btn>Bật Camera</button>
+          <button type="button" class="btn-cam-mini" data-armory-btn>⚡ Kho Skill</button>
           <span class="cam-status-mini" data-cam-status>Sẵn sàng</span>
         </div>
         <div class="player-hp-wrap">
@@ -75,19 +81,19 @@ export function createBattleHUD({
       <div class="radial-bar">
         <div class="radial-slot attack" data-slot-attack>
           <div class="radial-inner">
-            <span class="radial-icon">👌</span>
+            <span class="radial-icon" data-icon-attack>👌</span>
             <span class="radial-text" data-cd-attack>RDY</span>
           </div>
         </div>
         <div class="radial-slot guard" data-slot-guard>
           <div class="radial-inner">
-            <span class="radial-icon">✊</span>
+            <span class="radial-icon" data-icon-guard>✊</span>
             <span class="radial-text" data-cd-guard>RDY</span>
           </div>
         </div>
         <div class="radial-slot ultimate" data-slot-ult>
           <div class="radial-inner">
-            <span class="radial-icon">🖐</span>
+            <span class="radial-icon" data-icon-ult>🖐</span>
             <span class="radial-text" data-cd-ult>RDY</span>
           </div>
         </div>
@@ -96,12 +102,32 @@ export function createBattleHUD({
   `;
   arenaPanelEl.appendChild(hudEl);
 
-  // Result Overlay (Victory / Game Over)
   const resultEl = document.createElement('div');
   resultEl.className = 'result-overlay hidden';
   resultEl.innerHTML = `
-    <h2 class="result-title" data-result-title>VICTORY</h2>
-    <button type="button" class="btn-primary" data-restart-btn>Chơi lại</button>
+    <div class="result-card-holo">
+      <span class="hud-pill" data-result-badge>VICTORY</span>
+      <div class="result-rank-badge" data-result-rank>S</div>
+      <div class="result-stats-row">
+        <div class="result-stat-box">
+          <div class="result-stat-val" data-res-time>0s</div>
+          <div class="result-stat-lbl">Thời gian</div>
+        </div>
+        <div class="result-stat-box">
+          <div class="result-stat-val" data-res-parry>0</div>
+          <div class="result-stat-lbl">Parry</div>
+        </div>
+        <div class="result-stat-box">
+          <div class="result-stat-val" data-res-cores>+0</div>
+          <div class="result-stat-lbl">Cores</div>
+        </div>
+      </div>
+      <div class="result-unlock-toast" data-unlock-toast></div>
+      <div class="result-actions-row">
+        <button type="button" class="btn-primary" data-restart-btn>Chơi lại</button>
+        <button type="button" class="btn-cam-mini" data-res-armory-btn>⚡ Mở Kho Skill</button>
+      </div>
+    </div>
   `;
   arenaPanelEl.appendChild(resultEl);
 
@@ -110,6 +136,7 @@ export function createBattleHUD({
   const latencyPill = camTopBar.querySelector('[data-latency-pill]');
   const fpsPill = camTopBar.querySelector('[data-fps-pill]');
   const camBtn = hudEl.querySelector('[data-cam-btn]');
+  const armoryBtn = hudEl.querySelector('[data-armory-btn]');
   const camStatus = hudEl.querySelector('[data-cam-status]');
 
   const bossHpText = hudEl.querySelector('[data-boss-hp-text]');
@@ -119,25 +146,30 @@ export function createBattleHUD({
   const eventBanner = hudEl.querySelector('[data-event-banner]');
 
   const slotAttack = hudEl.querySelector('[data-slot-attack]');
+  const iconAttack = hudEl.querySelector('[data-icon-attack]');
   const cdAttackText = hudEl.querySelector('[data-cd-attack]');
-  const slotGuard = hudEl.querySelector('[data-slot-guard]');
+  const iconGuard = hudEl.querySelector('[data-icon-guard]');
   const cdGuardText = hudEl.querySelector('[data-cd-guard]');
   const slotUlt = hudEl.querySelector('[data-slot-ult]');
+  const iconUlt = hudEl.querySelector('[data-icon-ult]');
   const cdUltText = hudEl.querySelector('[data-cd-ult]');
 
-  const resultTitle = resultEl.querySelector('[data-result-title]');
+  const resultBadge = resultEl.querySelector('[data-result-badge]');
+  const resultRank = resultEl.querySelector('[data-result-rank]');
+  const resTime = resultEl.querySelector('[data-res-time]');
+  const resParry = resultEl.querySelector('[data-res-parry]');
+  const resCores = resultEl.querySelector('[data-res-cores]');
+  const unlockToast = resultEl.querySelector('[data-unlock-toast]');
   const restartBtn = resultEl.querySelector('[data-restart-btn]');
+  const resArmoryBtn = resultEl.querySelector('[data-res-armory-btn]');
 
   let bannerTimer = null;
   let lastBorderClass = '';
 
-  camBtn.addEventListener('click', () => {
-    if (typeof onToggleCamera === 'function') onToggleCamera();
-  });
-
-  restartBtn.addEventListener('click', () => {
-    if (typeof onRestart === 'function') onRestart();
-  });
+  camBtn.addEventListener('click', () => onToggleCamera?.());
+  armoryBtn.addEventListener('click', () => onOpenArmory?.());
+  resArmoryBtn.addEventListener('click', () => onOpenArmory?.());
+  restartBtn.addEventListener('click', () => onRestart?.());
 
   return {
     setCameraState({ state, delegate, message }) {
@@ -172,6 +204,20 @@ export function createBattleHUD({
       if (next) cameraPanelEl.classList.add(next);
       lastBorderClass = next;
     },
+    setCombo(count) {
+      if (count >= 2) {
+        comboEl.classList.remove('hidden');
+        const tag = count >= 10 ? 'UNSTOPPABLE!' : 'COMBO!';
+        comboEl.textContent = `x${count} ${tag}`;
+      } else {
+        comboEl.classList.add('hidden');
+      }
+    },
+    triggerFlash(variant = 'parry') {
+      flashEl.className = 'screen-flash';
+      void flashEl.offsetWidth;
+      flashEl.classList.add(variant);
+    },
     showBanner(text, variant = 'telegraph', durationMs = 1000) {
       if (bannerTimer) clearTimeout(bannerTimer);
       eventBanner.className = `event-banner visible ${variant}`;
@@ -189,10 +235,17 @@ export function createBattleHUD({
       damageLayer.appendChild(el);
       setTimeout(() => el.remove(), 840);
     },
-    showResult(type) {
+    showResult({ type, rank, durationSec, parries, coresEarned, newlyUnlocked }) {
       const isWin = type === 'VICTORY';
-      resultTitle.textContent = isWin ? 'VICTORY' : 'GAME OVER';
-      resultTitle.classList.toggle('lose', !isWin);
+      resultBadge.textContent = isWin ? 'VICTORY' : 'GAME OVER';
+      resultRank.textContent = rank;
+      resTime.textContent = `${durationSec}s`;
+      resParry.textContent = `${parries}`;
+      resCores.textContent = `+${coresEarned} 💎`;
+      unlockToast.textContent =
+        newlyUnlocked && newlyUnlocked.length > 0
+          ? `🎉 Đã mở khóa: ${newlyUnlocked.map((s) => s.name).join(', ')}!`
+          : '';
       resultEl.classList.remove('hidden');
     },
     hideResult() {
@@ -204,11 +257,15 @@ export function createBattleHUD({
 
       bossHpFill.style.width = `${bossPct}%`;
       bossHpText.textContent = `${Math.ceil(combat.bossHp)} / ${combat.bossMaxHp}`;
-
       playerHpFill.style.width = `${playerPct}%`;
       playerHpText.textContent = `${Math.ceil(combat.playerHp)} / ${combat.playerMaxHp}`;
 
-      // Radial Cooldown: Attack
+      if (combat.equipped) {
+        iconAttack.textContent = combat.equipped.attack.icon;
+        iconGuard.textContent = combat.equipped.guard.icon;
+        iconUlt.textContent = combat.equipped.ultimate.icon;
+      }
+
       const atkReadyPct = Math.max(
         0,
         Math.min(100, (1 - combat.attackCd / combat.attackMaxCd) * 100)
@@ -217,11 +274,8 @@ export function createBattleHUD({
       cdAttackText.textContent =
         combat.attackCd <= 0.02 ? 'RDY' : `${combat.attackCd.toFixed(1)}s`;
 
-      // Radial Cooldown: Guard / Parry
-      slotGuard.style.setProperty('--cd-pct', '100%');
       cdGuardText.textContent = combat.guarding ? 'ON' : 'RDY';
 
-      // Radial Cooldown: Ultimate (kết hợp chargeProgress 0..1 tức thì)
       if (combat.ultCd <= 0.02 && combat.chargeProgress > 0) {
         const pct = Math.round(combat.chargeProgress * 100);
         slotUlt.style.setProperty('--cd-pct', `${pct}%`);

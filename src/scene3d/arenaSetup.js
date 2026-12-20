@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createPostProcessing } from './postProcessing.js';
 import { createCameraFX } from './cameraFX.js';
+import { createArenaEnvironment } from './arenaEnvironment.js';
 
 /**
  * Thiết lập Sàn đấu Dark Neon / Cyber Arena 3D + kết nối Post-Processing & CameraFX.
@@ -44,68 +45,7 @@ export function createArenaSetup(containerEl) {
   bossLight.position.set(0.8, 5.8, -5.2);
   scene.add(bossLight);
 
-  // Sàn đấu Cyber
-  const floor = new THREE.Mesh(
-    new THREE.CircleGeometry(16, 48),
-    new THREE.MeshStandardMaterial({
-      color: 0x060b18,
-      roughness: 0.72,
-      metalness: 0.35
-    })
-  );
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -0.02;
-  scene.add(floor);
-
-  const grid = new THREE.GridHelper(32, 32, 0x22d3ee, 0x152242);
-  scene.add(grid);
-
-  const outerRing = new THREE.Mesh(
-    new THREE.RingGeometry(9.6, 9.82, 64),
-    new THREE.MeshBasicMaterial({
-      color: 0x22d3ee,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.55
-    })
-  );
-  outerRing.rotation.x = -Math.PI / 2;
-  outerRing.position.y = 0.01;
-  scene.add(outerRing);
-
-  const bossZoneRing = new THREE.Mesh(
-    new THREE.RingGeometry(5.6, 5.76, 64),
-    new THREE.MeshBasicMaterial({
-      color: 0xf43f5e,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.38
-    })
-  );
-  bossZoneRing.rotation.x = -Math.PI / 2;
-  bossZoneRing.position.y = 0.01;
-  scene.add(bossZoneRing);
-
-  // 6 trụ neon quanh đấu trường
-  const pillarGeo = new THREE.BoxGeometry(0.3, 6.8, 0.3);
-  const pillars = [];
-  for (let i = 0; i < 6; i += 1) {
-    const angle = (i / 6) * Math.PI * 2 + Math.PI / 6;
-    const isBossSide = Math.sin(angle) < 0;
-    const pillar = new THREE.Mesh(
-      pillarGeo,
-      new THREE.MeshBasicMaterial({
-        color: isBossSide ? 0xf43f5e : 0x22d3ee,
-        transparent: true,
-        opacity: 0.52
-      })
-    );
-    pillar.position.set(Math.cos(angle) * 11.4, 3.4, Math.sin(angle) * 11.4);
-    scene.add(pillar);
-    pillars.push(pillar);
-  }
-
-  let elapsed = 0;
+  const environment = createArenaEnvironment(scene);
 
   function resize() {
     const w = Math.max(containerEl.clientWidth, 1);
@@ -123,13 +63,9 @@ export function createArenaSetup(containerEl) {
     scene,
     camera,
     cameraFX,
+    environment,
     update(dt) {
-      elapsed += dt;
-      outerRing.rotation.z += dt * 0.06;
-      bossZoneRing.rotation.z -= dt * 0.1;
-      for (let i = 0; i < pillars.length; i += 1) {
-        pillars[i].material.opacity = 0.36 + Math.sin(elapsed * 2.1 + i) * 0.16;
-      }
+      environment.update(dt);
       cameraFX.update(dt);
     },
     render() {

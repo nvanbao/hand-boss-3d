@@ -1,10 +1,9 @@
 const PLAYER_MAX_HP = 100;
 const BOSS_MAX_HP = 1000;
-const ATTACK_COOLDOWN = 0.5;
-const ULTIMATE_COOLDOWN = 8.0;
 
 /**
- * Kết nối gestureClassifier -> 3 Skill, HP, Parry (slow-mo 0.25s), Ultimate chargeProgress & Restart.
+ * Kết nối gestureClassifier -> Skill đang trang bị (progressionSystem),
+ * HP, Combo, Phase 2 Enraged Environment, Boss Explosion, Parry slow-mo & Restart.
  */
 export function createCombatSystem({
   playerRig,
@@ -12,6 +11,8 @@ export function createCombatSystem({
   bossAI,
   vfx,
   cameraFX,
+  environment,
+  progression,
   hud
 }) {
   let playerHp = PLAYER_MAX_HP;
@@ -23,6 +24,11 @@ export function createCombatSystem({
   let wasGuarding = false;
   let slowMoTimer = 0;
   let ultCamTimer = 0;
+  let combo = 0;
+  let comboTimer = 0;
+  let parryCount = 0;
+  let matchStartMs = performance.now();
+  let enraged = false;
 
   function showWorldDamage(worldPos, text, variant) {
     const pos = cameraFX.projectToScreen(worldPos);
@@ -35,21 +41,58 @@ export function createCombatSystem({
     );
   }
 
+  function bumpCombo(amount = 1) {
+    combo += amount;
+    comboTimer = 3.2;
+    hud.setCombo(combo);
+  }
+
+  function finishMatch(resultType) {
+    matchState = resultType;
+    bossAI.stop();
+    vfx.setShieldActive(false);
+    vfx.updateChargeParticles(false, 0, playerRig.getAnchor('chest'));
+    cameraFX.setMode('RESULT');
+
+    const won = resultType === 'VICTORY';
+    const durationSec = Math.max(
+      1,
+      Math.round(((performance.now() - matchStartMs) / 1000) * 10) / 10
+    );
+    const rank = !won ? 'B' : durationSec <= 25 && parryCount >= 1 ? 'S' : durationSec <= 40 ? 'A' : 'B';
+    const rewards = progression.recordMatch({ won, parries: parryCount });
+
+    hud.showResult({
+      type: resultType,
+      rank,
+      durationSec,
+      parries: parryCount,
+      coresEarned: rewards.coresEarned,
+      newlyUnlocked: rewards.newlyUnlocked
+    });
+  }
+
   function damageBoss(amount, variant = 'attack') {
     if (matchState !== 'PLAYING') return;
     bossHp = Math.max(0, bossHp - amount);
     bossRig.flashHit();
     bossRig.setState('hit', 0.2);
+    bumpCombo(1);
     showWorldDamage(bossRig.getAnchor('head'), `-${amount}`, variant);
 
+    if (!enraged && bossHp / BOSS_MAX_HP < 0.5) {
+      enraged = true;
+      environment?.setEnraged(true);
+      bossRig.setEnraged(true);
+      hud.showBanner('🔥 PHASE 2: BOSS CUỒNG NỘ!', 'telegraph', 1350);
+    }
+
     if (bossHp <= 0) {
-      matchState = 'VICTORY';
-      bossAI.stop();
+      slowMoTimer = 0.45;
+      vfx.spawnBossExplosion(bossRig.getAnchor('chest'));
+      cameraFX.triggerShake(0.65, 0.5);
       bossRig.setState('defeat', 0);
-      vfx.setShieldActive(false);
-      vfx.updateChargeParticles(false, 0, playerRig.getAnchor('chest'));
-      cameraFX.setMode('RESULT');
-      hud.showResult('VICTORY');
+      finishMatch('VICTORY');
     }
   }
 
@@ -58,6 +101,10 @@ export function createCombatSystem({
     const blocked = guarding;
     const finalDmg = blocked ? Math.round(rawAmount * 0.3) : rawAmount;
     playerHp = Math.max(0, playerHp - finalDmg);
+    if (!blocked) {
+      combo = 0;
+      hud.setCombo(0);
+    }
     playerRig.flashHit();
     playerRig.setState('hit', 0.24);
     cameraFX.triggerShake(blocked ? 0.14 : 0.36, blocked ? 0.12 : 0.24);
@@ -68,24 +115,34 @@ export function createCombatSystem({
     );
 
     if (playerHp <= 0) {
-      matchState = 'GAME_OVER';
-      bossAI.stop();
       playerRig.setState('defeat', 0);
-      vfx.setShieldActive(false);
-      vfx.updateChargeParticles(false, 0, playerRig.getAnchor('chest'));
-      cameraFX.setMode('RESULT');
-      hud.showResult('GAME_OVER');
+      finishMatch('GAME_OVER');
     }
   }
 
-  function handleParried(reflectDamage) {
+  function handleParried() {
+    const equipped = progression.getEquippedSkills();
+    const isNova = equipped.guard.id === 'aegis_nova';
+    parryCount += 1;
     slowMoTimer = 0.25;
     cameraFX.triggerHitStop(55);
-    cameraFX.triggerShake(0.42, 0.28);
+    cameraFX.triggerShake(isNova ? 0.55 : 0.42, 0.32);
+    hud.triggerFlash('parry');
     bossRig.setState('stunned', 1.6);
-    vfx.spawnParryFlash(playerRig.getAnchor('chest'), bossRig.getAnchor('chest'));
-    hud.showBanner('⚡ PARRY!', 'parry', 950);
-    damageBoss(reflectDamage, 'parry');
+
+    const shieldPos = playerRig.getAnchor('chest');
+    const bossPos = bossRig.getAnchor('chest');
+    if (isNova) {
+      vfx.spawnAegisNova(shieldPos, bossPos);
+      playerHp = Math.min(PLAYER_MAX_HP, playerHp + 15);
+      showWorldDamage(playerRig.getAnchor('head'), '+15 HP', 'attack');
+      hud.showBanner('⚡ AEGIS NOVA PARRY!', 'parry', 1100);
+      damageBoss(200, 'parry');
+    } else {
+      vfx.spawnParryFlash(shieldPos, bossPos);
+      hud.showBanner('⚡ PARRY!', 'parry', 950);
+      damageBoss(130, 'parry');
+    }
   }
 
   function restart() {
@@ -98,7 +155,15 @@ export function createCombatSystem({
     wasGuarding = false;
     slowMoTimer = 0;
     ultCamTimer = 0;
+    combo = 0;
+    comboTimer = 0;
+    parryCount = 0;
+    enraged = false;
+    matchStartMs = performance.now();
 
+    environment?.setEnraged(false);
+    bossRig.setEnraged(false);
+    hud.setCombo(0);
     playerRig.setState('idle', 0);
     playerRig.setChargeLevel(0);
     bossRig.setState('idle', 0);
@@ -122,24 +187,32 @@ export function createCombatSystem({
       onAttackStart() {
         bossRig.setState('attack', 0.35);
         vfx.spawnBossAttack(bossRig.getAnchor('chest'), playerRig.getAnchor('chest'));
-        if (guarding) {
-          bossAI.attemptParry();
-        }
+        if (guarding) bossAI.attemptParry();
       },
       onAttackImpact(damage) {
         damagePlayer(damage);
       },
-      onParried(reflectDamage) {
-        handleParried(reflectDamage);
+      onParried() {
+        handleParried();
       }
     },
     start: restart,
     restart,
     update(dt, visionState) {
-      if (slowMoTimer > 0) {
-        slowMoTimer = Math.max(0, slowMoTimer - dt);
-      }
+      if (slowMoTimer > 0) slowMoTimer = Math.max(0, slowMoTimer - dt);
       const simDt = slowMoTimer > 0 ? dt * 0.25 : dt;
+
+      if (comboTimer > 0) {
+        comboTimer = Math.max(0, comboTimer - dt);
+        if (comboTimer === 0 && combo > 0) {
+          combo = 0;
+          hud.setCombo(0);
+        }
+      }
+
+      const equipped = progression.getEquippedSkills();
+      const atkMaxCd = equipped.attack.cooldown || 0.5;
+      const ultMaxCd = equipped.ultimate.cooldown || 8.0;
 
       if (matchState === 'PLAYING') {
         attackCd = Math.max(0, attackCd - dt);
@@ -153,38 +226,40 @@ export function createCombatSystem({
         const active = visionState.activeGesture;
         const charge = visionState.chargeProgress || 0;
 
-        // Skill 2: Guard / Parry (Double Fist)
+        // Skill 2: Guard / Parry
         guarding = active === 'DOUBLE_FIST';
         vfx.setShieldActive(guarding, playerRig.getAnchor('chest'));
         if (guarding && !wasGuarding) {
           playerRig.setState('guard', 0.28);
-          if (bossAI.isInParryWindow()) {
-            bossAI.attemptParry();
-          }
+          if (bossAI.isInParryWindow()) bossAI.attemptParry();
         }
         wasGuarding = guarding;
 
-        // Skill 1: Attack (Double Pinch)
+        // Skill 1: Attack (Plasma Bolt / Thunder Barrage)
         if (active === 'DOUBLE_PINCH' && attackCd <= 0) {
-          attackCd = ATTACK_COOLDOWN;
+          attackCd = atkMaxCd;
           playerRig.setState('attack', 0.28);
-          vfx.spawnAttackBolt(
-            playerRig.getAnchor('front'),
-            bossRig.getAnchor('chest'),
-            () => {
+          const from = playerRig.getAnchor('front');
+          const to = bossRig.getAnchor('chest');
+          if (equipped.attack.id === 'thunder_barrage') {
+            vfx.spawnThunderBarrage(from, to, () => {
+              cameraFX.triggerHitStop(42);
+              cameraFX.triggerShake(0.22, 0.16);
+              damageBoss(72, 'attack');
+            });
+          } else {
+            vfx.spawnAttackBolt(from, to, () => {
               cameraFX.triggerHitStop(40);
               cameraFX.triggerShake(0.16, 0.14);
               damageBoss(45, 'attack');
-            }
-          );
+            });
+          }
         }
 
-        // Skill 3: Ultimate (Double Open Palm) + instant charge particles
+        // Skill 3: Ultimate (Hyper Laser / Meteor Storm)
         const canCharge = ultCd <= 0 && charge > 0 && active !== 'DOUBLE_OPEN_PALM';
         playerRig.setChargeLevel(ultCd <= 0 ? charge : 0);
-        if (canCharge) {
-          playerRig.setState('charge', 0.16);
-        }
+        if (canCharge) playerRig.setState('charge', 0.16);
         vfx.updateChargeParticles(
           ultCd <= 0 && charge > 0,
           charge,
@@ -192,19 +267,30 @@ export function createCombatSystem({
         );
 
         if (active === 'DOUBLE_OPEN_PALM' && ultCd <= 0) {
-          ultCd = ULTIMATE_COOLDOWN;
-          ultCamTimer = 0.9;
+          ultCd = ultMaxCd;
+          ultCamTimer = 1.05;
           cameraFX.setMode('ULTIMATE');
-          playerRig.setState('ultimate', 0.7);
-          hud.showBanner('ULTIMATE LASER!', 'ultimate', 950);
+          playerRig.setState('ultimate', 0.72);
+          hud.triggerFlash('ultimate');
           vfx.updateChargeParticles(false, 0, playerRig.getAnchor('chest'));
-          vfx.spawnUltimateLaser(
-            playerRig.getAnchor('front'),
-            bossRig.getAnchor('chest')
-          );
-          cameraFX.triggerHitStop(55);
-          cameraFX.triggerShake(0.54, 0.4);
-          damageBoss(260, 'ultimate');
+
+          if (equipped.ultimate.id === 'meteor_storm') {
+            hud.showBanner('☄️ METEOR STORM!', 'ultimate', 1050);
+            vfx.spawnMeteorStorm(bossRig.getAnchor('chest'), () => {
+              cameraFX.triggerHitStop(58);
+              cameraFX.triggerShake(0.62, 0.45);
+              damageBoss(360, 'ultimate');
+            });
+          } else {
+            hud.showBanner('⚡ HYPER LASER!', 'ultimate', 950);
+            vfx.spawnUltimateLaser(
+              playerRig.getAnchor('front'),
+              bossRig.getAnchor('chest')
+            );
+            cameraFX.triggerHitStop(55);
+            cameraFX.triggerShake(0.54, 0.4);
+            damageBoss(260, 'ultimate');
+          }
         }
       }
 
@@ -221,11 +307,12 @@ export function createCombatSystem({
         bossHp,
         bossMaxHp: BOSS_MAX_HP,
         attackCd,
-        attackMaxCd: ATTACK_COOLDOWN,
+        attackMaxCd: atkMaxCd,
         ultCd,
-        ultMaxCd: ULTIMATE_COOLDOWN,
+        ultMaxCd: ultMaxCd,
         guarding,
-        chargeProgress: ultCd <= 0 ? visionState.chargeProgress || 0 : 0
+        chargeProgress: ultCd <= 0 ? visionState.chargeProgress || 0 : 0,
+        equipped
       };
     }
   };
