@@ -8,6 +8,7 @@ import { createGameLoop } from './core/gameLoop.js';
 import { createStateManager } from './core/stateManager.js';
 import { createCombatSystem } from './core/combatSystem.js';
 import { createProgressionSystem } from './core/progressionSystem.js';
+import { createAIDirector } from './core/aiDirector.js';
 import { ensureAudioContext, toggleAudioMute } from './audio/audioEngine.js';
 import { startAmbient, stopAmbient } from './audio/ambientSound.js';
 import { createArenaSetup } from './scene3d/arenaSetup.js';
@@ -28,10 +29,12 @@ import {
 } from './vision/handTracker.js';
 import { createGestureClassifier } from './vision/gestureClassifier.js';
 import { createSlashDetector } from './vision/slashDetector.js';
+import { createSpatialTracker } from './vision/spatialTracker.js';
 import { drawHandEnergyAR } from './vision/handEnergyAR.js';
 import { createLandingIntro } from './ui/landingIntro.js';
 import { createMicroTutorial } from './ui/microTutorial.js';
 import { createBattleHUD } from './ui/battleHUD.js';
+import { createARReticleHUD } from './ui/arReticleHUD.js';
 import { createSkillLoadoutPanel } from './ui/skillLoadoutPanel.js';
 
 const INTRO_HOLD_READY_SEC = 0.5;
@@ -64,6 +67,7 @@ function mountApp() {
   const vfx = createVFXSystem(arena.scene);
   const classifier = createGestureClassifier();
   const slashDetector = createSlashDetector();
+  const spatialTracker = createSpatialTracker();
 
   let cameraActive = false;
   let cameraLoading = false;
@@ -72,10 +76,16 @@ function mountApp() {
   let introTwoHandsTimer = 0;
   let visionState = classifier.update([], 0);
   let slashState = slashDetector.update([], 0);
+  let spatialState = { x: 0, y: 0 };
   let bossAI = null;
   let combat = null;
 
   const armoryPanel = createSkillLoadoutPanel(arenaPanelEl, progression);
+  const arReticle = createARReticleHUD(arenaPanelEl);
+  const aiDirector = createAIDirector({
+    onMessage: (text, variant) => arReticle.showMessage(text, variant),
+    onShieldChange: (active) => bossRig.setAdaptiveShield(active)
+  });
 
   const hud = createBattleHUD({
     cameraPanelEl,
@@ -113,6 +123,8 @@ function mountApp() {
     environment: arena.environment,
     progression,
     hud,
+    aiDirector,
+    arReticle,
     onMatchEnd: () => {
       stopAmbient();
       stateManager.setState('RESULT');
@@ -159,6 +171,7 @@ function mountApp() {
       clearHandOverlay(overlayCanvasEl);
       classifier.reset();
       slashDetector.reset();
+      spatialTracker.reset();
       landingIntro.setCameraReady(false);
       hud.setCameraState({ state: 'idle', message: 'Đã tắt Camera' });
       return;
@@ -180,6 +193,7 @@ function mountApp() {
         visionLatencyMs = latencyMs;
         visionState = classifier.update(landmarks, frameNow);
         slashState = slashDetector.update(landmarks, frameNow);
+        spatialState = spatialTracker.update(landmarks, 0.033);
         drawHandSkeleton(
           overlayCanvasEl,
           videoEl,
@@ -248,7 +262,7 @@ function mountApp() {
       microTutorial.recordGesture(visionState.activeGesture);
     }
 
-    const combatHudState = combat.update(dt, visionState, slashState);
+    const combatHudState = combat.update(dt, visionState, slashState, spatialState);
 
     arena.update(dt);
     arena.render();

@@ -32,6 +32,8 @@ export function createCombatSystem({
   environment,
   progression,
   hud,
+  aiDirector,
+  arReticle,
   onMatchEnd
 }) {
   let playerHp = PLAYER_MAX_HP;
@@ -49,6 +51,7 @@ export function createCombatSystem({
   let matchStartMs = performance.now();
   let enraged = false;
   let lastSlashSeq = 0;
+  let currentSpatialX = 0;
   const beamClash = createBeamClashSystem();
 
   function showWorldDamage(worldPos, text, variant) {
@@ -75,6 +78,7 @@ export function createCombatSystem({
     vfx.updateChargeParticles(false, 0, playerRig.getAnchor('chest'));
     vfx.updateBeamClash(false);
     hud.setClashState(false);
+    arReticle?.hide();
     cameraFX.setMode('RESULT');
 
     const won = resultType === 'VICTORY';
@@ -116,6 +120,7 @@ export function createCombatSystem({
       enraged = true;
       environment?.setEnraged(true);
       bossRig.setEnraged(true);
+      aiDirector?.notifyPhase2();
       hud.showBanner('🔥 PHASE 2: BOSS CUỒNG NỘ!', 'telegraph', 1350);
     }
 
@@ -124,6 +129,8 @@ export function createCombatSystem({
       bossAI.stop();
       vfx.setShieldActive(false);
       vfx.sliceBossProjectiles();
+      aiDirector?.breakShield();
+      aiDirector?.notifyClash();
       cameraFX.setMode('CLASH');
       playerRig.setState('ultimate', 0);
       bossRig.setState('attack', 0);
@@ -143,6 +150,18 @@ export function createCombatSystem({
 
   function damagePlayer(rawAmount) {
     if (matchState !== 'PLAYING') return;
+
+    // Spatial Dodge: nghiêng 2 tay xa sang trái/phải để né hoàn toàn đòn Boss!
+    if (!guarding && Math.abs(currentSpatialX) > 0.58) {
+      slowMoTimer = 0.2;
+      bumpCombo(1);
+      hud.triggerFlash('parry');
+      hud.showBanner('⚡ SPATIAL DODGE!', 'parry', 850);
+      aiDirector?.notifyDodge();
+      showWorldDamage(playerRig.getAnchor('head'), 'NÉ ĐÒN!', 'attack');
+      return;
+    }
+
     const blocked = guarding;
     const finalDmg = blocked ? Math.round(rawAmount * 0.3) : rawAmount;
     playerHp = Math.max(0, playerHp - finalDmg);
@@ -174,6 +193,7 @@ export function createCombatSystem({
     cameraFX.triggerHitStop(55);
     cameraFX.triggerShake(isNova ? 0.55 : 0.42, 0.32);
     hud.triggerFlash('parry');
+    aiDirector?.notifyParry();
     bossRig.setState('stunned', 1.6);
 
     const shieldPos = playerRig.getAnchor('chest');
@@ -208,7 +228,9 @@ export function createCombatSystem({
     parryCount = 0;
     enraged = false;
     lastSlashSeq = 0;
+    currentSpatialX = 0;
     beamClash.reset();
+    aiDirector?.reset();
     matchStartMs = performance.now();
 
     environment?.setEnraged(false);
@@ -232,7 +254,8 @@ export function createCombatSystem({
       onTelegraphStart() {
         bossRig.setState('telegraph', 1.5);
         playTelegraph();
-        hud.showBanner('CẢNH BÁO! NẮM 2 TAY ĐỂ PARRY', 'telegraph', 1200);
+        aiDirector?.notifyTelegraph();
+        hud.showBanner('CẢNH BÁO! PARRY HOẶC NÉ NGANG', 'telegraph', 1200);
       },
       onTelegraphTick(progress) {
         bossRig.setTelegraphProgress(progress);
@@ -252,9 +275,15 @@ export function createCombatSystem({
     start: restart,
     restart,
     isClashing: () => beamClash.isActive(),
-    update(dt, visionState, slashState) {
+    update(dt, visionState, slashState, spatialState) {
       if (slowMoTimer > 0) slowMoTimer = Math.max(0, slowMoTimer - dt);
       const simDt = slowMoTimer > 0 ? dt * 0.25 : dt;
+
+      if (spatialState) {
+        currentSpatialX = spatialState.x || 0;
+        playerRig.setStrafeX(currentSpatialX);
+        cameraFX.setParallax(currentSpatialX, spatialState.y || 0);
+      }
 
       if (comboTimer > 0) {
         comboTimer = Math.max(0, comboTimer - dt);
@@ -343,7 +372,14 @@ export function createCombatSystem({
             slashState?.angle || 0
           );
           const sliced = vfx.sliceBossProjectiles();
-          if (sliced > 0) {
+          const brokeShield = aiDirector?.breakShield();
+          if (brokeShield) {
+            bumpCombo(2);
+            hud.triggerFlash('parry');
+            hud.showBanner('💥 PHÁ GIÁP AI! CRIT!', 'parry', 1000);
+            bossRig.setState('stunned', 1.3);
+            damageBoss(180, 'parry');
+          } else if (sliced > 0) {
             bumpCombo(2);
             hud.triggerFlash('parry');
             hud.showBanner('⚔️ CHÉM ĐÔI ĐẠN BOSS!', 'parry', 900);
@@ -378,15 +414,17 @@ export function createCombatSystem({
         if (active === 'DOUBLE_PINCH' && attackCd <= 0) {
           attackCd = atkMaxCd;
           playerRig.setState('attack', 0.28);
+          aiDirector?.recordBasicAttack();
           const from = playerRig.getAnchor('front');
           const to = bossRig.getAnchor('chest');
+          const isShielded = aiDirector?.isShielded();
           if (equipped.attack.id === 'thunder_barrage') {
             playThunderBarrage();
             vfx.spawnThunderBarrage(from, to, () => {
               cameraFX.triggerHitStop(42);
               cameraFX.triggerShake(0.22, 0.16);
               playHit();
-              damageBoss(72, 'attack');
+              damageBoss(isShielded ? 16 : 72, isShielded ? 'player-hit' : 'attack');
             });
           } else {
             playAttack();
@@ -394,7 +432,7 @@ export function createCombatSystem({
               cameraFX.triggerHitStop(40);
               cameraFX.triggerShake(0.16, 0.14);
               playHit();
-              damageBoss(45, 'attack');
+              damageBoss(isShielded ? 10 : 45, isShielded ? 'player-hit' : 'attack');
             });
           }
         }
@@ -416,6 +454,7 @@ export function createCombatSystem({
           playerRig.setState('ultimate', 0.72);
           hud.triggerFlash('ultimate');
           playUltimateCharge();
+          aiDirector?.breakShield();
           vfx.updateChargeParticles(false, 0, playerRig.getAnchor('chest'));
 
           if (equipped.ultimate.id === 'meteor_storm') {
@@ -446,6 +485,26 @@ export function createCombatSystem({
         playerRig.update(simDt);
         bossRig.update(simDt);
         vfx.update(simDt);
+      }
+
+      // Cập nhật VR-AR Target Lock-On Reticle bám tọa độ Boss 3D
+      if (matchState === 'PLAYING' && arReticle) {
+        const chest = bossRig.getAnchor('chest');
+        const proj = cameraFX.projectToScreen(chest);
+        const mode = aiDirector?.isShielded()
+          ? 'shielded'
+          : bossAI.getState() === 'stunned' || bossAI.getState() === 'telegraph'
+          ? 'crit'
+          : 'normal';
+        arReticle.update({
+          visible: proj.visible,
+          xPct: proj.xPct,
+          yPct: proj.yPct,
+          mode,
+          distance: chest.distanceTo(playerRig.getAnchor('chest'))
+        });
+      } else {
+        arReticle?.hide();
       }
 
       return {

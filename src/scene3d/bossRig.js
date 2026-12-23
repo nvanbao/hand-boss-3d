@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 
 /**
- * Dựng Boss 3D tông đen-đỏ neon, kích thước ~2.5x người chơi,
- * kèm vòng cảnh báo trên sàn nhấp nháy nhanh dần khi Telegraph.
+ * Colossal Mecha Overlord Boss 3D (~2.5x Mecha Hero):
+ * giáp đa tầng, lò phản ứng plasma xoay, pháo vai, mũ quỷ 3 mắt, 4 lưỡi rail-blade
+ * và Giáp Năng Lượng Thích Nghi (Adaptive Anti-Projectile Shield).
  */
-export function createBossRig(scene, position = new THREE.Vector3(0.4, 0, -5.0)) {
+export function createBossRig(scene, position = new THREE.Vector3(0.35, 0, -5.0)) {
   const group = new THREE.Group();
   group.position.copy(position);
-  group.rotation.y = 0.12;
+  group.rotation.y = 0.1;
   scene.add(group);
 
   const bodyGroup = new THREE.Group();
@@ -15,92 +16,100 @@ export function createBossRig(scene, position = new THREE.Vector3(0.4, 0, -5.0))
   group.add(bodyGroup);
 
   const armorMat = new THREE.MeshStandardMaterial({
-    color: 0x0b0a12,
-    emissive: 0x450a0a,
-    emissiveIntensity: 0.48,
-    roughness: 0.32,
-    metalness: 0.8
+    color: 0x090810,
+    emissive: 0x3f0a0a,
+    emissiveIntensity: 0.5,
+    roughness: 0.28,
+    metalness: 0.88
+  });
+
+  const trimMat = new THREE.MeshStandardMaterial({
+    color: 0x27202b,
+    roughness: 0.35,
+    metalness: 0.9
   });
 
   const neonMat = new THREE.MeshStandardMaterial({
     color: 0xf43f5e,
     emissive: 0xf43f5e,
-    emissiveIntensity: 1.4,
-    roughness: 0.18,
+    emissiveIntensity: 1.55,
+    roughness: 0.16,
     metalness: 0.25
   });
 
-  // Thân chính lơ lửng
-  const torso = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.28, 0.52, 8, 12),
-    armorMat
-  );
-  torso.position.y = 1.42;
-  bodyGroup.add(torso);
+  // Ngực giáp góc cạnh + Lò phản ứng Plasma
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.72, 0.52), armorMat);
+  chest.position.y = 1.48;
+  bodyGroup.add(chest);
 
-  const core = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.18, 0),
-    neonMat
-  );
-  core.position.set(0, 1.48, 0.26);
+  const abs = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.22, 0.44, 6), trimMat);
+  abs.position.y = 1.02;
+  bodyGroup.add(abs);
+
+  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.19, 0), neonMat);
+  core.position.set(0, 1.48, 0.32);
   bodyGroup.add(core);
 
-  // Vai giáp lớn
+  const coreRing = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.025, 6, 24), neonMat);
+  coreRing.position.set(0, 1.48, 0.31);
+  bodyGroup.add(coreRing);
+
+  // Giáp vai khổng lồ + 2 Pháo năng lượng trên vai
   for (const side of [-1, 1]) {
-    const pauldron = new THREE.Mesh(
-      new THREE.SphereGeometry(0.22, 12, 10),
-      armorMat
-    );
-    pauldron.position.set(side * 0.44, 1.72, 0);
+    const pauldron = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.36, 0.52), armorMat);
+    pauldron.position.set(side * 0.62, 1.78, 0);
+    pauldron.rotation.z = side * -0.25;
     bodyGroup.add(pauldron);
+
+    const cannon = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.62, 8), trimMat);
+    cannon.rotation.x = Math.PI / 2;
+    cannon.position.set(side * 0.64, 2.02, 0.16);
+    bodyGroup.add(cannon);
+
+    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), neonMat);
+    muzzle.position.set(side * 0.64, 2.02, 0.47);
+    bodyGroup.add(muzzle);
   }
 
-  // Đầu & sừng neon đỏ
+  // Đầu Mecha Quỷ: 3 mắt đỏ + 2 sừng dài
   const headGroup = new THREE.Group();
   headGroup.position.y = 2.18;
   bodyGroup.add(headGroup);
 
-  const head = new THREE.Mesh(
-    new THREE.SphereGeometry(0.24, 14, 14),
-    armorMat
-  );
-  headGroup.add(head);
+  const helm = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.44), armorMat);
+  headGroup.add(helm);
 
-  const visor = new THREE.Mesh(
-    new THREE.BoxGeometry(0.32, 0.08, 0.16),
-    neonMat
-  );
-  visor.position.set(0, 0.02, 0.18);
-  headGroup.add(visor);
+  const mainEye = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, 0.1), neonMat);
+  mainEye.position.set(0, 0.02, 0.22);
+  headGroup.add(mainEye);
+
+  const crownEye = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), neonMat);
+  crownEye.position.set(0, 0.13, 0.22);
+  headGroup.add(crownEye);
 
   for (const side of [-1, 1]) {
-    const horn = new THREE.Mesh(
-      new THREE.ConeGeometry(0.06, 0.34, 6),
-      neonMat
-    );
-    horn.position.set(side * 0.18, 0.26, 0);
-    horn.rotation.z = -side * 0.42;
+    const horn = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.46, 5), neonMat);
+    horn.position.set(side * 0.22, 0.32, 0.04);
+    horn.rotation.z = -side * 0.48;
     headGroup.add(horn);
   }
 
-  // Cánh tay Boss
+  // Cánh tay cơ khí khổng lồ
   function createArm(side) {
     const pivot = new THREE.Group();
-    pivot.position.set(side * 0.52, 1.66, 0);
+    pivot.position.set(side * 0.72, 1.64, 0);
     bodyGroup.add(pivot);
 
-    const arm = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.095, 0.68, 6, 10),
-      armorMat
-    );
-    arm.position.y = -0.36;
-    pivot.add(arm);
+    const upper = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.48, 0.24), trimMat);
+    upper.position.y = -0.24;
+    pivot.add(upper);
 
-    const claw = new THREE.Mesh(
-      new THREE.SphereGeometry(0.14, 10, 10),
-      neonMat
-    );
-    claw.position.y = -0.78;
+    const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.56, 0.3), armorMat);
+    forearm.position.y = -0.68;
+    pivot.add(forearm);
+
+    const claw = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), neonMat);
+    claw.position.y = -1.04;
     pivot.add(claw);
     return pivot;
   }
@@ -110,51 +119,62 @@ export function createBossRig(scene, position = new THREE.Vector3(0.4, 0, -5.0))
 
   // 2 vòng hào quang xoay ngược chiều sau lưng Boss
   const haloRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.95, 0.032, 8, 48),
-    new THREE.MeshBasicMaterial({
-      color: 0xf43f5e,
-      transparent: true,
-      opacity: 0.78
-    })
+    new THREE.TorusGeometry(1.02, 0.036, 8, 48),
+    new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.8 })
   );
-  haloRing.position.set(0, 1.65, -0.36);
+  haloRing.position.set(0, 1.68, -0.4);
   bodyGroup.add(haloRing);
 
   const haloInner = new THREE.Mesh(
-    new THREE.TorusGeometry(0.68, 0.022, 6, 36),
-    new THREE.MeshBasicMaterial({
-      color: 0xfb7185,
-      transparent: true,
-      opacity: 0.65
-    })
+    new THREE.TorusGeometry(0.72, 0.025, 6, 36),
+    new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.68 })
   );
-  haloInner.position.set(0, 1.65, -0.32);
+  haloInner.position.set(0, 1.68, -0.35);
   bodyGroup.add(haloInner);
 
-  // 4 lưỡi kiếm / cánh cơ khí năng lượng nổi hai bên Boss
+  // 4 lưỡi rail-blade lơ lửng hai bên
   const floatingBlades = [];
-  const bladeGeo = new THREE.BoxGeometry(0.08, 1.15, 0.22);
+  const bladeGeo = new THREE.BoxGeometry(0.085, 1.28, 0.22);
   for (let i = 0; i < 4; i += 1) {
     const side = i < 2 ? -1 : 1;
     const tier = i % 2;
     const blade = new THREE.Mesh(bladeGeo, neonMat);
-    blade.position.set(side * (0.95 + tier * 0.28), 1.88 - tier * 0.42, -0.25);
-    blade.rotation.z = side * (-0.38 - tier * 0.22);
+    blade.position.set(side * (1.08 + tier * 0.3), 1.92 - tier * 0.45, -0.25);
+    blade.rotation.z = side * (-0.36 - tier * 0.24);
     bodyGroup.add(blade);
-    floatingBlades.push({ mesh: blade, baseY: 1.88 - tier * 0.42, phase: i * 1.4 });
+    floatingBlades.push({ mesh: blade, baseY: 1.92 - tier * 0.45, phase: i * 1.4 });
   }
 
-  // Vòng cảnh báo trên sàn (nhấp nháy nhanh dần khi Telegraph)
+  // Giáp Năng Lượng Thích Nghi (Adaptive Anti-Projectile Shield)
+  const shieldGeo = new THREE.IcosahedronGeometry(1.48, 1);
+  const adaptiveShield = new THREE.Group();
+  adaptiveShield.position.y = 1.5;
+  adaptiveShield.add(
+    new THREE.Mesh(
+      shieldGeo,
+      new THREE.MeshBasicMaterial({
+        color: 0xf97316,
+        transparent: true,
+        opacity: 0.18,
+        depthWrite: false
+      })
+    ),
+    new THREE.LineSegments(
+      new THREE.WireframeGeometry(shieldGeo),
+      new THREE.LineBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.85 })
+    )
+  );
+  adaptiveShield.visible = false;
+  bodyGroup.add(adaptiveShield);
+
+  // Vòng cảnh báo trên sàn
   const warnMat = new THREE.MeshBasicMaterial({
     color: 0xef4444,
     side: THREE.DoubleSide,
     transparent: true,
     opacity: 0.22
   });
-  const floorWarnRing = new THREE.Mesh(
-    new THREE.RingGeometry(2.1, 2.55, 48),
-    warnMat
-  );
+  const floorWarnRing = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.7, 48), warnMat);
   floorWarnRing.rotation.x = -Math.PI / 2;
   floorWarnRing.position.y = 0.03;
   group.add(floorWarnRing);
@@ -171,12 +191,13 @@ export function createBossRig(scene, position = new THREE.Vector3(0.4, 0, -5.0))
     setEnraged(next) {
       enraged = next;
     },
+    setAdaptiveShield(active) {
+      adaptiveShield.visible = Boolean(active);
+    },
     setState(nextState, duration = 0) {
       state = nextState;
       stateTimer = duration;
-      if (nextState !== 'telegraph') {
-        telegraphProgress = 0;
-      }
+      if (nextState !== 'telegraph') telegraphProgress = 0;
     },
     setTelegraphProgress(progress) {
       telegraphProgress = Math.min(1, Math.max(0, progress));
@@ -195,17 +216,20 @@ export function createBossRig(scene, position = new THREE.Vector3(0.4, 0, -5.0))
 
       if (stateTimer > 0) {
         stateTimer = Math.max(0, stateTimer - dt);
-        if (stateTimer === 0 && state !== 'defeat') {
-          state = 'idle';
-        }
+        if (stateTimer === 0 && state !== 'defeat') state = 'idle';
       }
 
       const spinBoost = enraged ? 2.1 : 1;
-      haloRing.rotation.z += dt * (state === 'telegraph' ? 2.8 : 0.7) * spinBoost;
-      haloInner.rotation.z -= dt * (state === 'telegraph' ? 3.4 : 1.1) * spinBoost;
-      core.rotation.y += dt * 1.8 * spinBoost;
+      haloRing.rotation.z += dt * (state === 'telegraph' ? 2.8 : 0.72) * spinBoost;
+      haloInner.rotation.z -= dt * (state === 'telegraph' ? 3.5 : 1.15) * spinBoost;
+      core.rotation.y += dt * 2.1 * spinBoost;
+      coreRing.rotation.z -= dt * 3.0 * spinBoost;
       for (const b of floatingBlades) {
-        b.mesh.position.y = b.baseY + Math.sin(elapsed * 3.2 + b.phase) * 0.08;
+        b.mesh.position.y = b.baseY + Math.sin(elapsed * 3.4 + b.phase) * 0.09;
+      }
+      if (adaptiveShield.visible) {
+        adaptiveShield.rotation.y -= dt * 1.1;
+        adaptiveShield.rotation.x += dt * 0.55;
       }
 
       if (hitFlashTimer > 0) {
@@ -213,17 +237,16 @@ export function createBossRig(scene, position = new THREE.Vector3(0.4, 0, -5.0))
         neonMat.emissiveIntensity = 3.2;
         armorMat.emissiveIntensity = 1.6;
       } else if (state === 'telegraph') {
-        // Nhấp nháy nhanh dần theo telegraphProgress (0 -> 1)
         const blinkFreq = 6 + telegraphProgress * 28;
         const pulse = 0.5 + 0.5 * Math.sin(elapsed * blinkFreq);
-        neonMat.emissiveIntensity = 1.4 + pulse * 2.4;
-        armorMat.emissiveIntensity = 0.55 + pulse * 0.9;
+        neonMat.emissiveIntensity = 1.5 + pulse * 2.4;
+        armorMat.emissiveIntensity = 0.6 + pulse * 0.9;
         warnMat.opacity = 0.25 + pulse * 0.72;
-        floorWarnRing.scale.setScalar(1 + telegraphProgress * 0.45);
+        floorWarnRing.scale.setScalar(1 + telegraphProgress * 0.48);
       } else {
-        neonMat.emissiveIntensity = 1.25 + Math.sin(elapsed * 2.4) * 0.2;
-        armorMat.emissiveIntensity = 0.45;
-        warnMat.opacity = 0.18;
+        neonMat.emissiveIntensity = 1.35 + Math.sin(elapsed * 2.4) * 0.22;
+        armorMat.emissiveIntensity = 0.48;
+        warnMat.opacity = 0.2;
         floorWarnRing.scale.setScalar(1);
       }
 

@@ -11,6 +11,8 @@ export function createCameraFX(camera) {
   let shakeDuration = 0;
   let shakeTimer = 0;
   let hitStopRemaining = 0;
+  let parallaxX = 0;
+  let parallaxY = 0;
 
   const targetPos = new THREE.Vector3(0, 4.1, 10.6);
   const targetLook = new THREE.Vector3(0.2, 2.3, -4.6);
@@ -23,6 +25,10 @@ export function createCameraFX(camera) {
   return {
     setMode(nextMode) {
       mode = nextMode;
+    },
+    setParallax(nx = 0, ny = 0) {
+      parallaxX = Math.max(-1, Math.min(1, nx));
+      parallaxY = Math.max(-1, Math.min(1, ny));
     },
     triggerShake(intensity = 0.24, duration = 0.2) {
       shakeIntensity = Math.max(shakeIntensity, intensity);
@@ -67,9 +73,9 @@ export function createCameraFX(camera) {
         targetPos.set(-3.8, 3.8, 9.2);
         targetLook.set(0.2, 2.0, -2.8);
       } else {
-        // Dynamic 3rd-Person: hơi chếch sau vai người chơi, nhìn thẳng Boss khổng lồ
-        targetPos.set(-2.35, 3.25, 7.6);
-        targetLook.set(0.35, 2.3, -4.6);
+        // Dynamic 3rd-Person + VR-AR Parallax theo chuyển động tay thật
+        targetPos.set(-2.35 + parallaxX * 1.1, 3.25 - parallaxY * 0.45, 7.6);
+        targetLook.set(0.35 + parallaxX * 0.5, 2.3, -4.6);
       }
 
       const alpha = Math.min(1, dt * 4.2);
