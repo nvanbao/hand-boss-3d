@@ -19,11 +19,7 @@
 
 /* Landing Intro */
 .intro-screen {
-  overflow-y: auto;
-  justify-content: safe center;
-  background: radial-gradient(circle at center, rgba(4, 7, 17, 0.22), rgba(4, 7, 17, 0.72));
-  backdrop-filter: blur(0.24rem);
-  -webkit-backdrop-filter: blur(0.24rem);
+  padding: 0;
   text-align: center;
   gap: clamp(0.75rem, 2.2vmin, 1.35rem);
 }
@@ -45,32 +41,6 @@
   padding: 0.5rem 0.85rem;
   color: var(--neon-cyan);
   border-color: var(--border-idle);
-}
-
-.intro-badge {
-  padding: 0.28rem 0.85rem;
-  border-radius: 99rem;
-  border: 0.08rem solid rgba(34, 211, 238, 0.55);
-  background: rgba(9, 15, 31, 0.78);
-  color: var(--neon-cyan);
-  font-size: clamp(0.65rem, 1.35vmin, 0.8rem);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.intro-title {
-  font-size: clamp(1.5rem, 5.4vmin, 3.2rem);
-  font-weight: 900;
-  line-height: 1.08;
-  letter-spacing: 0.03em;
-  text-shadow: 0 0 1.6rem rgba(34, 211, 238, 0.45);
-}
-
-.intro-sub {
-  max-width: min(30rem, 92%);
-  font-size: clamp(0.76rem, 1.8vmin, 0.98rem);
-  color: var(--text-muted);
-  line-height: 1.45;
 }
 
 .intro-hand-prompt {

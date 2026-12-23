@@ -62,7 +62,7 @@ export function createBattleHUD({
   hudEl.innerHTML = `
     <div class="boss-hp-wrap">
       <div class="hp-meta">
-        <span class="boss-label">Cyber Titan</span>
+        <span class="boss-label">Dạ Xoa</span>
         <span data-boss-hp-text>1000 / 1000</span>
       </div>
       <div class="hp-track">
@@ -82,7 +82,7 @@ export function createBattleHUD({
         </div>
         <div class="player-hp-wrap">
           <div class="hp-meta">
-            <span>Người chơi</span>
+            <span>Bạch Hồ</span>
             <span data-player-hp-text>100 / 100</span>
           </div>
           <div class="hp-track">

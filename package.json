@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test": "node --test --test-concurrency=1",
+    "prebuild": "npm test",
     "build": "vite build",
     "preview": "vite preview",
     "cap:sync": "npm run build && cap sync",

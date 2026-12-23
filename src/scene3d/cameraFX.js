@@ -13,6 +13,7 @@ export function createCameraFX(camera) {
   let hitStopRemaining = 0;
   let parallaxX = 0;
   let parallaxY = 0;
+  let model = null;
 
   const targetPos = new THREE.Vector3(0, 4.1, 10.6);
   const targetLook = new THREE.Vector3(0.2, 2.3, -4.6);
@@ -23,6 +24,10 @@ export function createCameraFX(camera) {
   camera.lookAt(currentLook);
 
   return {
+    focusModel(group) {
+      model = group;
+      if (!group) camera.clearViewOffset();
+    },
     setMode(nextMode) {
       mode = nextMode;
     },
@@ -55,6 +60,26 @@ export function createCameraFX(camera) {
     },
     update(dt) {
       elapsed += dt;
+      if (model && mode === 'INTRO') {
+        // Shift the projection instead of tilting the lens away from the mask.
+        const aspect = camera.aspect;
+        const portrait = aspect <= 1;
+        const scale = model.scale.y;
+        const height = portrait ? Math.max(5.12, 3.15 / aspect) : Math.max(3.33, 4.76 / aspect);
+        const centerX = portrait ? .5 : .694;
+        const centerY = portrait ? .319 : .458;
+        targetLook.copy(model.position);
+        targetLook.y += scale * 1.315;
+        camera.position.copy(targetLook);
+        camera.position.z += scale * height / (2 * Math.tan(camera.fov * Math.PI/360));
+        camera.position.y += scale * .314;
+        currentLook.copy(targetLook);
+        camera.lookAt(currentLook);
+        if (!camera.view?.enabled || camera.view.fullWidth !== aspect) {
+          camera.setViewOffset(aspect, 1, aspect*(.5-centerX), .5-centerY, aspect, 1);
+        }
+        return;
+      }
       if (mode === 'INTRO') {
         targetPos.set(
           Math.sin(elapsed * 0.25) * 4.8,
@@ -64,8 +89,8 @@ export function createCameraFX(camera) {
         targetLook.set(0.2, 2.4, -4.6);
       } else if (mode === 'CLASH') {
         // Góc quay ngang điện ảnh cho màn Đọ Chưởng Kamehameha
-        targetPos.set(8.2, 3.0, -1.0);
-        targetLook.set(-0.3, 2.1, -1.3);
+        targetPos.set(Math.max(11.3, 11.7/camera.aspect), 3.0, -1.0);
+        targetLook.set(-0.3, 2.55, camera.aspect > 1 ? -2.65 : -1.3);
       } else if (mode === 'ULTIMATE') {
         targetPos.set(-3.1, 4.35, 10.2);
         targetLook.set(0.35, 2.5, -4.9);
@@ -74,8 +99,9 @@ export function createCameraFX(camera) {
         targetLook.set(0.2, 2.0, -2.8);
       } else {
         // Dynamic 3rd-Person + VR-AR Parallax theo chuyển động tay thật
-        targetPos.set(-2.35 + parallaxX * 1.1, 3.25 - parallaxY * 0.45, 7.6);
-        targetLook.set(0.35 + parallaxX * 0.5, 2.3, -4.6);
+        const width = THREE.MathUtils.smoothstep(camera.aspect,.58,1.72);
+        targetPos.set(.08 + width*2.45 + parallaxX*3.95, 2.93 - parallaxY*.36, 9.74);
+        targetLook.set(-.35 + parallaxX*.51, 2.16, -4.6);
       }
 
       const alpha = Math.min(1, dt * 4.2);

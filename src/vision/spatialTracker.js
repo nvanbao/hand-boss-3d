@@ -1,3 +1,5 @@
+import { readArmPose } from './armPose.js';
+
 /**
  * Theo dõi vị trí không gian 2 bàn tay (chuẩn hóa lật gương -1..1)
  * để điều khiển VR-AR Camera Parallax & lướt né ngang (Spatial Dodge).
@@ -37,7 +39,7 @@ export function createSpatialTracker() {
       smoothX += (Math.max(-1, Math.min(1, targetX)) - smoothX) * alpha;
       smoothY += (Math.max(-1, Math.min(1, targetY)) - smoothY) * alpha;
 
-      return { x: smoothX, y: smoothY };
+      return { x: smoothX, y: smoothY, arms: readArmPose(landmarksList) };
     }
   };
 }

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 /**
  * Hậu kỳ phát sáng UnrealBloomPass ở mức nhẹ để giữ 60 FPS
@@ -15,9 +16,11 @@ export function createPostProcessing(renderer, scene, camera, width, height) {
     new THREE.Vector2(Math.max(width, 1), Math.max(height, 1)),
     0.55,
     0.38,
-    0.28
+    0.82
   );
   composer.addPass(bloomPass);
+  const output = new OutputPass();
+  composer.addPass(output);
 
   return {
     reduceQuality() {
@@ -34,6 +37,8 @@ export function createPostProcessing(renderer, scene, camera, width, height) {
       composer.render();
     },
     dispose() {
+      bloomPass.dispose();
+      output.dispose();
       composer.dispose();
     }
   };

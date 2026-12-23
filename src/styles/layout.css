@@ -126,9 +126,3 @@
     z-index: 20;
   }
 }
-
-@media (orientation: landscape) and (max-width: 56rem) {
-  .arena-panel .intro-screen {
-    padding-right: calc(var(--camera-width) + 3dvw);
-  }
-}
