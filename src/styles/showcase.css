@@ -1,0 +1,227 @@
+.showcase-active .camera-panel {
+  display: none;
+}
+
+.showcase-active .arena-panel {
+  height: 100%;
+  flex: 1 1 100%;
+}
+
+.intro-content, .model-stage, .model-controls {
+  display: none;
+}
+
+.showcase-active .intro-screen {
+  --accent: #63edff;
+  background: linear-gradient(90deg, #050817 2%, #050817ed 21%, transparent 56%),
+    linear-gradient(0deg, #030617ea, transparent 22%);
+}
+
+.showcase-active .show-boss {
+  --accent: #ff8265;
+}
+
+.showcase-active .model-stage {
+  display: flex;
+  position: absolute;
+  inset: 0 0 10% 40%;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 3dvh;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.model-stage span, .intro-badge, .model-label small {
+  color: var(--accent);
+  font-size: clamp(.7rem, 1.5vmin, .93rem);
+  letter-spacing: .14rem;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.model-stage span {
+  color: #d6e3ff;
+  opacity: .8;
+  letter-spacing: .08rem;
+}
+
+.model-stage:active {
+  cursor: grabbing;
+}
+
+.showcase-active .model-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(.4rem, 1.2vmin, .95rem);
+  position: absolute;
+  bottom: 3.8%;
+  width: 60%;
+  left: 40%;
+  z-index: 1;
+}
+
+.model-controls button, .intro-content .btn-ghost {
+  min-height: 2.85rem;
+  min-width: 2.85rem;
+  color: #e7f0ff;
+  font-weight: 700;
+  font-size: 1.75rem;
+  border: .075rem solid #87b5df73;
+  border-radius: .42rem;
+  background: #0c1429db;
+}
+
+.model-controls button:hover, .intro-content .btn-ghost:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.model-controls [data-preview], .intro-content .btn-ghost {
+  font-size: clamp(.78rem, 1.7vmin, .94rem);
+  padding: .6rem .9rem;
+}
+
+.model-controls [data-preview] {
+  border-color: var(--accent);
+  color: var(--accent);
+  min-width: 7.4rem;
+}
+
+.model-label {
+  width: clamp(7rem, 19vmin, 11.8rem);
+  text-transform: uppercase;
+  line-height: 1.2;
+  text-shadow: 0 .09rem .45rem #06081c;
+}
+
+.model-label strong {
+  display: block;
+  font-size: clamp(1.04rem, 2.85vmin, 1.67rem);
+  font-style: italic;
+  font-weight: 900;
+}
+
+.showcase-active .intro-content {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 42%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  align-items: flex-start;
+  padding: 2dvh 1dvw 2dvh 6dvw;
+  gap: clamp(.65rem, 2dvh, 1.55rem);
+  overflow-y: auto;
+  text-align: left;
+}
+
+.intro-title {
+  font-weight: 1000;
+  font-style: italic;
+  font-size: clamp(2.3rem, 5.3dvw, 6rem);
+  text-transform: uppercase;
+  line-height: .98;
+  letter-spacing: -.09rem;
+  text-shadow: 0 .24rem 1rem #06081c;
+}
+
+.intro-title em {
+  display: block;
+  color: var(--accent);
+  font-size: 89%;
+}
+
+.intro-sub {
+  font-size: clamp(.84rem, 2.2vmin, 1.21rem);
+  color: #d4def5;
+}
+
+.pose-hints {
+  display: flex;
+  gap: .65rem;
+  flex-wrap: wrap;
+  font-weight: 600;
+  font-size: clamp(.72rem, 1.65vmin, .94rem);
+  color: #abbedf;
+}
+
+.intro-content .result-actions-row {
+  justify-content: flex-start;
+}
+
+.intro-content .btn-primary {
+  min-height: 3rem;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #061226;
+  font-weight: 900;
+  border-radius: .42rem;
+}
+
+.intro-content .btn-primary:hover:not(:disabled) {
+  background: white;
+}
+
+@media (orientation: portrait) {
+  .showcase-active .intro-screen {
+    background: linear-gradient(0deg,#050817 21%,#050817e6 32%,transparent 48%);
+  }
+
+  .showcase-active .model-stage {
+    inset: 0 0 41% 0;
+  }
+
+  .showcase-active .model-controls {
+    bottom: 35%;
+    left: 0;
+    width: 100%;
+  }
+
+  .showcase-active .intro-content {
+    width: 100%;
+    height: 34%;
+    top: auto;
+    bottom: 0;
+    align-items: center;
+    text-align: center;
+    padding: .55rem 3% 1rem;
+    gap: clamp(.42rem, 1.25dvh, 1.25rem);
+  }
+
+  .intro-content .result-actions-row, .pose-hints {
+    justify-content: center;
+  }
+
+  .intro-title {
+    font-size: clamp(1.45rem, 7.5dvw, 3rem);
+  }
+
+  .intro-title em {
+    display: inline;
+    font-size: inherit;
+  }
+
+  .intro-badge {
+    display: none;
+  }
+}
+
+@media (max-height: 34rem) {
+  .showcase-active .intro-content {
+    padding-left: 3dvw;
+    gap: .54rem;
+  }
+
+  .intro-badge, .pose-hints {
+    display: none;
+  }
+
+  .intro-title {
+    font-size: clamp(1.5rem, 8.9dvh, 2.6rem);
+  }
+}

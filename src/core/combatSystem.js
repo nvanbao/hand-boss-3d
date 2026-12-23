@@ -112,7 +112,9 @@ export function createCombatSystem({
     }
 
     bossRig.flashHit();
-    bossRig.setState('hit', 0.2);
+    if (variant !== 'parry' && !['telegraph', 'stunned'].includes(bossAI.getState())) {
+      bossRig.setState('hit', 0.2);
+    }
     bumpCombo(1);
     showWorldDamage(bossRig.getAnchor('head'), `-${amount}`, variant);
 
@@ -238,6 +240,7 @@ export function createCombatSystem({
     hud.setCombo(0);
     hud.setClashState(false);
     playerRig.setState('idle', 0);
+    playerRig.setGuarding(false);
     playerRig.setChargeLevel(0);
     bossRig.setState('idle', 0);
     bossRig.setTelegraphProgress(0);
@@ -282,6 +285,7 @@ export function createCombatSystem({
       if (spatialState) {
         currentSpatialX = spatialState.x || 0;
         playerRig.setStrafeX(currentSpatialX);
+        playerRig.setArmPose(matchState === 'PLAYING' ? spatialState.arms : null);
         cameraFX.setParallax(currentSpatialX, spatialState.y || 0);
       }
 
@@ -365,7 +369,7 @@ export function createCombatSystem({
         // Xử lý vung tay chém gió (Velocity Cyber-Slash + chém đôi đạn Boss)
         if (slashedThisFrame) {
           playSlash();
-          playerRig.setState('attack', 0.24);
+          playerRig.setState('slash', 0.38);
           vfx.spawnSlashArc(
             playerRig.getAnchor('front'),
             bossRig.getAnchor('chest'),
@@ -402,6 +406,7 @@ export function createCombatSystem({
 
         // Skill 2: Guard / Parry
         guarding = active === 'DOUBLE_FIST';
+        playerRig.setGuarding(guarding);
         vfx.setShieldActive(guarding, playerRig.getAnchor('chest'));
         if (guarding && !wasGuarding) {
           playGuard();

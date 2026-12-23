@@ -1,34 +1,51 @@
 import { createInstallPrompt } from './installPrompt.js';
+import { createCharacterShowcase } from './characterShowcase.js';
 
 /**
- * Landing Page tương tác: Boss đang thở làm nền 3D, nút "BẬT CAMERA & CHIẾN",
- * và chỉ vào trận khi người chơi giơ 2 bàn tay lên.
+ * Xem và xoay nhân vật trước khi bật camera. Khi đã nhận diện được tay,
+ * chuyển sang sàn đấu và chờ người chơi giơ cả hai tay.
  */
-export function createLandingIntro(containerEl, { onStartCamera, onOpenArmory }) {
+export function createLandingIntro(containerEl, { onStartCamera, onOpenArmory, ...actors }) {
   const el = document.createElement('section');
   el.className = 'overlay-screen intro-screen';
   el.innerHTML = `
-    <span class="intro-badge">Real-time Hand Gesture 3D</span>
-    <h1 class="intro-title">Cyber Boss Battle</h1>
-    <p class="intro-sub">
-      Điều khiển hoàn toàn bằng 2 bàn tay qua Camera.<br />
-      👌 Chụm bắn năng lượng • ✊ Nắm đỡ / Parry • 🖐 Xòe tung Ultimate
-    </p>
-    <div class="result-actions-row">
-      <button type="button" class="btn-primary" data-start-btn>Bật Camera &amp; Chiến</button>
-      <button type="button" class="btn-ghost" data-intro-armory-btn>⚡ Kho Skill</button>
+    <div class="model-stage" tabindex="0" role="group" aria-label="Kéo hoặc dùng phím trái, phải để xoay nhân vật">
+      <span>Kéo để xoay 360°</span>
     </div>
-    <div class="app-actions"></div>
+    <div class="model-controls">
+      <button type="button" data-cycle aria-label="Nhân vật trước">‹</button>
+      <div class="model-label" aria-live="polite">
+        <small data-number></small>
+        <strong data-character></strong>
+      </div>
+      <button type="button" data-cycle aria-label="Nhân vật tiếp theo">›</button>
+      <button type="button" data-preview></button>
+    </div>
+    <div class="intro-content">
+      <span class="intro-badge">Hand Boss 3D</span>
+      <h1 class="intro-title">Cyber <em>Boss Battle</em></h1>
+      <p class="intro-sub">Dùng hai tay trước camera để chiến đấu.</p>
+      <div class="pose-hints">
+        <span>👌 Chụm bắn</span><span>✊ Nắm đỡ</span><span>🖐 Xòe tung chiêu</span>
+      </div>
+      <div class="result-actions-row">
+        <button type="button" class="btn-primary" data-start-btn>Bật Camera &amp; Chiến</button>
+        <button type="button" class="btn-ghost" data-intro-armory-btn>Kho Skill</button>
+      </div>
+      <div class="app-actions"></div>
+      <p class="intro-error" role="alert" data-intro-error></p>
+    </div>
     <div class="intro-hand-prompt hidden" data-hand-prompt>
       <div class="intro-prompt-text">✋ Giơ 2 bàn tay lên để vào trận!</div>
       <div class="progress-track">
         <div class="progress-fill" data-ready-fill></div>
       </div>
     </div>
-    <p class="intro-error" data-intro-error></p>
   `;
   containerEl.appendChild(el);
   createInstallPrompt(el.querySelector('.app-actions'));
+  const showcase = createCharacterShowcase(el, actors);
+  showcase.show();
 
   const startBtn = el.querySelector('[data-start-btn]');
   const armoryBtn = el.querySelector('[data-intro-armory-btn]');
@@ -41,9 +58,13 @@ export function createLandingIntro(containerEl, { onStartCamera, onOpenArmory })
 
   return {
     show() {
+      el.inert = false;
       el.classList.remove('hidden');
+      showcase.show();
     },
     hide() {
+      showcase.hide();
+      el.inert = true;
       el.classList.add('hidden');
     },
     setLoading(loading) {
@@ -54,6 +75,8 @@ export function createLandingIntro(containerEl, { onStartCamera, onOpenArmory })
       errorText.textContent = message || '';
     },
     setCameraReady(ready) {
+      if (ready) showcase.hide();
+      else if (!el.classList.contains('hidden')) showcase.show();
       startBtn.style.display = ready ? 'none' : '';
       handPrompt.classList.toggle('hidden', !ready);
     },

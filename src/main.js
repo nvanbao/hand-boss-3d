@@ -102,6 +102,7 @@ function mountApp() {
   });
 
   const landingIntro = createLandingIntro(arenaPanelEl, {
+    playerRig, bossRig, cameraFX: arena.cameraFX,
     onStartCamera: handleToggleCamera,
     onOpenArmory: () => armoryPanel.open()
   });
@@ -177,6 +178,7 @@ function mountApp() {
       classifier.reset();
       slashDetector.reset();
       spatialTracker.reset();
+      spatialState = { x: 0, y: 0 };
       landingIntro.setCameraReady(false);
       hud.setCameraState({ state: 'idle', message: 'Đã tắt Camera' });
       return;
@@ -237,7 +239,7 @@ function mountApp() {
     }
   }
 
-  // Bắt đầu ở INTRO: Boss đứng thở làm nền, tuyệt đối CHƯA đánh người chơi
+  // Cho xem nhân vật trước khi mở camera. AI chỉ chạy trong trận.
   bossAI.stop();
   arena.cameraFX.setMode('INTRO');
 
