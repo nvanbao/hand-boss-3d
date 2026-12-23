@@ -10,8 +10,11 @@ import {
   playTelegraph,
   playHit,
   playVictory,
-  playDefeat
+  playDefeat,
+  playSlash,
+  playClashBurst
 } from '../audio/skillSFX.js';
+import { createBeamClashSystem } from './beamClashSystem.js';
 
 const PLAYER_MAX_HP = 100;
 const BOSS_MAX_HP = 1000;
@@ -45,6 +48,8 @@ export function createCombatSystem({
   let parryCount = 0;
   let matchStartMs = performance.now();
   let enraged = false;
+  let lastSlashSeq = 0;
+  const beamClash = createBeamClashSystem();
 
   function showWorldDamage(worldPos, text, variant) {
     const pos = cameraFX.projectToScreen(worldPos);
@@ -68,6 +73,8 @@ export function createCombatSystem({
     bossAI.stop();
     vfx.setShieldActive(false);
     vfx.updateChargeParticles(false, 0, playerRig.getAnchor('chest'));
+    vfx.updateBeamClash(false);
+    hud.setClashState(false);
     cameraFX.setMode('RESULT');
 
     const won = resultType === 'VICTORY';
@@ -99,11 +106,24 @@ export function createCombatSystem({
     bumpCombo(1);
     showWorldDamage(bossRig.getAnchor('head'), `-${amount}`, variant);
 
-    if (!enraged && bossHp / BOSS_MAX_HP < 0.5) {
+    if (!enraged && bossHp > 0 && bossHp / BOSS_MAX_HP < 0.5) {
       enraged = true;
       environment?.setEnraged(true);
       bossRig.setEnraged(true);
       hud.showBanner('🔥 PHASE 2: BOSS CUỒNG NỘ!', 'telegraph', 1350);
+    }
+
+    if (beamClash.shouldTrigger(bossHp, BOSS_MAX_HP)) {
+      beamClash.start();
+      bossAI.stop();
+      vfx.setShieldActive(false);
+      vfx.sliceBossProjectiles();
+      cameraFX.setMode('CLASH');
+      playerRig.setState('ultimate', 0);
+      bossRig.setState('attack', 0);
+      hud.triggerFlash('ultimate');
+      hud.showBanner('⚡ ĐỌ CHƯỞNG KAMEHAMEHA!', 'ultimate', 1600);
+      playUltimateCharge();
     }
 
     if (bossHp <= 0) {
@@ -181,16 +201,20 @@ export function createCombatSystem({
     comboTimer = 0;
     parryCount = 0;
     enraged = false;
+    lastSlashSeq = 0;
+    beamClash.reset();
     matchStartMs = performance.now();
 
     environment?.setEnraged(false);
     bossRig.setEnraged(false);
     hud.setCombo(0);
+    hud.setClashState(false);
     playerRig.setState('idle', 0);
     playerRig.setChargeLevel(0);
     bossRig.setState('idle', 0);
     bossRig.setTelegraphProgress(0);
     vfx.setShieldActive(false);
+    vfx.updateBeamClash(false);
     vfx.updateChargeParticles(false, 0, playerRig.getAnchor('chest'));
     cameraFX.setMode('BATTLE');
     hud.hideResult();
@@ -221,7 +245,8 @@ export function createCombatSystem({
     },
     start: restart,
     restart,
-    update(dt, visionState) {
+    isClashing: () => beamClash.isActive(),
+    update(dt, visionState, slashState) {
       if (slowMoTimer > 0) slowMoTimer = Math.max(0, slowMoTimer - dt);
       const simDt = slowMoTimer > 0 ? dt * 0.25 : dt;
 
@@ -237,7 +262,94 @@ export function createCombatSystem({
       const atkMaxCd = equipped.attack.cooldown || 0.5;
       const ultMaxCd = equipped.ultimate.cooldown || 8.0;
 
+      // Phát hiện 1 lần vung tay chém mới
+      let slashedThisFrame = false;
+      if (slashState && slashState.seq > lastSlashSeq) {
+        lastSlashSeq = slashState.seq;
+        slashedThisFrame = true;
+      }
+
       if (matchState === 'PLAYING') {
+        const active = visionState.activeGesture;
+        const charge = visionState.chargeProgress || 0;
+
+        // Ưu tiên màn Đọ Chưởng Kamehameha nếu đang diễn ra
+        if (beamClash.isActive()) {
+          const isPushing =
+            active === 'DOUBLE_OPEN_PALM' ||
+            charge > 0 ||
+            visionState.handStates?.includes('OPEN_PALM');
+          const clashRes = beamClash.update(dt, {
+            isPushing,
+            slashed: slashedThisFrame
+          });
+          if (slashedThisFrame) playSlash();
+
+          const pFront = playerRig.getAnchor('front');
+          const bChest = bossRig.getAnchor('chest');
+          vfx.updateBeamClash(clashRes.active, pFront, bChest, clashRes.balance);
+          hud.setClashState(clashRes.active, clashRes.balance);
+          cameraFX.triggerShake(0.14, 0.08);
+
+          if (clashRes.outcome === 'PLAYER_WIN') {
+            playClashBurst();
+            hud.triggerFlash('ultimate');
+            hud.showBanner('💥 ĐẨY NGƯỢC THÀNH CÔNG!', 'parry', 1200);
+            cameraFX.triggerHitStop(65);
+            cameraFX.triggerShake(0.75, 0.5);
+            damageBoss(Math.max(bossHp, 400), 'ultimate');
+          } else if (clashRes.outcome === 'BOSS_WIN') {
+            cameraFX.setMode('BATTLE');
+            playerRig.setState('hit', 0.35);
+            bossRig.setState('idle', 0);
+            damagePlayer(35);
+            if (matchState === 'PLAYING') bossAI.start();
+          }
+
+          if (!cameraFX.consumeHitStop(dt)) {
+            playerRig.update(simDt);
+            bossRig.update(simDt);
+            vfx.update(simDt);
+          }
+
+          return {
+            playerHp,
+            playerMaxHp: PLAYER_MAX_HP,
+            bossHp,
+            bossMaxHp: BOSS_MAX_HP,
+            attackCd,
+            attackMaxCd: atkMaxCd,
+            ultCd,
+            ultMaxCd: ultMaxCd,
+            guarding: false,
+            chargeProgress: charge,
+            equipped
+          };
+        }
+
+        // Xử lý vung tay chém gió (Velocity Cyber-Slash + chém đôi đạn Boss)
+        if (slashedThisFrame) {
+          playSlash();
+          playerRig.setState('attack', 0.24);
+          vfx.spawnSlashArc(
+            playerRig.getAnchor('front'),
+            bossRig.getAnchor('chest'),
+            slashState?.angle || 0
+          );
+          const sliced = vfx.sliceBossProjectiles();
+          if (sliced > 0) {
+            bumpCombo(2);
+            hud.triggerFlash('parry');
+            hud.showBanner('⚔️ CHÉM ĐÔI ĐẠN BOSS!', 'parry', 900);
+            damageBoss(95 * sliced, 'parry');
+          } else {
+            const isCrit =
+              bossAI.getState() === 'telegraph' ||
+              bossAI.getState() === 'stunned';
+            damageBoss(isCrit ? 110 : 55, isCrit ? 'parry' : 'attack');
+          }
+        }
+
         attackCd = Math.max(0, attackCd - dt);
         ultCd = Math.max(0, ultCd - dt);
 
@@ -245,9 +357,6 @@ export function createCombatSystem({
           ultCamTimer = Math.max(0, ultCamTimer - dt);
           if (ultCamTimer === 0) cameraFX.setMode('BATTLE');
         }
-
-        const active = visionState.activeGesture;
-        const charge = visionState.chargeProgress || 0;
 
         // Skill 2: Guard / Parry
         guarding = active === 'DOUBLE_FIST';

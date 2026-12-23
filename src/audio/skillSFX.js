@@ -234,3 +234,28 @@ export function playDefeat() {
     });
   });
 }
+
+export function playSlash() {
+  withAudio((ctx, master, now) => {
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(1450, now);
+    osc.frequency.exponentialRampToValueAtTime(240, now + 0.16);
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(600, now);
+    gain.gain.setValueAtTime(0.26, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(master);
+    osc.start(now);
+    osc.stop(now + 0.19);
+  });
+}
+
+export function playClashBurst() {
+  playUltimateBeam();
+  playParry();
+}

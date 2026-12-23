@@ -27,6 +27,8 @@ import {
   clearHandOverlay
 } from './vision/handTracker.js';
 import { createGestureClassifier } from './vision/gestureClassifier.js';
+import { createSlashDetector } from './vision/slashDetector.js';
+import { drawHandEnergyAR } from './vision/handEnergyAR.js';
 import { createLandingIntro } from './ui/landingIntro.js';
 import { createMicroTutorial } from './ui/microTutorial.js';
 import { createBattleHUD } from './ui/battleHUD.js';
@@ -61,6 +63,7 @@ function mountApp() {
   const bossRig = createBossRig(arena.scene);
   const vfx = createVFXSystem(arena.scene);
   const classifier = createGestureClassifier();
+  const slashDetector = createSlashDetector();
 
   let cameraActive = false;
   let cameraLoading = false;
@@ -68,6 +71,7 @@ function mountApp() {
   let visionLatencyMs = 0;
   let introTwoHandsTimer = 0;
   let visionState = classifier.update([], 0);
+  let slashState = slashDetector.update([], 0);
   let bossAI = null;
   let combat = null;
 
@@ -154,6 +158,7 @@ function mountApp() {
       stopCamera(videoEl);
       clearHandOverlay(overlayCanvasEl);
       classifier.reset();
+      slashDetector.reset();
       landingIntro.setCameraReady(false);
       hud.setCameraState({ state: 'idle', message: 'Đã tắt Camera' });
       return;
@@ -174,11 +179,20 @@ function mountApp() {
         const { landmarks, latencyMs } = detectHands(videoEl, frameNow);
         visionLatencyMs = latencyMs;
         visionState = classifier.update(landmarks, frameNow);
+        slashState = slashDetector.update(landmarks, frameNow);
         drawHandSkeleton(
           overlayCanvasEl,
           videoEl,
           landmarks,
           visionState.activeGesture
+        );
+        drawHandEnergyAR(
+          overlayCanvasEl,
+          landmarks,
+          visionState,
+          slashState,
+          frameNow,
+          combat?.isClashing()
         );
       });
       landingIntro.setCameraReady(true);
@@ -234,7 +248,7 @@ function mountApp() {
       microTutorial.recordGesture(visionState.activeGesture);
     }
 
-    const combatHudState = combat.update(dt, visionState);
+    const combatHudState = combat.update(dt, visionState, slashState);
 
     arena.update(dt);
     arena.render();

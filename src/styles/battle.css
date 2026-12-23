@@ -531,3 +531,55 @@
   font-size: clamp(0.58rem, 1.15vmin, 0.68rem);
   color: var(--neon-amber);
 }
+
+/* Beam Clash Tug-of-War HUD (Kamehameha) */
+.clash-hud {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(30rem, 86%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 0.85rem;
+  background: rgba(4, 7, 17, 0.82);
+  border: 0.12rem solid #fef08a;
+  box-shadow: 0 0 1.8rem rgba(251, 191, 36, 0.42);
+  pointer-events: none;
+  z-index: 15;
+  transition: opacity 160ms ease;
+}
+
+.clash-hud.hidden {
+  opacity: 0;
+}
+
+.clash-title {
+  font-size: clamp(0.78rem, 1.9vmin, 1.1rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #fef08a;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.clash-track {
+  position: relative;
+  width: 100%;
+  height: clamp(0.8rem, 1.8vmin, 1.15rem);
+  border-radius: 99rem;
+  background: linear-gradient(90deg, #dc2626, #f43f5e);
+  overflow: hidden;
+  border: 0.08rem solid rgba(255, 255, 255, 0.5);
+}
+
+.clash-fill-player {
+  height: 100%;
+  width: 45%;
+  background: linear-gradient(90deg, #22d3ee, #67e8f9, #e879f9);
+  box-shadow: 0 0 1rem #22d3ee;
+  transition: width 60ms linear;
+}
