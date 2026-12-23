@@ -119,7 +119,10 @@ export function createProgressionSystem() {
     if (!data.unlockedIds.includes(skillId)) {
       data.unlockedIds.push(skillId);
       const item = SKILL_CATALOG.find((s) => s.id === skillId);
-      if (item) newlyUnlocked.push(item);
+      if (item) {
+        data.equipped[item.slot] = item.id;
+        newlyUnlocked.push(item);
+      }
     }
   }
 

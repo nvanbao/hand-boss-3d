@@ -11,6 +11,9 @@ export function createBeamClashSystem() {
     isActive() {
       return active;
     },
+    hasTriggered() {
+      return triggeredOnce;
+    },
     getBalance() {
       return balance;
     },

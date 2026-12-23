@@ -101,6 +101,12 @@ export function createCombatSystem({
   function damageBoss(amount, variant = 'attack') {
     if (matchState !== 'PLAYING') return;
     bossHp = Math.max(0, bossHp - amount);
+
+    // Đảm bảo mọi trận đấu đều kích hoạt màn Đọ Chưởng Kamehameha (không bị đòn Ulti bỏ qua khi HP tụt thẳng về 0)
+    if (!beamClash.hasTriggered() && bossHp / BOSS_MAX_HP <= 0.25) {
+      bossHp = Math.min(250, Math.max(120, bossHp));
+    }
+
     bossRig.flashHit();
     bossRig.setState('hit', 0.2);
     bumpCombo(1);
