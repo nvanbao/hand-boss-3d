@@ -89,8 +89,12 @@ test('both actors stay framed after leaving the viewer at mobile and desktop asp
       fx.focusModel(rig.group);
       fx.update(1/60);
       camera.updateMatrixWorld();
+      // The turntable is centered on the root. The mask moves with the
+      // breathing torso and protrudes in front of the neck.
+      const pivot = rig.group.position.clone().project(camera);
       const head = rig.getAnchor('head').project(camera);
-      assert.ok(Math.abs(head.x-(aspect<=1 ? 0 : .388))<.01);
+      assert.ok(Math.abs(pivot.x-(aspect<=1 ? 0 : .388))<.001);
+      assert.ok(Math.abs(head.x-pivot.x)<.12);
       assert.ok(Math.abs(head.y)<.85);
     }
     fx.focusModel(null);
