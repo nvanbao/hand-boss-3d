@@ -64,6 +64,10 @@ export function createArenaSetup(containerEl) {
     camera,
     cameraFX,
     environment,
+    reduceQuality() {
+      renderer.setPixelRatio(1);
+      postFX.reduceQuality();
+    },
     update(dt) {
       environment.update(dt);
       cameraFX.update(dt);

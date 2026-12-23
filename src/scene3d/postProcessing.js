@@ -20,6 +20,10 @@ export function createPostProcessing(renderer, scene, camera, width, height) {
   composer.addPass(bloomPass);
 
   return {
+    reduceQuality() {
+      composer.setPixelRatio(1);
+      bloomPass.strength = 0.32;
+    },
     resize(w, h) {
       const safeW = Math.max(w, 1);
       const safeH = Math.max(h, 1);

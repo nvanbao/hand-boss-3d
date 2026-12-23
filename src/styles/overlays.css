@@ -19,11 +19,32 @@
 
 /* Landing Intro */
 .intro-screen {
+  overflow-y: auto;
+  justify-content: safe center;
   background: radial-gradient(circle at center, rgba(4, 7, 17, 0.22), rgba(4, 7, 17, 0.72));
   backdrop-filter: blur(0.24rem);
   -webkit-backdrop-filter: blur(0.24rem);
   text-align: center;
   gap: clamp(0.75rem, 2.2vmin, 1.35rem);
+}
+
+.app-actions:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.55rem;
+}
+
+.app-actions:empty,
+.intro-error:empty {
+  display: none;
+}
+
+.app-actions .btn-ghost {
+  min-height: 2.8rem;
+  padding: 0.5rem 0.85rem;
+  color: var(--neon-cyan);
+  border-color: var(--border-idle);
 }
 
 .intro-badge {

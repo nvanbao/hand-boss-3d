@@ -1,3 +1,5 @@
+import { createInstallPrompt } from './installPrompt.js';
+
 /**
  * Landing Page tương tác: Boss đang thở làm nền 3D, nút "BẬT CAMERA & CHIẾN",
  * và chỉ vào trận khi người chơi giơ 2 bàn tay lên.
@@ -16,6 +18,7 @@ export function createLandingIntro(containerEl, { onStartCamera, onOpenArmory })
       <button type="button" class="btn-primary" data-start-btn>Bật Camera &amp; Chiến</button>
       <button type="button" class="btn-ghost" data-intro-armory-btn>⚡ Kho Skill</button>
     </div>
+    <div class="app-actions"></div>
     <div class="intro-hand-prompt hidden" data-hand-prompt>
       <div class="intro-prompt-text">✋ Giơ 2 bàn tay lên để vào trận!</div>
       <div class="progress-track">
@@ -25,6 +28,7 @@ export function createLandingIntro(containerEl, { onStartCamera, onOpenArmory })
     <p class="intro-error" data-intro-error></p>
   `;
   containerEl.appendChild(el);
+  createInstallPrompt(el.querySelector('.app-actions'));
 
   const startBtn = el.querySelector('[data-start-btn]');
   const armoryBtn = el.querySelector('[data-intro-armory-btn]');
