@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg">
+      <stop stop-color="#123765"/>
+      <stop offset="1" stop-color="#05071a"/>
+    </radialGradient>
+    <linearGradient id="metal" x2=".75" y2="1">
+      <stop stop-color="#f1ffff"/>
+      <stop offset=".52" stop-color="#38f6ff"/>
+      <stop offset="1" stop-color="#3182ff"/>
+    </linearGradient>
+    <linearGradient id="plasma" x2="0" y2="1">
+      <stop stop-color="#ffabff"/>
+      <stop offset="1" stop-color="#d02aff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#bg)" d="M0 0H512V512H0Z"/>
+  <g fill="none" stroke="#2866b3">
+    <circle cx="256" cy="256" r="216" stroke-width="4" stroke-dasharray="3 14"/>
+    <path d="M44 226V163L192 64M324 64L468 163V226M444 358L256 474L68 358" stroke-width="8"/>
+  </g>
+  <path fill="url(#plasma)" d="M48 202V156L166 82ZM464 202V156L346 82ZM90 356L194 410V433Z M422 356L318 410V433Z"/>
+  <g fill="url(#metal)">
+    <path d="M164 219L150 125L163 108H182L196 122L206 214Z"/>
+    <path d="M217 211L212 85L227 70H247L260 84V210Z"/>
+    <path d="M272 210L280 112L295 99H314L327 115L314 214Z"/>
+    <path d="M326 217L343 158L359 148L375 153L383 168L364 228Z"/>
+    <path d="M157 235L255 222L361 241L342 337L300 382H208L177 348L99 282L89 255L105 238L131 245L166 272Z"/>
+    <path d="M205 395H304L296 425L256 442L213 425Z"/>
+  </g>
+  <path fill="#09214b" d="M257 230L321 267V337L257 375L193 337V267Z"/>
+  <path fill="url(#plasma)" d="M257 247L307 276V329L257 358L207 329V276Z"/>
+  <path fill="white" d="M264 258L222 311H250L243 348L291 291H262Z"/>
+</svg>

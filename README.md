@@ -33,6 +33,53 @@ src/
     ├── battleHUD.js            # Thanh máu, Cooldown, viền Camera phản hồi màu
     └── resultCard.js           # Bảng tổng kết xếp hạng S/A/B (Shareable)
 ```
+## Milestone 4 · Cài app và đóng gói mobile
+
+### Cài PWA và kiểm tra trên trình duyệt
+
+* **Android** — Mở [Hand Boss 3D](https://hand-boss-3d.vercel.app) bằng Chrome qua HTTPS. Chọn **📲 Cài App** khi trình duyệt cho phép cài, hoặc dùng menu cài ứng dụng của Chrome.
+* **iPhone/iPad** — Trong Safari, chọn **Chia sẻ → Thêm vào Màn hình chính** và bật tùy chọn mở dưới dạng ứng dụng nếu có. Nút **Fullscreen** trên màn hình chờ chỉ xuất hiện nếu thiết bị cảm ứng hỗ trợ toàn màn hình.
+* **Kiểm tra tại máy** — Dùng Node.js 24 trở lên, chạy `npm ci`, `npm run build`, rồi `npm run preview`. Mở địa chỉ localhost. Trên điện thoại, dùng URL HTTPS của Vercel Preview để kiểm tra camera và Service Worker.
+
+Sau lần tải thành công, Service Worker lưu HTML, JS, CSS, manifest và các icon. Có thể tải lại màn hình chờ khi mất mạng. **Nhận diện tay vẫn cần mạng** để tải WASM MediaPipe 1.5.0 từ jsDelivr và model từ Google Storage. Hình ảnh camera được xử lý trên thiết bị. Bản dev và WebView Capacitor bỏ qua Service Worker.
+
+Game giảm tỉ lệ điểm ảnh xuống 1 và giảm bloom khi máy báo tối đa 4 luồng CPU, tối đa 2 GB RAM hoặc FPS trung bình dưới 45 trong 3 giây. Khi trình duyệt hỗ trợ, game giữ màn hình sáng trong trận và nhả khóa khi ẩn trang hoặc kết thúc trận.
+
+### Capacitor 9 · Chuẩn bị dự án
+
+`capacitor.config.json` dùng mã ứng dụng `com.nvanbao.handboss3d`, tên `Hand Boss 3D` và thư mục web `dist`. Cài [công cụ native theo nền tảng](https://capacitorjs.com/docs/getting-started/environment-setup). Từ thư mục gốc, chạy `npm ci` và `npm run build` trước khi thêm nền tảng lần đầu. Chỉ chạy `cap add` nếu chưa có thư mục dự án tương ứng.
+
+### Android Studio và APK
+
+1. Cài Android Studio và Android SDK Platform 37. Dùng JDK của Android Studio cho Gradle. Chạy `npx cap add android` một lần.
+2. Chạy `npm run cap:android` để build web, đồng bộ và mở Android Studio. Chờ Gradle đồng bộ, chọn điện thoại đã bật USB debugging hoặc máy ảo có camera rồi bấm **Run**. Bấm **Bật Camera & Chiến** và cấp quyền.
+3. Khi đồng bộ, `build/cameraPermissions.js` tự thêm dòng dưới đây vào `android/app/src/main/AndroidManifest.xml` nếu thiếu. Kiểm tra dòng nằm trong `<manifest>`, bên ngoài `<application>` và giữ quyền `INTERNET` có sẵn.
+
+```xml
+<uses-permission android:name="android.permission.CAMERA" />
+```
+
+Để tạo APK debug bằng PowerShell ở thư mục gốc, đặt `JAVA_HOME` trỏ tới JDK và cấu hình đường dẫn SDK trong Android Studio, rồi chạy
+
+```powershell
+npm run cap:sync
+Set-Location android
+.\gradlew.bat assembleDebug
+Set-Location ..
+```
+
+Tệp cài thử nằm tại `android/app/build/outputs/apk/debug/app-debug.apk`. Trên macOS/Linux dùng `./gradlew assembleDebug` trong thư mục `android`. Để phát hành, dùng **Build → Generate Signed Bundle / APK** trong Android Studio và giữ khóa ký ngoài Git.
+
+### iOS và Xcode
+
+Trên macOS có Xcode, chạy `npx cap add ios` một lần rồi `npm run cap:ios`. Chọn Team trong **Signing & Capabilities**, chọn iPhone/iPad thật rồi bấm **Run**. Bước đồng bộ tự thêm mục sau trong `<dict>` của `ios/App/App/Info.plist` nếu chưa có.
+
+```xml
+<key>NSCameraUsageDescription</key>
+<string>Hand Boss 3D dùng camera để nhận diện cử chỉ hai tay ngay trên thiết bị.</string>
+```
+
+Sau khi sửa mã web, chạy `npm run cap:sync` để build lại và cập nhật các nền tảng đã thêm, hoặc dùng `npm run cap:android` / `npm run cap:ios` để cập nhật riêng và mở IDE.
 
 ## 2. Công nghệ & Yêu cầu Real-time
 

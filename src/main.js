@@ -3,8 +3,11 @@ import './styles/layout.css';
 import './styles/hud.css';
 import './styles/battle.css';
 import './styles/overlays.css';
+import './pwa/register.js';
 
 import { createGameLoop } from './core/gameLoop.js';
+import { monitorPerformance } from './core/performanceMonitor.js';
+import { enableBattleWakeLock } from './core/wakeLock.js';
 import { createStateManager } from './core/stateManager.js';
 import { createCombatSystem } from './core/combatSystem.js';
 import { createProgressionSystem } from './core/progressionSystem.js';
@@ -62,6 +65,8 @@ function mountApp() {
   const stateManager = createStateManager('INTRO');
   const progression = createProgressionSystem();
   const arena = createArenaSetup(arenaPanelEl);
+  monitorPerformance(loop, arena.reduceQuality);
+  enableBattleWakeLock(stateManager);
   const playerRig = createPlayerRig(arena.scene);
   const bossRig = createBossRig(arena.scene);
   const vfx = createVFXSystem(arena.scene);

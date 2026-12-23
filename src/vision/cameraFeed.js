@@ -32,7 +32,7 @@ export async function startCamera(videoEl) {
       facingMode: 'user',
       width: { ideal: 480, max: 480 },
       height: { ideal: 360, max: 360 },
-      frameRate: { ideal: 60, min: 30 }
+      frameRate: { ideal: 60 }
     }
   };
 

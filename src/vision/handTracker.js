@@ -1,5 +1,3 @@
-import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
-
 const MEDIAPIPE_WASM_URL =
   'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm';
 const HAND_MODEL_URL =
@@ -13,6 +11,7 @@ const GESTURE_COLORS = {
 };
 
 let handLandmarker = null;
+let handConnections = [];
 let activeDelegate = null;
 let lastVideoTime = -1;
 let lastLandmarks = [];
@@ -26,6 +25,8 @@ export async function initHandTracker() {
     return { delegate: activeDelegate };
   }
 
+  const { FilesetResolver, HandLandmarker } = await import('@mediapipe/tasks-vision');
+  handConnections = HandLandmarker.HAND_CONNECTIONS;
   const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_URL);
 
   const createWithDelegate = async (delegate) => {
@@ -123,7 +124,6 @@ export function drawHandSkeleton(canvasEl, videoEl, landmarksList, activeGesture
   }
 
   const palette = GESTURE_COLORS[activeGesture] || GESTURE_COLORS.NONE;
-  const connections = HandLandmarker.HAND_CONNECTIONS;
   const coreWidth = Math.max(1.8, w * 0.0045);
   const radius = Math.max(2.6, w * 0.0068);
 
@@ -137,7 +137,7 @@ export function drawHandSkeleton(canvasEl, videoEl, landmarksList, activeGesture
   ctx.strokeStyle = palette.line;
   ctx.beginPath();
   for (const landmarks of landmarksList) {
-    for (const conn of connections) {
+    for (const conn of handConnections) {
       const start = landmarks[conn.start];
       const end = landmarks[conn.end];
       if (!start || !end) continue;
