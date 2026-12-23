@@ -42,6 +42,17 @@ export function createBattleHUD({
   comboEl.className = 'combo-badge hidden';
   arenaPanelEl.appendChild(comboEl);
 
+  const clashHud = document.createElement('div');
+  clashHud.className = 'clash-hud hidden';
+  clashHud.innerHTML = `
+    <div class="clash-title">⚡ ĐỌ CHƯỞNG! XÒE 2 TAY HOẶC CHÉM ĐẨY MẠNH!</div>
+    <div class="clash-track">
+      <div class="clash-fill-player" data-clash-fill></div>
+    </div>
+  `;
+  arenaPanelEl.appendChild(clashHud);
+  const clashFill = clashHud.querySelector('[data-clash-fill]');
+
   const damageLayer = document.createElement('div');
   damageLayer.className = 'damage-layer';
   arenaPanelEl.appendChild(damageLayer);
@@ -243,6 +254,12 @@ export function createBattleHUD({
       flashEl.className = 'screen-flash';
       void flashEl.offsetWidth;
       flashEl.classList.add(variant);
+    },
+    setClashState(active, balance = 0.5) {
+      clashHud.classList.toggle('hidden', !active);
+      if (active) {
+        clashFill.style.width = `${Math.round(Math.min(1, Math.max(0, balance)) * 100)}%`;
+      }
     },
     showBanner(text, variant = 'telegraph', durationMs = 1000) {
       if (bannerTimer) clearTimeout(bannerTimer);

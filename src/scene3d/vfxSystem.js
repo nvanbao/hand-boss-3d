@@ -9,6 +9,49 @@ import * as THREE from 'three';
  */
 export function createVFXSystem(scene) {
   const effects = [];
+  const bossProjectiles = [];
+
+  // Beam Clash 3D meshes (tái sử dụng mỗi frame khi đọ chưởng)
+  const clashGroup = new THREE.Group();
+  const unitCyl = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true);
+  unitCyl.rotateX(Math.PI / 2);
+  const playerBeam = new THREE.Mesh(
+    unitCyl,
+    new THREE.MeshBasicMaterial({
+      color: 0x22d3ee,
+      transparent: true,
+      opacity: 0.9,
+      side: THREE.DoubleSide
+    })
+  );
+  const bossBeam = new THREE.Mesh(
+    unitCyl,
+    new THREE.MeshBasicMaterial({
+      color: 0xf43f5e,
+      transparent: true,
+      opacity: 0.92,
+      side: THREE.DoubleSide
+    })
+  );
+  const clashSphere = new THREE.Mesh(
+    new THREE.SphereGeometry(0.95, 18, 18),
+    new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.95
+    })
+  );
+  const clashHalo = new THREE.Mesh(
+    new THREE.TorusGeometry(1.45, 0.08, 8, 32),
+    new THREE.MeshBasicMaterial({
+      color: 0xfef08a,
+      transparent: true,
+      opacity: 0.85
+    })
+  );
+  clashGroup.add(playerBeam, bossBeam, clashSphere, clashHalo);
+  clashGroup.visible = false;
+  scene.add(clashGroup);
 
   // Quả cầu khiên lục giác 3D màu vàng dùng lại quanh người chơi
   const shieldGroup = new THREE.Group();
@@ -432,7 +475,46 @@ export function createVFXSystem(scene) {
       }
     },
     spawnBossAttack(from, to) {
-      spawnBolt(from, to, 0xf43f5e, 0.42, 18, true);
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.45, 14, 14),
+        new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+      );
+      mesh.position.copy(from);
+      scene.add(mesh);
+
+      const start = from.clone();
+      const end = to.clone();
+      const duration = Math.max(start.distanceTo(end), 0.1) / 17;
+      let age = 0;
+      let trailAcc = 0;
+
+      const proj = {
+        mesh,
+        sliced: false,
+        update(dt) {
+          if (proj.sliced) return false;
+          age += dt;
+          const t = Math.min(1, age / duration);
+          mesh.position.lerpVectors(start, end, t);
+          trailAcc += dt;
+          if (trailAcc >= 0.03) {
+            trailAcc = 0;
+            spawnTrailParticle(mesh.position, 0xf43f5e);
+          }
+          if (t >= 1) {
+            disposeMesh(mesh);
+            spawnSparks(end, 0xf43f5e, 10);
+            spawnRing(end, 0xf43f5e, 2.3, 0.28);
+            const idx = bossProjectiles.indexOf(proj);
+            if (idx !== -1) bossProjectiles.splice(idx, 1);
+            return false;
+          }
+          return true;
+        }
+      };
+      bossProjectiles.push(proj);
+      effects.push(proj);
+
       spawnRing(
         new THREE.Vector3(from.x, 0.05, from.z),
         0xf43f5e,
@@ -440,6 +522,83 @@ export function createVFXSystem(scene) {
         0.55,
         true
       );
+    },
+    spawnSlashArc(from, to, angle = 0) {
+      const mesh = new THREE.Mesh(
+        new THREE.TorusGeometry(1.15, 0.11, 8, 28, Math.PI * 0.92),
+        new THREE.MeshBasicMaterial({
+          color: 0x67e8f9,
+          transparent: true,
+          opacity: 0.96
+        })
+      );
+      mesh.position.copy(from);
+      mesh.lookAt(to);
+      mesh.rotation.z = angle;
+      scene.add(mesh);
+
+      const start = from.clone();
+      const end = to.clone();
+      let age = 0;
+      const duration = 0.28;
+      effects.push({
+        update(dt) {
+          age += dt;
+          const t = Math.min(1, age / duration);
+          mesh.position.lerpVectors(start, end, t);
+          mesh.scale.setScalar(0.85 + t * 0.95);
+          mesh.material.opacity = 1 - t;
+          if (t >= 1) {
+            disposeMesh(mesh);
+            spawnSparks(end, 0x67e8f9, 14);
+            return false;
+          }
+          return true;
+        }
+      });
+    },
+    sliceBossProjectiles() {
+      let slicedCount = 0;
+      for (let i = bossProjectiles.length - 1; i >= 0; i -= 1) {
+        const proj = bossProjectiles[i];
+        if (!proj.sliced) {
+          proj.sliced = true;
+          const hitPos = proj.mesh.position.clone();
+          disposeMesh(proj.mesh);
+          spawnRing(hitPos, 0xfef08a, 3.6, 0.36);
+          spawnSparks(hitPos, 0x67e8f9, 18);
+          slicedCount += 1;
+        }
+        bossProjectiles.splice(i, 1);
+      }
+      return slicedCount;
+    },
+    updateBeamClash(active, playerPos, bossPos, balance) {
+      clashGroup.visible = active;
+      if (!active || !playerPos || !bossPos) return;
+
+      const meetPos = new THREE.Vector3().lerpVectors(playerPos, bossPos, balance);
+      const pulse = 1 + Math.sin(performance.now() * 0.03) * 0.16;
+
+      // Player beam
+      const pLen = Math.max(0.2, playerPos.distanceTo(meetPos));
+      playerBeam.position.copy(playerPos).lerp(meetPos, 0.5);
+      playerBeam.lookAt(meetPos);
+      playerBeam.scale.set(0.45 * pulse, 0.45 * pulse, pLen);
+
+      // Boss beam
+      const bLen = Math.max(0.2, bossPos.distanceTo(meetPos));
+      bossBeam.position.copy(bossPos).lerp(meetPos, 0.5);
+      bossBeam.lookAt(meetPos);
+      bossBeam.scale.set(0.5 * pulse, 0.5 * pulse, bLen);
+
+      // Điểm va chạm ở giữa
+      clashSphere.position.copy(meetPos);
+      clashSphere.scale.setScalar(0.85 * pulse);
+      clashHalo.position.copy(meetPos);
+      clashHalo.rotation.z += 0.16;
+      clashHalo.rotation.y += 0.12;
+      clashHalo.scale.setScalar(pulse);
     },
     update(dt) {
       if (shieldGroup.visible) {

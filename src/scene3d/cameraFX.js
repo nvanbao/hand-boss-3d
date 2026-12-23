@@ -56,6 +56,10 @@ export function createCameraFX(camera) {
           10.6
         );
         targetLook.set(0.2, 2.4, -4.6);
+      } else if (mode === 'CLASH') {
+        // Góc quay ngang điện ảnh cho màn Đọ Chưởng Kamehameha
+        targetPos.set(8.2, 3.0, -1.0);
+        targetLook.set(-0.3, 2.1, -1.3);
       } else if (mode === 'ULTIMATE') {
         targetPos.set(-3.1, 4.35, 10.2);
         targetLook.set(0.35, 2.5, -4.9);
