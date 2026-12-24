@@ -28,7 +28,7 @@ function classifyNarutoSeal(a, b) {
   const avgPalm = (palmA + palmB) * 0.5;
 
   const palmGap = dist(a[9], b[9]) / avgPalm;
-  if (palmGap > 2.65) return null;
+  if (palmGap > 3.1) return null;
 
   const upA = countUpFingers(a);
   const upB = countUpFingers(b);
@@ -43,8 +43,8 @@ function classifyNarutoSeal(a, b) {
     return 'RAM';
   }
 
-  const bothHandsUp = a[8].y < a[0].y - palmA * 0.2 && b[8].y < b[0].y - palmB * 0.2;
-  if (!bothHandsUp || !aIndexUp || !bIndexUp || indexTipGap > 1.05) return null;
+  const bothHandsUp = a[8].y < a[0].y - palmA * 0.15 && b[8].y < b[0].y - palmB * 0.15;
+  if (!bothHandsUp || !aIndexUp || !bIndexUp || indexTipGap > 1.4) return null;
 
   const extraUp =
     (fingerUp(a, 12, 10) ? 1 : 0) +
