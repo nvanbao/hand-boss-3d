@@ -5,6 +5,7 @@
  * - Thẻ Rank S/A/B Hologram kèm Cores thưởng & thông báo mở khóa skill mới
  */
 import { DASH_COOLDOWN } from '../core/playerMovement.js';
+import { createSealGuideHUD } from './sealGuideHUD.js';
 
 const GESTURE_CLASS_MAP = {
   NONE: '',
@@ -67,6 +68,8 @@ export function createBattleHUD({
   const damageLayer = document.createElement('div');
   damageLayer.className = 'damage-layer';
   arenaPanelEl.appendChild(damageLayer);
+
+  const sealGuide = createSealGuideHUD(arenaPanelEl);
 
   const hudEl = document.createElement('div');
   hudEl.className = 'battle-hud hidden';
@@ -394,6 +397,7 @@ export function createBattleHUD({
 
       const rageVal = combat.rage || 0;
       const rageTier = Math.floor(rageVal / 100);
+      sealGuide.update(rageVal);
       rageLabel.textContent =
         rageTier >= 3 ? 'Nộ 3/3 · BIRD MAX!' :
         rageTier === 2 ? 'Nộ 2/3 · RAM (Mùi)' :

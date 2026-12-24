@@ -89,6 +89,59 @@
   box-shadow: 0 0 0.65rem rgba(253, 224, 71, 0.85);
 }
 
+/* Seal Guide Badge (minh họa trực quan thế tay Kết Ấn khi đủ Nộ) */
+.seal-guide {
+  --seal-color: #22d3ee;
+  position: absolute;
+  bottom: 22%;
+  right: 2%;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.78rem;
+  border-radius: 0.75rem;
+  background: rgba(4, 7, 17, 0.86);
+  border: 0.11rem solid var(--seal-color);
+  box-shadow: 0 0 1.2rem color-mix(in srgb, var(--seal-color) 45%, transparent);
+  color: var(--seal-color);
+  pointer-events: none;
+  z-index: 15;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.seal-guide.hidden {
+  opacity: 0;
+  transform: translateY(0.5rem);
+}
+
+.seal-guide-icon {
+  width: clamp(2.8rem, 6.2vmin, 4rem);
+  height: clamp(2rem, 4.4vmin, 2.9rem);
+  flex-shrink: 0;
+}
+
+.seal-guide-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.seal-guide-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.seal-guide-meta strong {
+  font-size: clamp(0.64rem, 1.35vmin, 0.8rem);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.seal-guide-meta small {
+  font-size: clamp(0.56rem, 1.15vmin, 0.7rem);
+  color: var(--text-primary);
+}
+
 .event-banner {
   padding: 0.4rem 1.15rem;
   border-radius: 99rem;
