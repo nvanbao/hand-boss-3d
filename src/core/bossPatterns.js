@@ -55,13 +55,14 @@ export function planAttack(index, enraged, target, boss = 'oni') {
   const id = order[index % order.length];
   const skill = patterns[id];
   const stageScale = boss === 'void' ? 1.32 : boss === 'storm' ? 1.2 : boss === 'oni' ? 1.12 : 1.05;
+  const rageDamage = enraged ? 1.28 : 1;
   return {
     ...skill,
     id,
-    damage: Math.round(skill.damage * stageScale),
+    damage: Math.round(skill.damage * stageScale * rageDamage),
     zones: skill.zones(target.x, target.z),
-    windup: Math.max(0.75, skill.windup * (enraged ? 0.78 : 0.92)),
-    recovery: enraged ? 0.62 : 0.96
+    windup: Math.max(0.68, skill.windup * (enraged ? 0.72 : 0.92)),
+    recovery: enraged ? 0.55 : 0.96
   };
 }
 

@@ -7,8 +7,8 @@ export const stages = [
 ];
 export const quick = { ...stages[2], area:'Đấu nhanh', hp:1600, count:0 };
 export const heroes = [
-  { id:'fox', name:'Bạch Hồ', skill:'Hồ Ảnh', hint:'Lướt để phóng một nhát chém vào mục tiêu.' },
-  { id:'hawk', name:'Lôi Ưng', skill:'Lôi Kích', hint:'Mỗi phát bắn thứ ba gọi sét và hồi 6 HP khi trúng.' }
+  { id:'fox', name:'Bạch Hồ', skill:'Hồ Ảnh', maxHp:140, shotDmg:38, shotCd:0.55, slashDmg:92, hint:'Cận chiến máu trâu (140 HP) · Lướt chém cực đau.' },
+  { id:'hawk', name:'Lôi Ưng', skill:'Lôi Kích', maxHp:85, shotDmg:58, shotCd:0.42, slashDmg:58, hint:'Xạ thủ sấm sét (85 HP) · Bắn xa nhanh & mạnh.' }
 ];
 
 const saveKey = 'handboss.hunt.v1';

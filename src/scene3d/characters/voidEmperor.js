@@ -73,7 +73,7 @@ export function createVoidEmperor(parent) {
       for (const { wing, side, tier } of wings) {
         wing.rotation.z = side * (0.12 + rage * 0.28 + windup * 0.22 + Math.sin(time * 2.6 + tier) * 0.08);
       }
-      material.uniforms.uStrength.value = 1.7 + rage * 0.9 + windup * 1.5;
+      material.uniforms.strength.value = 1.7 + rage * 0.9 + windup * 1.5;
     }
   };
 }
