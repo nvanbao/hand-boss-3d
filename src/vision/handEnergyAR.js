@@ -75,7 +75,8 @@ export function drawHandEnergyAR(
   visionState,
   slashState,
   nowMs,
-  isClashing = false
+  isClashing = false,
+  spatial = null
 ) {
   if (!canvasEl) return;
   const ctx = canvasEl.getContext('2d');
@@ -83,6 +84,32 @@ export function drawHandEnergyAR(
   const w = canvasEl.width;
   const h = canvasEl.height;
   if (!w || !h) return;
+
+  if (spatial?.origin) {
+    const {origin,move,dash} = spatial;
+    ctx.save();
+    ctx.translate(origin.x*w,origin.y*h);
+    ctx.lineWidth = w*.006;
+    ctx.strokeStyle = dash ? '#ffcf65' : '#66f4ff';
+    ctx.fillStyle = '#09172d77';
+    for (const radius of [.125,.035]) {
+      ctx.beginPath();
+      ctx.arc(0,0,w*radius,0,Math.PI*2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    if (move) {
+      ctx.beginPath();
+      ctx.moveTo(0,0);
+      ctx.lineTo(-move.x*w*.125,move.z*w*.125);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(-move.x*w*.125,move.z*w*.125,w*.02,0,Math.PI*2);
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
 
   // 1. Vệt kiếm ánh sáng khi vung tay chém gió (Velocity Slash)
   if (slashState && slashState.trail && slashState.trail.length >= 2) {

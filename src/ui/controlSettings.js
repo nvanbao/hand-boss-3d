@@ -11,8 +11,8 @@ export function createControlSettings(panel, bindings, onChange, onExit) {
         <button aria-label="Đóng cài đặt">×</button></div>
       <div data-hand-help>
         <button type="button" data-swap></button>
-        <p>Di chuyển · Xòe tay, dịch trong nửa khung của mình. Nắm để dừng.</p>
-        <p>✌ Giơ chữ V về hướng muốn lướt. Khép tay trước lần tiếp theo.</p>
+        <p>✌ Giơ chữ V ở giữa nửa khung để đặt tâm. Giữ V và dịch theo hướng muốn đi, kể cả hướng chéo.</p>
+        <p>Nâng để tiến, hạ để lùi. Hất nhanh từ tâm để lướt. Khép ngón để dừng và đặt lại tâm.</p>
         <p>👌 Chụm bắn · ✊ Nắm đỡ · 🖐 Xòe giữ để tung chiêu, vung nhanh để chém.</p>
       </div>
       <div class="settings-presets">

@@ -11,6 +11,8 @@ import { monitorPerformance } from './core/performanceMonitor.js';
 import { enableBattleWakeLock } from './core/wakeLock.js';
 import { createStateManager } from './core/stateManager.js';
 import { createCombatSystem } from './core/combatSystem.js';
+import { createHuntCampaign } from './core/huntCampaign.js';
+import { createScoutRig } from './scene3d/scoutRig.js';
 import { createProgressionSystem } from './core/progressionSystem.js';
 import { createAIDirector } from './core/aiDirector.js';
 import { ensureAudioContext, toggleAudioMute } from './audio/audioEngine.js';
@@ -64,6 +66,8 @@ function mountApp() {
   const playerRig = createPlayerRig(arena.scene);
   const bossRig = createBossRig(arena.scene);
   const vfx = createVFXSystem(arena.scene);
+  const campaign = createHuntCampaign();
+  const scout = createScoutRig(arena.scene);
   let introTwoHandsTimer = 0;
   let lastPreview = 0;
   let lastHud = 0;
@@ -82,20 +86,23 @@ function mountApp() {
   const hud = createBattleHUD({
     cameraPanelEl,
     arenaPanelEl,
-    bindings, onSettings: showSettings, onExit: exitBattle,
+    bindings, campaign, onSettings: showSettings, onExit: exitBattle,
     onToggleMute: () => toggleAudioMute(),
     onOpenArmory: () => armoryPanel.open(),
-    onRestart: () => stateManager.setState('BATTLE')
+    onRestart(advance) {
+      if (advance) campaign.select(campaign.index+1);
+      stateManager.setState('BATTLE');
+    }
   });
 
   const landingIntro = createLandingIntro(arenaPanelEl, {
-    playerRig, bossRig, cameraFX: arena.cameraFX,
+    playerRig, bossRig, campaign, environment:arena.environment, cameraFX: arena.cameraFX,
     onSettings: showSettings,
     onStartCamera: handleToggleCamera,
     onQuickPlay() {
       camera.stop();
       stateManager.setState('BATTLE');
-      hud.showBanner('Kéo cần hoặc dùng phím · '+bindings.name('DASH')+' lướt né', 'parry', 1800);
+      if (!campaign.stage.count) hud.showBanner('Kéo cần hoặc dùng phím · '+bindings.name('DASH')+' lướt né', 'parry', 1800);
     },
     onOpenArmory: () => armoryPanel.open()
   });
@@ -156,7 +163,7 @@ function mountApp() {
     progression,
     hud,
     aiDirector,
-    arReticle,
+    arReticle, campaign, scout,
     onMatchEnd: () => {
       stopAmbient();
       stateManager.setState('RESULT');

@@ -48,7 +48,7 @@ export function createBossAI(handlers = {}) {
       enter('recover',attack.recovery);
       return true;
     },
-    update(dt, enraged, target) {
+    update(dt, enraged, target, boss) {
       if (!running) return;
       timer -= dt;
       if (state === 'telegraph') {
@@ -68,7 +68,7 @@ export function createBossAI(handlers = {}) {
           phaseTwo = enraged;
           index = 0;
         }
-        attack = planAttack(index++,phaseTwo,target);
+        attack = planAttack(index++,phaseTwo,target,boss);
         enter('telegraph',attack.windup);
         handlers.onTelegraphStart?.(attack);
       }

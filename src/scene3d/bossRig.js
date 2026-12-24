@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createHuntHelms } from './characters/huntHelms.js';
 import { createOniLord } from './characters/oniLord.js';
 import { createEclipseHalo } from './characters/eclipseHalo.js';
 import { approach, addFooting, poseLegs } from './characters/stance.js';
@@ -14,6 +15,7 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
   const { torso,head,core,arms,legs,horns,blades,material } = createOniLord(group);
   const { accent, strength, flash } = material.uniforms;
   const halo = createEclipseHalo(group,material);
+  const setHelm = createHuntHelms(head,material);
   const warning = addFooting(group,1.041,0xff304a);
   const shield = new THREE.Group();
   shield.name = 'adaptive-shield';
@@ -94,6 +96,20 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
   update(1);
   return {
     group,update,
+    setBoss(stage) {
+      group.name = stage.boss;
+      setHelm(stage.id);
+      fire.setHex(stage.color);
+      molten.setHex(stage.id==='frost' ? 0x497ffc : 0xff890e);
+      warning.material.color.setHex(stage.color);
+      const stone = stage.id==='sand';
+      group.scale.set(stone ? 2.68 : 2.45,stone ? 2.02 : 2.45,2.45);
+      for (const {horn} of horns) horn.visible = stage.id==='oni';
+      for (const {blade,tier} of blades) {
+        blade.visible = !stone || tier===0;
+        blade.scale.x = stone ? 2.8 : 1;
+      }
+    },
     setState(next,seconds=0) {
       state = next;
       timer = seconds;

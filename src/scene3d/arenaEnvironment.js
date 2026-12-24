@@ -4,7 +4,8 @@ import { createSunkenCitadel } from './sunkenCitadel.js';
 
 export function createArenaEnvironment(scene) {
   const rage = { value:0 };
-  createDuskValley(scene,rage);
+  const winter = { value:0 };
+  createDuskValley(scene,rage,winter);
   const flutter = createSunkenCitadel(scene);
   scene.fog = new THREE.Fog(0xd88c68,13,67);
 
@@ -26,10 +27,14 @@ export function createArenaEnvironment(scene) {
   let time = 0;
   let enraged = false;
   return {
+    setStage(stage) {
+      winter.value = stage.id==='frost' ? 1 : 0;
+      this.setEnraged(false);
+    },
     setEnraged(next) {
       enraged = next;
-      dust.material.color.setHex(next ? 0xff6637 : 0xffcd85);
-      scene.fog.color.setHex(next ? 0xa44943 : 0xd88c68);
+      dust.material.color.setHex(winter.value ? 0xabffff : next ? 0xff6637 : 0xffcd85);
+      scene.fog.color.setHex(winter.value ? 0x75aadc : next ? 0xa44943 : 0xd88c68);
     },
     update(dt) {
       rage.value = THREE.MathUtils.damp(rage.value,enraged ? 1 : 0,3,dt);

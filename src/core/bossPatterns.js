@@ -6,6 +6,14 @@ const disc = (x,z,radius) => ({ x,z,radius });
 const column = x => ({ x, z: 1.4, width: 1.55, depth: 6 });
 const row = z => ({ x: 0, z, width: 8.5, depth: 1.36 });
 const patterns = {
+  fault: {
+    name: 'Nứt địa tầng', hint: 'Tiến hoặc lùi qua khe đá', damage: 16, windup: 1.46, flight: .35,
+    zones: (x,z) => [row(z),row(z>1.4 ? z-2.46 : z+2.46)]
+  },
+  shards: {
+    name: 'Nanh băng', hint: 'Lách giữa các cột', damage: 23, windup: 1.24, flight: .24,
+    zones: x => [column(x),column(x-2.9),column(x+2.9)]
+  },
   bolt: {
     name: 'Pháo plasma', hint: 'Chém đạn hoặc đỡ', damage: 20, windup: 1.15, flight: .42, parry: true,
     zones: (x,z) => [disc(x,z,.93)]
@@ -34,8 +42,14 @@ const patterns = {
 const normal = ['bolt','laser','meteors','quake'];
 const fury = ['cross','bolt','meteors','laser','cross','quake'];
 
-export function planAttack(index, enraged, target) {
-  const order = enraged ? fury : normal;
+const sequences = {
+  sand: [['fault','bolt','quake'],['fault','meteors','bolt','fault']],
+  frost: [['shards','bolt','laser','meteors'],['shards','meteors','cross','bolt']],
+  oni: [normal,fury]
+};
+
+export function planAttack(index, enraged, target, boss = 'oni') {
+  const order = sequences[boss][enraged ? 1 : 0];
   const id = order[index % order.length];
   const skill = patterns[id];
   return {

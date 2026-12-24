@@ -87,6 +87,11 @@ export function createCameraFX(camera) {
           10.6
         );
         targetLook.set(0.2, 2.4, -4.6);
+      } else if (mode === 'HUNT') {
+        // Show both ends of the patrol route, including on tall phones.
+        const back = Math.max(10.3,10/camera.aspect);
+        targetPos.set(0,back*.61,back+1.4);
+        targetLook.set(0,.6,1.4);
       } else if (mode === 'CLASH') {
         // Góc quay ngang điện ảnh cho màn Đọ Chưởng Kamehameha
         targetPos.set(Math.max(11.3, 11.7/camera.aspect), 3.0, -1.0);

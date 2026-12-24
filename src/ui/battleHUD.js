@@ -19,6 +19,7 @@ export function createBattleHUD({
   onSettings,
   onExit,
   bindings,
+  campaign,
   onToggleMute,
   onOpenArmory,
   onRestart
@@ -91,7 +92,7 @@ export function createBattleHUD({
         </div>
         <div class="player-hp-wrap">
           <div class="hp-meta">
-            <span>Bạch Hồ</span>
+            <span class="player-label">Bạch Hồ</span>
             <span data-player-hp-text>100 / 100</span>
           </div>
           <div class="hp-track">
@@ -162,6 +163,7 @@ export function createBattleHUD({
       </div>
       <div class="result-unlock-toast" data-unlock-toast></div>
       <div class="result-actions-row">
+        <button type="button" class="btn-primary" data-next hidden>Màn tiếp theo</button>
         <button type="button" class="btn-primary" data-restart-btn>Chơi lại</button>
         <button type="button" class="btn-ghost" data-exit>Đổi chế độ</button>
         <button type="button" class="btn-cam-mini" data-res-armory-btn>⚡ Kho Skill</button>
@@ -184,6 +186,10 @@ export function createBattleHUD({
   const armoryBtn = hudEl.querySelector('[data-armory-btn]');
   const camStatus = hudEl.querySelector('[data-cam-status]');
 
+  const objective = hudEl.querySelector('.boss-label');
+  const hero = hudEl.querySelector('.player-label');
+  const advanceBtn = resultEl.querySelector('[data-next]');
+  advanceBtn.onclick = () => onRestart(true);
   const bossHpText = hudEl.querySelector('[data-boss-hp-text]');
   const bossHpFill = hudEl.querySelector('[data-boss-hp-fill]');
   const playerHpText = hudEl.querySelector('[data-player-hp-text]');
@@ -248,13 +254,15 @@ export function createBattleHUD({
         button.setAttribute('aria-label',label);
         button.querySelector('.action-name').textContent = id === 'DASH' ? 'Lướt' : label;
       }
-      camStatus.textContent = hands ? 'Xòe đi · Nắm dừng' :
+      camStatus.textContent = hands ? '✌ Đi · Hất để lướt' :
         ['UP','LEFT','DOWN','RIGHT'].map(action => bindings.name(action)).join(' ')+' · Di chuyển';
     },
     showCameraFeed() {
       placeholder.classList.add('hidden');
     },
     show() {
+      hero.textContent = campaign.hero.name+' · '+campaign.hero.skill;
+      objective.textContent = campaign.stage.boss;
       hudEl.inert = false;
       hudEl.classList.remove('hidden');
     },
@@ -318,9 +326,10 @@ export function createBattleHUD({
       damageLayer.appendChild(el);
       setTimeout(() => el.remove(), 840);
     },
-    showResult({ type, rank, durationSec, parries, coresEarned, newlyUnlocked }) {
+    showResult({ type, rank, durationSec, parries, coresEarned, newlyUnlocked, advance, finale }) {
+      advanceBtn.hidden = !advance;
       const isWin = type === 'VICTORY';
-      resultBadge.textContent = isWin ? 'VICTORY' : 'GAME OVER';
+      resultBadge.textContent = finale ? 'ĐÃ PHÁ ĐẢO' : isWin ? 'VICTORY' : 'GAME OVER';
       resultRank.textContent = rank;
       resTime.textContent = `${durationSec}s`;
       resParry.textContent = `${parries}`;
@@ -337,10 +346,11 @@ export function createBattleHUD({
       resultEl.classList.add('hidden');
     },
     update({ combat, fps, vision, visionLatencyMs = 0 }) {
+      if (combat.objective) objective.textContent = combat.objective;
       if (handMode) {
         live.textContent = !vision.handsDetected ? 'Mỗi bên một tay' :
           ({DOUBLE_PINCH:'👌 Bắn',DOUBLE_FIST:'✊ Đỡ',DOUBLE_OPEN_PALM:'🖐 Tụ lực'})[vision.activeGesture] || '👌 Bắn · ✊ Đỡ';
-        handDash.textContent = '✌ '+(combat.dashCooldown > 0 ? combat.dashCooldown.toFixed(1)+'s' : 'Lướt');
+        handDash.textContent = '✌ '+(combat.dashCooldown > 0 ? combat.dashCooldown.toFixed(1)+'s' : 'Hất né');
         handUlt.textContent = '🖐 '+(combat.ultCd > 0 ? combat.ultCd.toFixed(1)+'s' : 'Ult');
       }
       const remaining = combat.dashCooldown;

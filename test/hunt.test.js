@@ -1,0 +1,104 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { createHuntCampaign, heroes, stages } from '../src/core/huntCampaign.js';
+import { createHeroSkills } from '../src/core/heroSkills.js';
+import { createCombatSystem } from '../src/core/combatSystem.js';
+import { createPlayerRig } from '../src/scene3d/playerRig.js';
+import { createBossRig } from '../src/scene3d/bossRig.js';
+import { createScoutRig } from '../src/scene3d/scoutRig.js';
+import { createCameraFX } from '../src/scene3d/cameraFX.js';
+import { createVFXSystem } from '../src/scene3d/vfxSystem.js';
+import { createBossAI } from '../src/scene3d/bossAI.js';
+import { planAttack,inDanger } from '../src/core/bossPatterns.js';
+
+test('quick fight cannot unlock stages, victories save the highest gate',()=>{
+  const data = new Map();
+  const storage = {getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+  const game = createHuntCampaign(storage);
+  game.select(2);
+  assert.equal(game.index,0);
+  game.select(-1);
+  assert.equal(game.complete(),false);
+  assert.equal(game.unlocked,0);
+  for (const i of [0,1,2]) {
+    game.select(i);
+    assert.equal(game.index,i);
+    assert.equal(game.complete(),i<2);
+  }
+  game.select(0);
+  game.complete();
+  assert.equal(createHuntCampaign(storage).unlocked,2);
+});
+
+test('stone and frost mark different escape routes',()=>{
+  const player = {x:0,z:1};
+  const fault = planAttack(0,false,player,'sand');
+  const shards = planAttack(0,false,player,'frost');
+  assert.ok(inDanger(fault,{x:2,z:1}));
+  assert.ok(!inDanger(fault,{x:0,z:0}));
+  assert.ok(inDanger(shards,{x:0,z:0}));
+  assert.ok(!inDanger(shards,{x:1.45,z:1}));
+});
+
+test('skills are exclusive and charge resets between hunts',()=>{
+  let hp = 0, damage = 0;
+  const noop = ()=>{};
+  const skills = createHeroSkills({playerRig:{getAnchor:noop},vfx:{spawnSlashArc:noop,spawnThunderBarrage:noop},
+    show:noop,heal:v=>hp+=v});
+  const target = new THREE.Vector3();
+  for (const hero of heroes) {
+    skills.reset(hero);
+    skills.dash(target,n=>damage+=n);
+    for (let i=0;i<3;i++) damage+=skills.shot(target,10);
+  }
+  assert.equal(hp,6);
+  assert.equal(damage,44+60+54);
+});
+
+test('each hunt requires approaching patrols and leads to a winnable boss, then resets', t=>{
+  globalThis.window = {};
+  t.after(()=>{ delete globalThis.window; });
+  const scene = new THREE.Scene();
+  const playerRig = createPlayerRig(scene);
+  const bossRig = createBossRig(scene);
+  const scout = createScoutRig(scene);
+  const campaign = createHuntCampaign({getItem:()=>null,setItem:()=>{}});
+  const events = {};
+  const bossAI = createBossAI(events);
+  const noop = ()=>{};
+  let result;
+  const combat = createCombatSystem({
+    campaign,scout,playerRig,bossRig,bossAI,
+    vfx:createVFXSystem(scene),cameraFX:createCameraFX(new THREE.PerspectiveCamera()),
+    hud:{setCombo:noop,setClashState:noop,hideResult:noop,showBanner:noop,
+      spawnFloatingDamage:noop,triggerFlash:noop,showResult:value=>{result=value;}},
+    progression:{getEquippedSkills:()=>({attack:{},ultimate:{},guard:{}}),
+      recordMatch:()=>({coresEarned:1,newlyUnlocked:[]})}
+  });
+  Object.assign(events,combat.handlers);
+  const tick = move=>combat.update(.05,{activeGesture:combat.isClashing()?'DOUBLE_OPEN_PALM':'DOUBLE_PINCH'},
+    {manual:!scout.root.visible,seq:0},{move});
+  for (let i=0;i<3;i++) {
+    campaign.select(i);
+    campaign.pickHero(i%2);
+    playerRig.setHero(campaign.hero);
+    result = null;
+    combat.start();
+    assert.equal(bossRig.group.name,stages[i].boss);
+    for (let k=0;k<16;k++) tick();
+    assert.equal(bossRig.group.visible,false);
+    assert.equal(scout.root.visible,true);
+    for (let frame=0;frame<500 && scout.root.visible;frame++) {
+      const dx = scout.root.position.x-playerRig.group.position.x;
+      const dz = scout.root.position.z-playerRig.group.position.z;
+      tick({x:dx,z:dz});
+    }
+    assert.equal(scout.root.visible,false);
+    assert.equal(bossRig.group.visible,true);
+    for (let frame=0;frame<300 && !result;frame++) tick();
+    assert.equal(result?.type,'VICTORY');
+    assert.equal(result.advance,i<2);
+    assert.equal(result.finale,i===2);
+  }
+});

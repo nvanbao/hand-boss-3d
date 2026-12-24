@@ -30,7 +30,7 @@ export function createHandControls() {
     const vision = gestures.update(swinging ? null : attackState,now);
     vision.handsDetected = attack ? 2 : 0;
     vision.moveState = moveState;
-    const spatial = tracker.update(attack ? landmarks : [],move,moveState,swapped,now,Math.min(.1,(now-last)/1000));
+    const spatial = tracker.update(attack ? landmarks : [],move,moveState,now,Math.min(.1,(now-last)/1000));
     if (!attack) pending = null;
     if (spatial.dash) pending = { spatial,now };
     last = now;
@@ -54,7 +54,7 @@ export function createHandControls() {
       pending = null;
       if (now-edge.now <= 200) return { ...sample, spatial:edge.spatial };
     }
-    if (sample.spatial.dash) sample.spatial = { arms:sample.spatial.arms, dash:false, move:null };
+    if (sample.spatial.dash) sample.spatial = { ...sample.spatial, dash:false };
     return sample;
   }
   return { update,read,reset };

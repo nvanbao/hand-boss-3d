@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 
 // Camera-relative sky and sun. All colours below are in linear space.
-export function createDuskValley(scene, rage) {
+export function createDuskValley(scene, rage, winter) {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(90,40,22),new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite:false, uniforms:{ rage },
+    side: THREE.BackSide, depthWrite:false, uniforms:{ rage, winter },
     vertexShader:`
       varying vec3 ray;
       void main() {
@@ -11,7 +11,7 @@ export function createDuskValley(scene, rage) {
         gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition,1.);
       }`,
     fragmentShader:`
-      uniform float rage;
+      uniform float rage, winter;
       varying vec3 ray;
       void main() {
         vec3 d = normalize(ray);
@@ -26,6 +26,7 @@ export function createDuskValley(scene, rage) {
         color += vec3(.11,.048,.032)*smoothstep(.55,1.5,streak)*smoothstep(.01,.24,altitude);
         color += vec3(.48,.23,.072)*exp(-sun*6.);
         color = mix(color,vec3(1.,.835,.47),1.-smoothstep(.045,.047,sun));
+        color = mix(color,color.bgr*vec3(.75,1.3,1.05),winter);
         gl_FragColor = vec4(color,1.);
         #include <colorspace_fragment>
       }`
@@ -47,7 +48,7 @@ export function createDuskValley(scene, rage) {
   }
   dunes.computeVertexNormals();
   const sand = new THREE.Mesh(dunes,new THREE.ShaderMaterial({
-    uniforms:{ rage },
+    uniforms:{ rage, winter },
     vertexShader:`
       varying vec3 p, n;
       void main() {
@@ -56,7 +57,7 @@ export function createDuskValley(scene, rage) {
         gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
     fragmentShader:`
-      uniform float rage;
+      uniform float rage, winter;
       varying vec3 p, n;
       void main() {
         float r = length(p.xz);
@@ -77,6 +78,7 @@ export function createDuskValley(scene, rage) {
         float inlay = max(ticks,1.-smoothstep(.02,.055,rings));
         color = mix(color,vec3(.72,.33,.105),inlay*.77);
         color = mix(color,vec3(.64,.285,.162),smoothstep(15.,66.,dist)*.81);
+        color = mix(color,color.bgr*vec3(.91,1.55,1.31),winter);
         gl_FragColor=vec4(color,1.);
         #include <colorspace_fragment>
       }`
