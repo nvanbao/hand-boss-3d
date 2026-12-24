@@ -24,7 +24,7 @@ export function createLandingIntro(containerEl, { onStartCamera, onQuickPlay, on
     <div class="intro-content">
       <span class="intro-badge">Hand Boss 3D</span>
       <h1 class="intro-title">Cyber <em>Boss Battle</em></h1>
-      <p class="intro-sub">Dùng hai tay trước camera để chiến đấu.</p>
+      <p class="intro-sub">Di chuyển bằng hai tay, cần ảo hoặc WASD. Lướt né bằng Shift.</p>
       <div class="pose-hints">
         <span>👌 Chụm bắn</span><span>✊ Nắm đỡ</span><span>🖐 Xòe tung chiêu</span>
       </div>

@@ -90,7 +90,7 @@ function mountApp() {
     onQuickPlay() {
       camera.stop();
       stateManager.setState('BATTLE');
-      hud.showBanner('J Bắn · K Đỡ · L Ult · A/D Né', 'parry', 3000);
+      hud.showBanner('Kéo cần hoặc WASD · Shift lướt né', 'parry', 1800);
     },
     onOpenArmory: () => armoryPanel.open()
   });
@@ -107,11 +107,11 @@ function mountApp() {
 
   const combatHandlersRef = {};
   bossAI = createBossAI({
-    onTelegraphStart: (d) => combatHandlersRef.onTelegraphStart?.(d),
-    onTelegraphTick: (p) => combatHandlersRef.onTelegraphTick?.(p),
-    onAttackStart: (d) => combatHandlersRef.onAttackStart?.(d),
-    onAttackImpact: (dmg) => combatHandlersRef.onAttackImpact?.(dmg),
-    onParried: (dmg) => combatHandlersRef.onParried?.(dmg)
+    onTelegraphStart: attack => combatHandlersRef.onTelegraphStart(attack),
+    onTelegraphTick: progress => combatHandlersRef.onTelegraphTick(progress),
+    onAttackStart: attack => combatHandlersRef.onAttackStart(attack),
+    onAttackImpact: attack => combatHandlersRef.onAttackImpact(attack),
+    onParried: () => combatHandlersRef.onParried()
   });
 
   combat = createCombatSystem({

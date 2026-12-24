@@ -1,12 +1,26 @@
 # 🖐️⚡ Cyber Hand-Gesture 3D Boss Battle (Web -> Mobile App)
 
-Web Game đối kháng Boss 3D thời gian thực (Real-time) điều khiển hoàn toàn bằng cử chỉ 2 bàn tay qua Camera, đạt độ trễ cực thấp (100% Client-side) và thiết kế sẵn kiến trúc để đóng gói thành Mobile App (PWA / Capacitor).
+Game 3D đấu Boss bằng hai tay qua camera, bàn phím hoặc cảm ứng. Trò chơi chạy trực tiếp trên thiết bị và hỗ trợ PWA cùng Capacitor.
 
 ## Vào trận
 
 * **Bật Camera & Chiến** để dùng cử chỉ. Cấp quyền, đợi nhận diện sẵn sàng rồi giơ hai tay. Nếu muốn dừng khi đang tải, chọn **Quay lại**.
 * **Chơi không camera** để vào trận ngay bằng các nút trên màn hình hoặc bàn phím. Chế độ này không cần tải mô hình nhận diện. Trong trận có thể bật lại camera.
-* Dùng **J** để bắn, giữ **K** để đỡ, **L** để tung chiêu, **Space** để chém, **A/D** để né. Khi đọ chưởng, giữ **L** hoặc nút **Ult**.
+* Dùng **J** để bắn, giữ **K** để đỡ, **L** để tung chiêu, **Space** để chém. Khi đọ chưởng, giữ **L** hoặc nút **Ult**.
+* Di chuyển bằng **WASD**, phím mũi tên hoặc kéo cần ảo bên trái. Nhấn **Shift** hoặc **Lướt** để lướt theo hướng đang di chuyển. Nếu đứng yên, Bạch Hồ lướt ngang về phía rộng hơn. Mỗi lần lướt có 0,25 giây miễn sát thương và hồi trong 1,6 giây.
+* Với camera, dịch cả hai tay sang trái hoặc phải để đi ngang, nâng tay để tiến và hạ tay để lùi. Đưa cả hai tay ra xa về một bên để lướt rồi đưa về giữa để chuẩn bị lần tiếp theo.
+
+### Né đòn của Dạ Xoa
+
+Boss khóa vị trí khi vùng đỏ xuất hiện. Ra khỏi vùng đó trước khi đòn đánh trúng hoặc lướt đúng thời điểm để tăng combo. Giữ khiên giảm 70% sát thương.
+
+| Chiêu | Cách tránh |
+| --- | --- |
+| Pháo plasma | Rời vòng đỏ, chém đạn khi đang bay hoặc đỡ để phản đòn. |
+| Tia hủy diệt | Né ngang khỏi dải dọc. |
+| Mưa thiên thạch | Tìm khoảng trống giữa ba vòng tròn. |
+| Địa chấn | Tiến hoặc lùi ra khỏi dải ngang. |
+| Thập tự diệt | Khi Boss còn dưới 50% máu, lướt chéo qua cả hai dải. |
 
 ## 1. Quy tắc Kiến trúc Dự án (BẮT BUỘC)
 
@@ -100,7 +114,7 @@ Sau khi sửa mã web, chạy `npm run cap:sync` để build lại và cập nh�
 | Skill | Cử chỉ 2 tay | Cơ chế & Hiệu ứng 3D |
 | :--- | :--- | :--- |
 | **Skill 1: Attack** | **Double Pinch** (2 tay chụm ngón cái & trỏ) | Bắn cầu/tia năng lượng 3D có vệt sáng về phía Boss. Cooldown ngắn (~0.5s). |
-| **Skill 2: Guard / Parry** | **Double Fist** (2 tay nắm đấm đưa gần nhau) | Bật khiên lục giác 3D. Đỡ đúng nhịp Boss tấn công sẽ kích hoạt **Parry** (slow-motion ngắn + phản sát thương). |
+| **Skill 2 · Guard / Parry** | **Double Fist** (2 tay nắm đấm đưa gần nhau) | Bật khiên giảm sát thương. Đỡ Pháo plasma để phản đòn. |
 | **Skill 3: Ultimate** | **Double Open Palm** (2 tay xòe 5 ngón giữ ~0.4s) | Camera zoom lùi, tụ hạt năng lượng và bắn chùm tia Laser 3D sát thương lớn. Cooldown dài (~8–10s). |
 
 ## 4. Tính năng Thu hút Người dùng (Đã duyệt)

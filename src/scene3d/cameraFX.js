@@ -92,19 +92,19 @@ export function createCameraFX(camera) {
         targetPos.set(Math.max(11.3, 11.7/camera.aspect), 3.0, -1.0);
         targetLook.set(-0.3, 2.55, camera.aspect > 1 ? -2.65 : -1.3);
       } else if (mode === 'ULTIMATE') {
-        targetPos.set(-3.1, 4.35, 10.2);
-        targetLook.set(0.35, 2.5, -4.9);
+        targetPos.set(parallaxX*4-1.15, 5.1, 11.6);
+        targetLook.set(parallaxX*.94, 1.32, -2.2);
       } else if (mode === 'RESULT') {
         targetPos.set(-3.8, 3.8, 9.2);
         targetLook.set(0.2, 2.0, -2.8);
       } else {
-        // Dynamic 3rd-Person + VR-AR Parallax theo chuyển động tay thật
+        // Keep the floor warnings and both combatants in view at the arena edges.
         const width = THREE.MathUtils.smoothstep(camera.aspect,.58,1.72);
-        targetPos.set(.08 + width*2.45 + parallaxX*3.95, 2.93 - parallaxY*.36, 9.74);
-        targetLook.set(-.35 + parallaxX*.51, 2.16, -4.6);
+        targetPos.set(width*1.65 + parallaxX*4.1, 5.9, 13.8-width*2.5+parallaxY*.65);
+        targetLook.set(-.2 + parallaxX*1.15, .6+width*.54, -1.1-width*1.1);
       }
 
-      const alpha = Math.min(1, dt * 4.2);
+      const alpha = Math.min(1, dt * (mode === 'BATTLE' ? 8 : 4.2));
       camera.position.lerp(targetPos, alpha);
       currentLook.lerp(targetLook, alpha);
 

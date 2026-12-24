@@ -21,6 +21,7 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
   let state = 'idle', duration = 0, age = 0, time = 0;
   let charge = 0, strafe = 0, spread = 0, guarding = false;
   let armPose = null;
+  let motion = null, cycle = 0;
 
   function animateSword(dt, slash, guard, casting) {
     const { shoulder, elbow, hand } = arms[0];
@@ -45,8 +46,16 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
     if (duration && age >= duration && state !== 'defeat') state = 'idle';
     const wind = Math.sin(time*2.9);
     const dx = position.x + strafe*2.3 - group.position.x;
-    group.position.x = approach(group.position.x,position.x+strafe*2.3,8.5,dt);
-    const lean = THREE.MathUtils.clamp(dx*.36,-.42,.42);
+    if (!motion) group.position.x = approach(group.position.x,position.x+strafe*2.3,8.5,dt);
+    const vx = motion?.vx || 0, vz = motion?.vz || 0;
+    const speed = Math.hypot(vx,vz);
+    const run = Math.min(1,speed/3.7);
+    cycle += dt*run*14;
+    const stride = .36*run*Math.sin(cycle)/Math.max(1,speed);
+    const yawToBoss = group.rotation.y;
+    const sideStep = stride*(vx*Math.cos(yawToBoss)-vz*Math.sin(yawToBoss));
+    const forward = stride*(vx*Math.sin(yawToBoss)+vz*Math.cos(yawToBoss));
+    const lean = THREE.MathUtils.clamp(motion ? vx*.048 : dx*.36,-.42,.42);
     const guard = state === 'guard' || (guarding && state === 'idle');
     const slash = state === 'slash';
     const strike = state === 'attack';
@@ -58,7 +67,8 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
     const swing = Math.sin(sweep*Math.PI);
     const ready = guard || casting;
     const bend = down ? 1.94 : .42 + Math.abs(lean) + .08*wind + .4*swing + (ready ? .36 : 0);
-    const waist = poseLegs(legs,.126,.208,bend,.106+.087*wind,dt);
+    const waist = poseLegs(legs,.126,.208,bend+(motion?.dashing ? .55 : 0),
+      .106+.087*wind,dt,sideStep,-forward,.14*run*Math.cos(cycle));
     torso.position.y = waist + .022*wind;
     torso.position.x = lean*.29;
     const yaw = slash ? .85-1.71*sweep : strike ? .55 : ready ? 0 : -.183;
@@ -119,7 +129,8 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
       drone.position.set(side*(.957+.086*Math.sin(time*2)+spread*.218),1.52+.109*Math.cos(time*2.6+i*2)+spread*.53,-.38+.15*Math.sin(time*2.1+i));
       drone.rotation.y = time*1.81;
     }
-    scarf(time,lean,spread);
+    scarf(time,lean,Math.max(spread,run*.5));
+    ring.scale.setScalar(motion?.invulnerable ? 1.34 : 1);
     const tint = struck ? 0xff493d : casting ? 0xce42ff : guard ? 0xffb329 : 0x20eaff;
     accent.value.setHex(tint);
     ring.material.color.copy(accent.value);
@@ -130,6 +141,12 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
   update(1);
   return {
     group, update,
+    setMotion(pose, target) {
+      motion = pose;
+      group.position.x = pose.x;
+      group.position.z = pose.z;
+      group.rotation.y = Math.atan2(target.x-pose.x,target.z-pose.z);
+    },
     setStrafeX(x) { strafe = THREE.MathUtils.clamp(x || 0,-1,1); },
     setArmPose(hands) { armPose = hands; },
     setChargeLevel(level) { charge = THREE.MathUtils.clamp(level,0,1); },

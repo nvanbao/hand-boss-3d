@@ -2,11 +2,12 @@ import * as THREE from 'three';
 
 // A studio key, reflected sky and two rim lights in view space keep the
 // silhouette readable through a full turn, including on the shadow side.
-export function createArmorMaterial(accent) {
+export function createArmorMaterial(accent, exposure = 1) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: {
       accent: { value: new THREE.Color(accent) },
+      exposure: { value: exposure },
       strength: { value: 1.5 },
       flash: { value: 0 }
     },
@@ -28,7 +29,7 @@ export function createArmorMaterial(accent) {
       varying vec3 vPaint, vNormal, vView;
       varying float vEnergy;
       uniform vec3 accent;
-      uniform float strength, flash;
+      uniform float strength, flash, exposure;
       void main() {
         vec3 n = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);
         vec3 v = normalize(vView);
@@ -41,7 +42,9 @@ export function createArmorMaterial(accent) {
         color += vec3(0.55, 0.72, 1.0) * glint * 0.16;
         color += mix(vec3(0.29, 0.51, 0.86), accent, 0.52) * rim * 0.32;
         color = mix(color, accent * (strength * 0.69) + vec3(0.018), vEnergy);
-        color += vec3(0.66, 0.23, 0.12) * flash;
+        color *= exposure;
+        color += vec3(0.42, 0.15, 0.08) * flash;
+        color /= 1.0 + 0.32 * color;
         gl_FragColor = vec4(color, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

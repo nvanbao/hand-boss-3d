@@ -53,14 +53,72 @@
   gap: .4rem;
 }
 
-@media (orientation: portrait) {
-  .battle-bottom-row .player-panel {
-    width: 100%;
+.move-pad {
+  width: clamp(4.5rem, 15vmin, 7rem);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: .1rem solid #5ce3ff96;
+  background: radial-gradient(circle, #162c48d9 32%, #081326bd 33% 58%, #25547699 59% 61%, #071624cc 62%);
+  touch-action: none;
+  pointer-events: auto;
+  user-select: none;
+}
+
+.move-pad span {
+  width: 40%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: .12rem solid #6ce6fa;
+  background: #185977;
+  pointer-events: none;
+}
+
+.radial-slot.dash {
+  --ring-color: #72f5b6;
+  color: #72f5b6;
+}
+
+.battle-bottom-row .player-panel {
+  margin-right: auto;
+  max-width: 30%;
+}
+
+@media (orientation: landscape) and (max-width: 54rem) {
+  .battle-hud .radial-slot {
+    width: clamp(2.3rem, 7dvw, 3.2rem);
   }
 
   .battle-hud .radial-bar {
+    gap: .3rem;
+  }
+}
+
+@media (orientation: portrait) {
+  .battle-bottom-row .player-panel {
+    order: -1;
     width: 100%;
-    justify-content: space-around;
+    max-width: 100%;
+  }
+
+  .battle-hud .move-pad {
+    width: 21%;
+  }
+
+  .battle-hud .radial-bar {
+    width: 75%;
+    gap: 1%;
+    justify-content: space-between;
+  }
+
+  .battle-hud .radial-slot {
+    width: 19%;
+    flex-shrink: 0;
+  }
+
+  .radial-slot .action-name {
+    font-size: clamp(.52rem, 2.4vmin, .74rem);
   }
 
   .showcase-active .intro-content .result-actions-row {

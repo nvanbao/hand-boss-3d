@@ -4,6 +4,8 @@
  * - Combo Counter, Screen Flash (Parry/Ulti), nút mở Kho Skill (Armory)
  * - Thẻ Rank S/A/B Hologram kèm Cores thưởng & thông báo mở khóa skill mới
  */
+import { DASH_COOLDOWN } from '../core/playerMovement.js';
+
 const GESTURE_CLASS_MAP = {
   NONE: '',
   DOUBLE_PINCH: 'gesture-attack',
@@ -73,6 +75,7 @@ export function createBattleHUD({
     <div class="event-banner" data-event-banner></div>
 
     <div class="battle-bottom-row">
+      <div class="move-pad" data-stick aria-label="Kéo để di chuyển"><span></span></div>
       <div class="player-panel">
         <div class="cam-control-row">
           <button type="button" class="btn-cam-mini" data-cam-btn>Bật Camera</button>
@@ -92,6 +95,10 @@ export function createBattleHUD({
       </div>
 
       <div class="radial-bar">
+        <button type="button" class="radial-slot dash" data-action="DASH" aria-label="Lướt né (Shift)">
+          <span class="radial-inner"><span class="radial-icon">➤</span><span class="radial-text" data-dash-time>Shift</span></span>
+          <span class="action-name">Lướt</span>
+        </button>
         <button type="button" class="radial-slot attack" data-slot-attack data-action="DOUBLE_PINCH" aria-label="Bắn (J)">
           <div class="radial-inner">
             <span class="radial-icon" data-icon-attack>👌</span>
@@ -168,6 +175,8 @@ export function createBattleHUD({
   const playerHpFill = hudEl.querySelector('[data-player-hp-fill]');
   const eventBanner = hudEl.querySelector('[data-event-banner]');
 
+  const dash = hudEl.querySelector('[data-action="DASH"]');
+  const dashTime = hudEl.querySelector('[data-dash-time]');
   const slotAttack = hudEl.querySelector('[data-slot-attack]');
   const iconAttack = hudEl.querySelector('[data-icon-attack]');
   const cdAttackText = hudEl.querySelector('[data-cd-attack]');
@@ -309,6 +318,9 @@ export function createBattleHUD({
       resultEl.classList.add('hidden');
     },
     update({ combat, fps, visionLatencyMs = 0 }) {
+      const remaining = combat.dashCooldown;
+      dash.style.setProperty('--cd-pct', (100-100*remaining/DASH_COOLDOWN)+'%');
+      dashTime.textContent = remaining > 0 ? Math.max(.1,remaining).toFixed(1) : 'Shift';
       const bossPct = Math.max(0, (combat.bossHp / combat.bossMaxHp) * 100);
       const playerPct = Math.max(0, (combat.playerHp / combat.playerMaxHp) * 100);
 

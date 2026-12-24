@@ -76,6 +76,12 @@ test('keyboard and touch work without a camera, release cleanly and reset on rep
   assert.ok(!next().slash.manual);
   key('keydown','KeyD');
   assert.equal(next().spatial.x,1);
+  key('keydown','KeyW');
+  key('keydown','ShiftLeft');
+  const diagonal = next().spatial;
+  assert.deepEqual(diagonal.move,{x:1,z:-1});
+  assert.equal(diagonal.dash,true);
+  assert.equal(next().spatial.dash,false);
   key('keydown','KeyL');
   assert.equal(next().vision.chargeProgress,1);
   state.setState('RESULT');

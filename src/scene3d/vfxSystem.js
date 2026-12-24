@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createDangerZones } from './dangerZones.js';
 import { createCombatParticles } from './combatParticles.js';
 
 /**
@@ -13,6 +14,7 @@ export function createVFXSystem(scene) {
   const { spawnSparks, spawnTrailParticle } = particles;
   const effects = [];
   const bossProjectiles = [];
+  const danger = createDangerZones(scene);
 
   // Beam Clash 3D meshes (tái sử dụng mỗi frame khi đọ chưởng)
   const clashGroup = new THREE.Group();
@@ -412,7 +414,12 @@ export function createVFXSystem(scene) {
         });
       }
     },
-    spawnBossAttack(from, to) {
+    danger,
+    spawnDash(pos) {
+      spawnRing(new THREE.Vector3(pos.x,.06,pos.z),0x54ebce,2.4,.28,true);
+      spawnSparks(pos,0x54ebce,8);
+    },
+    spawnBossAttack(from, zone, duration) {
       const mesh = new THREE.Mesh(
         new THREE.SphereGeometry(0.45, 14, 14),
         new THREE.MeshBasicMaterial({ color: 0xf43f5e })
@@ -421,8 +428,7 @@ export function createVFXSystem(scene) {
       scene.add(mesh);
 
       const start = from.clone();
-      const end = to.clone();
-      const duration = Math.max(start.distanceTo(end), 0.1) / 17;
+      const end = new THREE.Vector3(zone.x,1.25,zone.z);
       let age = 0;
       let trailAcc = 0;
 
@@ -539,6 +545,7 @@ export function createVFXSystem(scene) {
       clashHalo.scale.setScalar(pulse);
     },
     update(dt) {
+      danger.update(dt);
       if (shieldGroup.visible) {
         shieldElapsed += dt;
         domeWire.rotation.y += dt * 1.1;
