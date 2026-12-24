@@ -21,14 +21,14 @@ test('quick fight cannot unlock stages, victories save the highest gate',()=>{
   game.select(-1);
   assert.equal(game.complete(),false);
   assert.equal(game.unlocked,0);
-  for (const i of [0,1,2]) {
+  for (const i of [0,1,2,3,4]) {
     game.select(i);
     assert.equal(game.index,i);
-    assert.equal(game.complete(),i<2);
+    assert.equal(game.complete(),i<4);
   }
   game.select(0);
   game.complete();
-  assert.equal(createHuntCampaign(storage).unlocked,2);
+  assert.equal(createHuntCampaign(storage).unlocked,4);
 });
 
 test('stone and frost mark different escape routes',()=>{
@@ -111,7 +111,7 @@ test('stationary and moving hunts survive wave transitions and lead to winnable 
     assert.equal(bossRig.group.visible,true);
     for (let frame=0;frame<300 && !result;frame++) tick();
     assert.equal(result?.type,'VICTORY');
-    assert.equal(result.advance,i<2);
-    assert.equal(result.finale,i===2);
+    assert.equal(result.advance,i<4);
+    assert.equal(result.finale,i===4);
   }
 });

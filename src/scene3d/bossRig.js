@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { createStoneTitan } from './characters/stoneTitan.js';
 import { createFrostSerpent } from './characters/frostSerpent.js';
+import { createStormLord } from './characters/stormLord.js';
+import { createVoidEmperor } from './characters/voidEmperor.js';
 import { createOniLord } from './characters/oniLord.js';
 import { createEclipseHalo } from './characters/eclipseHalo.js';
 import { approach, addFooting, poseLegs } from './characters/stance.js';
@@ -114,8 +116,14 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       if (beast) beast.root.visible = false;
       oni.visible = stage.id === 'oni';
       if (!oni.visible && !forms.has(stage.id)) {
-        const build = stage.id==='sand' ? createStoneTitan : createFrostSerpent;
-        forms.set(stage.id,build(group));
+        const builders = {
+          sand: createStoneTitan,
+          frost: createFrostSerpent,
+          storm: createStormLord,
+          void: createVoidEmperor
+        };
+        const build = builders[stage.id] || createStoneTitan;
+        forms.set(stage.id, build(group));
       }
       beast = forms.get(stage.id) || null;
       if (beast) beast.root.visible = true;
@@ -124,7 +132,12 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       rage = windup = progress = timer = 0;
       shield.visible = false;
       fire.setHex(stage.color);
-      molten.setHex(stage.id==='frost' ? 0x497ffc : 0xff890e);
+      molten.setHex(
+        stage.id === 'frost' ? 0x497ffc :
+        stage.id === 'storm' ? 0x67e8f9 :
+        stage.id === 'void' ? 0xffd166 :
+        0xff890e
+      );
       warning.material.color.setHex(stage.color);
       group.scale.setScalar(stage.id==='sand' ? 2.21 : 2.45);
       update(0);

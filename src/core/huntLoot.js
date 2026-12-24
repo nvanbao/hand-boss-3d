@@ -1,7 +1,7 @@
 const fang = { name:'Nanh chiến', effect:'+12% công', color:0xffbb45 };
 const ward = { name:'Khiên ngọc', effect:'+18 giáp Boss', color:0x55dfff };
 const heart = { name:'Sinh khí', effect:'+25 HP', color:0x57ffa0 };
-export const drops = [fang,ward,heart,fang,ward];
+export const drops = [fang,ward,heart,fang,ward,heart];
 
 export function createHuntLoot() {
   let power = 0, armor = 0;
