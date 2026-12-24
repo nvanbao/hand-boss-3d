@@ -514,13 +514,6 @@ export function createCombatSystem({
         const active = visionState.activeGesture;
         const charge = visionState.chargeProgress || 0;
 
-        if (hunt.active) {
-          const stats = hunt.update(simDt,movement.pose,active,slashedThisFrame,equipped);
-          playerRig.update(simDt);
-          vfx.update(simDt);
-          return {...stats,playerHp,playerMaxHp};
-        }
-
         if (sealTriggered && !beamClash.isActive()) {
           const sign = sealState?.sign;
           const sealPower = rageSystem.consumeForSeal(sign);
@@ -542,11 +535,24 @@ export function createCombatSystem({
               sealPower.banner,
               1400
             );
-            vfx.spawnAegisNova(playerRig.getAnchor('chest'), bossRig.getAnchor('chest'));
+            const targetAnchor = hunt.active ? scout.anchor() : bossRig.getAnchor('chest');
+            vfx.spawnAegisNova(playerRig.getAnchor('chest'), targetAnchor);
             cameraFX.triggerHitStop(sealPower.tier === 3 ? 65 : 50);
             cameraFX.triggerShake(0.38 + sealPower.tier * 0.14, 0.38);
-            damageBoss(sealPower.damage, 'ultimate');
+            if (hunt.active) {
+              showWorldDamage(targetAnchor, `-${sealPower.damage}`, 'ultimate');
+              hunt.hitDirect?.(sealPower.damage);
+            } else {
+              damageBoss(sealPower.damage, 'ultimate');
+            }
           }
+        }
+
+        if (hunt.active) {
+          const stats = hunt.update(simDt,movement.pose,active,slashedThisFrame,equipped);
+          playerRig.update(simDt);
+          vfx.update(simDt);
+          return {...stats,playerHp,playerMaxHp,rage:rageSystem.getValue()};
         }
 
         if (movement.pose.started && !beamClash.isActive()) {

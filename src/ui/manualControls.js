@@ -70,10 +70,10 @@ export function createManualControls(panel, stateManager, bindings = createKeyBi
 
   return {
     reset,
-    read({ vision, slash, spatial, latencyMs }) {
+    read({ vision, slash, spatial, seal, latencyMs }) {
       if (!enabled()) {
         reset();
-        return { vision, slash, spatial, latencyMs };
+        return { vision, slash, spatial, seal, latencyMs };
       }
       let activeGesture = tap || 'NONE';
       let x = 0, z = 0;
@@ -92,6 +92,7 @@ export function createManualControls(panel, stateManager, bindings = createKeyBi
         },
         slash: slashed ? { ...slash, manual: true } : slash,
         spatial: move || dash ? { ...spatial, x: move?.x ?? spatial?.x, move, dash } : spatial,
+        seal,
         latencyMs
       };
       dash = false;

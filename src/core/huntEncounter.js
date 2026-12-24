@@ -23,6 +23,7 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
   return {
     get active() { return active; },
     get position() { return patrol.position; },
+    hitDirect: hit,
     stop() {
       active = false;
       scout?.hide();
