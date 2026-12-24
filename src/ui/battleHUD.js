@@ -102,7 +102,7 @@ export function createBattleHUD({
             <div class="hp-fill-player" data-player-hp-fill></div>
           </div>
           <div class="hp-meta">
-            <span data-rage-label>Nộ · 0/3 (✌+✌ / ✊+🖐)</span>
+            <span data-rage-label>Nộ · HORSE/BOAR/BIRD</span>
             <span data-rage-text>0%</span>
           </div>
           <div class="rage-track" data-rage-track>
@@ -395,9 +395,10 @@ export function createBattleHUD({
       const rageVal = combat.rage || 0;
       const rageTier = Math.floor(rageVal / 100);
       rageLabel.textContent =
-        rageTier > 0
-          ? `Nộ · Nấc ${rageTier}/3 (✌+✌ / ✊+🖐)`
-          : 'Nộ · 0/3 (✌+✌ / ✊+🖐)';
+        rageTier >= 3 ? 'Nộ 3/3 · BIRD MAX!' :
+        rageTier === 2 ? 'Nộ 2/3 · BOAR (Hợi)' :
+        rageTier === 1 ? 'Nộ 1/3 · HORSE (Ngọ)' :
+        'Nộ 0/3 · HORSE/BOAR/BIRD';
       rageText.textContent = `${Math.round(rageVal / 3)}%`;
       rageSegs.forEach((seg, idx) => {
         const fill = Math.max(0, Math.min(100, rageVal - idx * 100));

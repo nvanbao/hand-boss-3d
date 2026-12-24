@@ -108,6 +108,7 @@ export function createCombatSystem({
 
   const beamClash = createBeamClashSystem();
   const rageSystem = createRageSystem();
+  let postBossPhase = null; // null | 'CHEST' | 'PORTAL'
 
   function showWorldDamage(worldPos, text, variant) {
     const pos = cameraFX.projectToScreen(worldPos);
@@ -149,20 +150,21 @@ export function createCombatSystem({
     const rewards = progression.recordMatch({ won, parries: parryCount });
 
     if (won) {
-      // Rơi rương kho báu tại chỗ Boss ngã xuống, mở nắp rồi bật vòng truyền tống qua map mới
+      // Màn thường có màn kế tiếp: Rơi rương -> đi lại mở rương -> mở cổng -> bước vào cổng tự qua màn (KHÔNG cần click!)
+      if (stage.count > 0 && stage.id !== 'void' && campaign) {
+        matchState = 'LOOTING';
+        postBossPhase = 'CHEST';
+        bossRig.group.visible = true;
+        environment?.chest?.spawn(0, -1.55);
+        cameraFX.setMode('BATTLE');
+        progression.recordMatch({ won: true, parries: parryCount });
+        campaign.complete();
+        hud.triggerFlash('parry');
+        hud.showBanner('🎁 Lại gần mở Rương kho báu!', 'parry', 2600);
+        return;
+      }
       environment?.chest?.spawn(0, -1.55);
-      hud.showBanner('🎁 Rương kho báu xuất hiện! Mở cổng qua màn mới...', 'parry', 1600);
-      setTimeout(() => {
-        if (matchState !== 'VICTORY') return;
-        environment?.chest?.open();
-        vfx.spawnParryFlash(
-          playerRig.getAnchor('chest').clone().set(0, 0.9, -1.55),
-          bossRig.getAnchor('chest')
-        );
-        if (stage.count > 0 && stage.id !== 'void') {
-          environment?.openPortal?.(0x64faff);
-        }
-      }, 550);
+      environment?.chest?.open();
     }
 
     onMatchEnd?.(resultType);
@@ -330,6 +332,7 @@ export function createCombatSystem({
     enraged = false;
     lastSlashSeq = 0;
     lastSealSeq = 0;
+    postBossPhase = null;
     rageSystem.reset();
     movePlayer(movement.reset());
     beamClash.reset();
@@ -422,9 +425,55 @@ export function createCombatSystem({
       if (slowMoTimer > 0) slowMoTimer = Math.max(0, slowMoTimer - dt);
       const simDt = slowMoTimer > 0 ? dt * 0.25 : dt;
 
-      const canMove = matchState === 'PLAYING' && !beamClash.isActive();
+      const canMove = (matchState === 'PLAYING' || matchState === 'LOOTING') && !beamClash.isActive();
       playerRig.setArmPose(canMove ? spatialState?.arms : null);
-      if (canMove) movePlayer(movement.update(simDt,spatialState,hunt.active));
+      if (canMove) movePlayer(movement.update(simDt,spatialState,hunt.active || matchState === 'LOOTING'));
+
+      // Luồng qua màn không cần click: Lại gần Rương -> Bật nắp -> Mở Cổng -> Bước vào Cổng -> Qua map mới!
+      if (matchState === 'LOOTING') {
+        const px = movement.pose.x;
+        const pz = movement.pose.z;
+        if (postBossPhase === 'CHEST') {
+          if (Math.hypot(px - 0, pz - -1.55) <= 2.1) {
+            postBossPhase = 'PORTAL';
+            environment?.chest?.open();
+            playerHp = Math.min(playerMaxHp, playerHp + 25);
+            vfx.spawnParryFlash(
+              playerRig.getAnchor('chest').clone().set(0, 0.9, -1.55),
+              bossRig.getAnchor('chest')
+            );
+            playVictory();
+            environment?.openPortal?.(0x64faff);
+            hud.showBanner('🌀 Đã mở Cổng Truyền Tống! Bước vào cổng để qua màn!', 'ultimate', 2800);
+          }
+        } else if (postBossPhase === 'PORTAL') {
+          if (Math.hypot(px - 0, pz - -4.8) <= 2.45) {
+            postBossPhase = null;
+            environment?.closePortal?.();
+            hud.triggerFlash('ultimate');
+            campaign.select(campaign.index + 1);
+            restart();
+            return {
+              playerHp, playerMaxHp, bossHp, bossMaxHp: stage.hp,
+              objective: stage.boss, attackCd, attackMaxCd: 0.5,
+              ultCd, ultMaxCd: 8, dashCooldown: movement.pose.cooldown,
+              guarding: false, rage: rageSystem.getValue(), chargeProgress: 0,
+              equipped: progression.getEquippedSkills()
+            };
+          }
+        }
+        playerRig.update(simDt);
+        bossRig.update(simDt);
+        vfx.update(simDt);
+        return {
+          playerHp, playerMaxHp, bossHp: 0, bossMaxHp: stage.hp,
+          objective: postBossPhase === 'CHEST' ? '🎁 Mở Rương kho báu' : '🌀 Vào Cổng Truyền Tống',
+          attackCd: 0, attackMaxCd: 0.5, ultCd: 0, ultMaxCd: 8,
+          dashCooldown: movement.pose.cooldown, guarding: false,
+          rage: rageSystem.getValue(), chargeProgress: 0,
+          equipped: progression.getEquippedSkills()
+        };
+      }
 
       if (comboTimer > 0) {
         comboTimer = Math.max(0, comboTimer - dt);
@@ -467,9 +516,11 @@ export function createCombatSystem({
         }
 
         if (sealTriggered && !beamClash.isActive()) {
-          const sealPower = rageSystem.consume();
+          const sign = sealState?.sign;
+          const sealPower = rageSystem.consumeForSeal(sign);
           if (!sealPower) {
-            hud.showBanner('⚠️ Cần tối thiểu 1 nấc Nộ để Kết Ấn!', 'telegraph', 950);
+            const need = sign === 'BIRD' ? 3 : sign === 'BOAR' ? 2 : 1;
+            hud.showBanner(`⚠️ ${sign || 'Kết Ấn'} cần ${need} nấc Nộ!`, 'telegraph', 1000);
           } else {
             playAegisNova();
             playerRig.setState('ultimate', 0.55);
@@ -478,12 +529,12 @@ export function createCombatSystem({
               playerHp = Math.min(playerMaxHp, playerHp + sealPower.heal);
               showWorldDamage(playerRig.getAnchor('head'), `+${sealPower.heal} HP`, 'attack');
             }
-            if (sealPower.tier === 3) slowMoTimer = 0.25;
+            if (sealPower.tier === 3) slowMoTimer = 0.28;
             hud.triggerFlash(sealPower.tier >= 2 ? 'ultimate' : 'parry');
             hud.showBanner(
-              `☯️ ${sealPower.name} (${sealState?.sign || 'ẤN'}) • -${sealPower.damage}!`,
+              `☯️ ${sealPower.name} • -${sealPower.damage}!`,
               sealPower.banner,
-              1350
+              1400
             );
             vfx.spawnAegisNova(playerRig.getAnchor('chest'), bossRig.getAnchor('chest'));
             cameraFX.triggerHitStop(sealPower.tier === 3 ? 65 : 50);
