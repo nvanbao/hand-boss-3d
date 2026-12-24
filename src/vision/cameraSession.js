@@ -1,36 +1,20 @@
 import { startCamera, stopCamera, subscribeVideoFrames } from './cameraFeed.js';
 import { initHandTracker, detectHands, closeHandTracker, drawHandSkeleton, clearHandOverlay } from './handTracker.js';
-import { createGestureClassifier } from './gestureClassifier.js';
-import { createSlashDetector } from './slashDetector.js';
-import { createSpatialTracker } from './spatialTracker.js';
+import { createHandControls } from './handControls.js';
 import { drawHandEnergyAR } from './handEnergyAR.js';
 
-export function createCameraSession({ videoEl, overlayCanvasEl, hud, intro, isClashing, preferCPU }) {
-  const gestures = createGestureClassifier();
-  const slashes = createSlashDetector();
-  const spatialTracker = createSpatialTracker();
+export function createCameraSession({ videoEl, overlayCanvasEl, hud, intro, isClashing, preferCPU, onFailure, swapped, paused }) {
+  const controls = createHandControls();
   let controller = null;
   let unsubscribe = null;
   let timeout = null;
   let lastFrame = 0;
   let active = false;
-  let sample;
+  let latency = 0;
   document.addEventListener('visibilitychange', () => {
     if (active) lastFrame = performance.now();
   });
 
-  function reset() {
-    gestures.reset();
-    slashes.reset();
-    spatialTracker.reset();
-    sample = {
-      vision: gestures.update([], 0),
-      slash: slashes.update([], 0),
-      spatial: { x: 0, y: 0 },
-      latencyMs: 0
-    };
-  }
-  reset();
 
   function stop(message = '') {
     clearTimeout(timeout);
@@ -41,9 +25,11 @@ export function createCameraSession({ videoEl, overlayCanvasEl, hud, intro, isCl
     unsubscribe = null;
     stopCamera(videoEl);
     clearHandOverlay(overlayCanvasEl);
-    reset();
+    controls.reset();
+    latency = 0;
     intro.setCameraReady(false);
     intro.setError(message);
+    if (message) onFailure?.(message);
     hud.setCameraState({ state: message ? 'error' : 'idle', message: message || 'Camera tắt' });
     try {
       closeHandTracker();
@@ -83,13 +69,15 @@ export function createCameraSession({ videoEl, overlayCanvasEl, hud, intro, isCl
       lastFrame = performance.now();
       unsubscribe = subscribeVideoFrames(videoEl, now => {
         if (signal.aborted) return;
+        if (paused()) {
+          lastFrame = now;
+          return;
+        }
         try {
           const { landmarks, latencyMs } = detectHands(videoEl, now);
-          const vision = gestures.update(landmarks, now);
-          const slash = slashes.update(landmarks, now);
-          const spatial = spatialTracker.update(landmarks, Math.min(.1, (now-lastFrame)/1000));
+          const { vision,slash } = controls.update(landmarks,now,swapped());
           lastFrame = now;
-          sample = { vision, slash, spatial, latencyMs };
+          latency = latencyMs;
           drawHandSkeleton(overlayCanvasEl, videoEl, landmarks, vision.activeGesture);
           drawHandEnergyAR(overlayCanvasEl, landmarks, vision, slash, now, isClashing());
           if (!active) {
@@ -111,14 +99,14 @@ export function createCameraSession({ videoEl, overlayCanvasEl, hud, intro, isCl
   }
 
   return {
-    toggle, stop,
+    toggle, stop, reset: controls.reset,
     get active() { return active; },
     get loading() { return Boolean(controller) && !active; },
     read(now) {
       if (active && now-lastFrame > 4000 && !document.hidden) {
         stop('Camera đã ngừng gửi hình. Hãy bật lại camera.');
       }
-      return sample;
+      return { ...controls.read(now), latencyMs:latency };
     }
   };
 }

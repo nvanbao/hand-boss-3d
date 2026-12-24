@@ -43,5 +43,30 @@ export function addFooting(root, radius, color) {
     shadow.scale.y = 1.24;
     root.add(shadow);
   }
+  // A soft, elongated contact shadow without a shadow map or extra lights.
+  const cast = new THREE.Mesh(new THREE.PlaneGeometry(1.58,3.36), new THREE.ShaderMaterial({
+    transparent:true, depthWrite:false,
+    vertexShader:`
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 vUv;
+      void main() {
+        float radius = length((vUv-.5)*2.);
+        gl_FragColor=vec4(.035,.013,.028,.48*(1.-smoothstep(.54,1.,radius)));
+      }`
+  }));
+  cast.rotation.order = 'YXZ';
+  cast.rotation.x = -Math.PI/2;
+  cast.onBeforeRender = () => {
+    const angle = .34-root.rotation.y;
+    cast.rotation.y = angle;
+    cast.position.set(Math.sin(angle)*1.22,.003,Math.cos(angle)*1.22);
+    cast.updateMatrixWorld();
+  };
+  root.add(cast);
   return disc;
 }

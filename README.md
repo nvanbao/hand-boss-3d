@@ -4,11 +4,19 @@ Game 3D đấu Boss bằng hai tay qua camera, bàn phím hoặc cảm ứng. Tr
 
 ## Vào trận
 
-* **Bật Camera & Chiến** để dùng cử chỉ. Cấp quyền, đợi nhận diện sẵn sàng rồi giơ hai tay. Nếu muốn dừng khi đang tải, chọn **Quay lại**.
-* **Chơi không camera** để vào trận ngay bằng các nút trên màn hình hoặc bàn phím. Chế độ này không cần tải mô hình nhận diện. Trong trận có thể bật lại camera.
-* Dùng **J** để bắn, giữ **K** để đỡ, **L** để tung chiêu, **Space** để chém. Khi đọ chưởng, giữ **L** hoặc nút **Ult**.
-* Di chuyển bằng **WASD**, phím mũi tên hoặc kéo cần ảo bên trái. Nhấn **Shift** hoặc **Lướt** để lướt theo hướng đang di chuyển. Nếu đứng yên, Bạch Hồ lướt ngang về phía rộng hơn. Mỗi lần lướt có 0,25 giây miễn sát thương và hồi trong 1,6 giây.
-* Với camera, dịch cả hai tay sang trái hoặc phải để đi ngang, nâng tay để tiến và hạ tay để lùi. Đưa cả hai tay ra xa về một bên để lướt rồi đưa về giữa để chuẩn bị lần tiếp theo.
+**Hai tay** dùng camera lật gương. Giữ mỗi tay ở một nửa khung hình theo nhãn. Khi thiếu một tay, điều khiển tạm dừng cho tới khi nhận đủ cả hai. Trận vẫn tiếp diễn.
+
+* Tay trái điều hướng. Xòe tay, dịch khỏi tâm nửa khung để di chuyển. Đưa lên để tiến, hạ xuống để lùi. Nắm lại để đứng yên.
+* Để né, giơ **✌ chữ V** bằng tay điều hướng ở phía muốn lướt. Giữ chữ V chỉ lướt một lần. Khép ngón rồi giơ lại sau khi hồi. Thời gian miễn sát thương là 0,25 giây, hồi chiêu 1,6 giây.
+* Tay phải chiến đấu. Chụm ngón cái và trỏ để bắn, nắm để đỡ, giữ xòe để tung chiêu hoặc đọ chưởng. Xòe và vung nhanh để chém. Có thể vừa di chuyển vừa đánh.
+
+**Phím / cảm ứng** vào trận ngay, không mở camera hoặc tải mô hình. Dùng WASD, phím mũi tên hoặc cần ảo để đi. Shift để lướt, J để bắn, K để đỡ, L để tung chiêu và Space để chém. Khi đọ chưởng, giữ L hoặc nút Ult.
+
+**⚙ Cài đặt** cho phép đảo vai hai tay, chọn bố cục thuận trái hoặc thuận phải và gán phím riêng. Chọn thao tác rồi nhấn phím mới. Nếu phím đã dùng, hai thao tác sẽ hoán đổi. Cài đặt được lưu trên trình duyệt khi bộ nhớ cho phép. Mở Cài đặt trong trận để tạm dừng hoặc rời trận và đổi chế độ.
+
+### Cửa ải hoàng hôn
+
+Bạch Hồ canh giữ cửa ải giữa biển cát, nơi Dạ Xoa thức tỉnh bên thành cổ. Cồn cát, tháp canh, cầu gãy và cờ được dựng trực tiếp bằng Three.js. Khi Dạ Xoa cuồng nộ, trời chuyển đỏ và gió mạnh dần.
 
 ### Né đòn của Dạ Xoa
 
@@ -39,7 +47,7 @@ src/
 │   ├── handTracker.js          # MediaPipe HandLandmarker (GPU, 2 tay)
 │   └── gestureClassifier.js    # Thuật toán phân loại 3 thế tay chống nhiễu
 ├── scene3d/
-│   ├── arenaSetup.js           # Three.js Scene, Camera, Lighting, Bloom
+│   ├── arenaSetup.js           # Three.js Scene, Camera, Lighting
 │   ├── stickmanRig.js          # Model Người que 3D (dễ thay bằng .glb sau này)
 │   ├── bossAI.js               # Logic Boss & chu kỳ Telegraph 3D
 │   └── combatVFX.js            # Đạn năng lượng, Khiên 3D, Laser, Camera Shake, Hit-stop
@@ -72,7 +80,7 @@ Game vẽ thẳng vào canvas, giới hạn 1,55 triệu điểm ảnh mỗi khu
 ### Android Studio và APK
 
 1. Cài Android Studio và Android SDK Platform 37. Dùng JDK của Android Studio cho Gradle. Chạy `npx cap add android` một lần.
-2. Chạy `npm run cap:android` để build web, đồng bộ và mở Android Studio. Chờ Gradle đồng bộ, chọn điện thoại đã bật USB debugging hoặc máy ảo có camera rồi bấm **Run**. Bấm **Bật Camera & Chiến** và cấp quyền.
+2. Chạy `npm run cap:android` để đồng bộ và mở Android Studio. Chọn điện thoại đã bật USB debugging hoặc máy ảo có camera, bấm **Run**, chọn **Hai tay** và cấp quyền.
 3. Khi đồng bộ, `build/cameraPermissions.js` tự thêm dòng dưới đây vào `android/app/src/main/AndroidManifest.xml` nếu thiếu. Kiểm tra dòng nằm trong `<manifest>`, bên ngoài `<application>` và giữ quyền `INTERNET` có sẵn.
 
 ```xml
@@ -109,19 +117,19 @@ Sau khi sửa mã web, chạy `npm run cap:sync` để build lại và cập nh�
 * **Build & Mobile Packaging:** Vite + Vanilla JS/TS -> Đóng gói **PWA** (`manifest.json` + Service Worker) hoặc **Capacitor** để xuất file cài đặt Android/iOS.
 * **Tối ưu FPS:** Giới hạn Camera ở `480x360` hoặc `640x480`; tách luồng Vision và Render 60 FPS; chuẩn hóa tọa độ theo kích thước lòng bàn tay và dùng hold-time (~120ms–150ms) để chống nhiễu.
 
-## 3. Hệ thống 3 Skill dùng 2 Bàn tay (MVP)
+## 3. Kỹ năng của tay chiến đấu
 
-| Skill | Cử chỉ 2 tay | Cơ chế & Hiệu ứng 3D |
-| :--- | :--- | :--- |
-| **Skill 1: Attack** | **Double Pinch** (2 tay chụm ngón cái & trỏ) | Bắn cầu/tia năng lượng 3D có vệt sáng về phía Boss. Cooldown ngắn (~0.5s). |
-| **Skill 2 · Guard / Parry** | **Double Fist** (2 tay nắm đấm đưa gần nhau) | Bật khiên giảm sát thương. Đỡ Pháo plasma để phản đòn. |
-| **Skill 3: Ultimate** | **Double Open Palm** (2 tay xòe 5 ngón giữ ~0.4s) | Camera zoom lùi, tụ hạt năng lượng và bắn chùm tia Laser 3D sát thương lớn. Cooldown dài (~8–10s). |
+| Kỹ năng | Cử chỉ | Tác dụng |
+| --- | --- | --- |
+| Bắn | Chụm ngón cái và trỏ | Bắn đạn năng lượng về phía Boss. |
+| Đỡ | Nắm tay | Giảm sát thương và phản đòn Pháo plasma. |
+| Tuyệt chiêu | Giữ xòe khoảng 0,28 giây | Dùng kỹ năng đã trang bị hoặc đẩy ngược đòn khi đọ chưởng. |
 
 ## 4. Tính năng Thu hút Người dùng (Đã duyệt)
 
 1. **Landing Page Intro Tương tác (`landingIntro.js`):**
    * Hiển thị trực tiếp Sàn đấu 3D có Boss đang thở/gầm nhẹ làm nền mờ.
-   * Nút **"BẬT CAMERA & CHIẾN"** phong cách Neon. Sau khi cấp quyền camera, người chơi chỉ cần **giơ 2 bàn tay lên** để hệ thống tự động zoom camera vào trận đấu.
+   * Chọn **Hai tay** và giơ hai tay ở hai bên khung hình để vào hướng dẫn.
 2. **Hệ thống Âm thanh Siêu nhẹ (`audio/`):**
    * *Nền chờ (Idle Ambient):* Âm thanh điện tử trầm nhẹ nhàng khi ở màn hình chờ hoặc lúc chưa tung chiêu.
    * *SFX Chiến đấu:* Tiếng "Pew/Zap" (Attack), tiếng kim loại "Keng!" vang (Parry chuẩn), tiếng tụ năng lượng + nổ trầm (Ultimate), và tiếng cảnh báo nhịp trước khi Boss ra đòn (Telegraph). Có nút Mute ở góc.

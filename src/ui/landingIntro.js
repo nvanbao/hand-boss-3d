@@ -5,7 +5,7 @@ import { createCharacterShowcase } from './characterShowcase.js';
  * Xem và xoay nhân vật trước khi bật camera. Khi đã nhận diện được tay,
  * chuyển sang sàn đấu và chờ người chơi giơ cả hai tay.
  */
-export function createLandingIntro(containerEl, { onStartCamera, onQuickPlay, onOpenArmory, ...actors }) {
+export function createLandingIntro(containerEl, { onStartCamera, onQuickPlay, onOpenArmory, onSettings, ...actors }) {
   const el = document.createElement('section');
   el.className = 'overlay-screen intro-screen';
   el.innerHTML = `
@@ -24,13 +24,13 @@ export function createLandingIntro(containerEl, { onStartCamera, onQuickPlay, on
     <div class="intro-content">
       <span class="intro-badge">Hand Boss 3D</span>
       <h1 class="intro-title">Cyber <em>Boss Battle</em></h1>
-      <p class="intro-sub">Di chuyển bằng hai tay, cần ảo hoặc WASD. Lướt né bằng Shift.</p>
-      <div class="pose-hints">
-        <span>👌 Chụm bắn</span><span>✊ Nắm đỡ</span><span>🖐 Xòe tung chiêu</span>
+      <p class="intro-sub" data-lore></p>
+      <div class="mode-select" role="group" aria-label="Chọn cách chơi">
+        <button type="button" data-start-btn><small>01 · CAMERA</small><strong>Hai tay</strong><span data-roles></span></button>
+        <button type="button" data-quick><small>02 · KHÔNG CAMERA</small><strong>Phím / cảm ứng</strong><span>Tùy chỉnh phím hoặc kéo cần ảo</span></button>
       </div>
       <div class="result-actions-row">
-        <button type="button" class="btn-primary" data-start-btn>Bật Camera &amp; Chiến</button>
-        <button type="button" class="btn-ghost" data-quick>Chơi không camera</button>
+        <button type="button" class="btn-ghost" data-settings>⚙ Cài đặt</button>
         <button type="button" class="btn-ghost" data-intro-armory-btn>Kho Skill</button>
       </div>
       <div class="app-actions"></div>
@@ -59,12 +59,16 @@ export function createLandingIntro(containerEl, { onStartCamera, onQuickPlay, on
   const readyFill = el.querySelector('[data-ready-fill]');
   const errorText = el.querySelector('[data-intro-error]');
 
+  el.querySelector('[data-settings]').onclick = onSettings;
   startBtn.addEventListener('click', () => onStartCamera?.());
   el.querySelector('[data-cancel]').addEventListener('click', onStartCamera);
   el.querySelectorAll('[data-quick]').forEach(btn => btn.addEventListener('click', onQuickPlay));
   armoryBtn.addEventListener('click', () => onOpenArmory?.());
 
   return {
+    setRoles(swapped) {
+      el.querySelector('[data-roles]').textContent = swapped ? 'Phải di chuyển · Trái đánh' : 'Trái di chuyển · Phải đánh';
+    },
     show() {
       el.inert = false;
       el.classList.remove('hidden');
@@ -88,7 +92,7 @@ export function createLandingIntro(containerEl, { onStartCamera, onQuickPlay, on
     setCameraReady(ready) {
       if (ready) showcase.hide();
       else if (!el.classList.contains('hidden')) showcase.show();
-      promptText.textContent = '✋ Giơ 2 bàn tay lên để vào trận!';
+      promptText.textContent = 'Giơ hai tay, mỗi tay ở một nửa khung hình.';
       handPrompt.classList.toggle('hidden', !ready);
     },
     setReadyProgress(ratio) {

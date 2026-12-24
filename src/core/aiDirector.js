@@ -87,9 +87,9 @@ export function createAIDirector({ onMessage, onShieldChange } = {}) {
     },
     notifyClash() {
       notify(
-        '⚡ ĐỌ CHƯỞNG KAMEHAMEHA: Xòe 2 tay đẩy hết lực!',
+        '⚡ ĐỌ CHƯỞNG · Giữ tuyệt chiêu để đẩy ngược!',
         'crit',
-        'Beam clash! Push with both palms!'
+        'Beam clash! Hold your ultimate!'
       );
     }
   };

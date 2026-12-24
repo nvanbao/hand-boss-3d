@@ -1,13 +1,8 @@
 import { createMovementPad } from './movementPad.js';
 
-const keys = {
-  KeyJ: 'DOUBLE_PINCH', KeyK: 'DOUBLE_FIST', KeyL: 'DOUBLE_OPEN_PALM',
-  Space: 'SLASH', KeyA: 'LEFT', KeyD: 'RIGHT', KeyW: 'UP', KeyS: 'DOWN',
-  ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', ArrowUp: 'UP', ArrowDown: 'DOWN',
-  ShiftLeft: 'DASH', ShiftRight: 'DASH'
-};
+import { createKeyBindings } from '../core/keyBindings.js';
 
-export function createManualControls(panel, stateManager) {
+export function createManualControls(panel, stateManager, bindings = createKeyBindings(), permitted = () => true) {
   const held = new Map();
   const buttons = panel.querySelectorAll('[data-action]');
   const armory = panel.querySelector('.armory-overlay');
@@ -27,7 +22,7 @@ export function createManualControls(panel, stateManager) {
   }
 
   function enabled() {
-    return stateManager.getState() === 'BATTLE' && (!armory || armory.classList.contains('hidden'));
+    return permitted() && stateManager.getState() === 'BATTLE' && (!armory || armory.classList.contains('hidden'));
   }
 
   function press(id, action) {
@@ -63,15 +58,18 @@ export function createManualControls(panel, stateManager) {
     });
   }
   window.addEventListener('keydown', event => {
-    if (!enabled() || !keys[event.code] || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!enabled() || event.altKey || event.ctrlKey || event.metaKey) return;
+    const action = bindings.action(event.code);
+    if (!action) return;
     event.preventDefault();
-    if (!event.repeat) press(event.code, keys[event.code]);
+    if (!event.repeat) press(event.code,action);
   });
   window.addEventListener('keyup', event => held.delete(event.code));
   window.addEventListener('blur', reset);
   stateManager.onChange(reset);
 
   return {
+    reset,
     read({ vision, slash, spatial, latencyMs }) {
       if (!enabled()) {
         reset();

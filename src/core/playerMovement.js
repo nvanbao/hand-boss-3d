@@ -5,15 +5,11 @@ const DASH_DISTANCE = 2.3;
 const STEP_SPEED = 3.7;
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 
-// A resting pair of hands should not slowly drift around the arena.
-function axis(n) {
-  return Math.sign(n) * clamp((Math.abs(n) - .23) / .48, 0, 1);
-}
 
 export function createPlayerMovement(spawn) {
   const { x: startX, z: startZ } = spawn;
   const pose = {};
-  let dashLeft, dashX, dashZ, safeLeft, armed;
+  let dashLeft, dashX, dashZ, safeLeft;
 
   function stop() {
     dashLeft = safeLeft = dashX = dashZ = 0;
@@ -26,27 +22,20 @@ export function createPlayerMovement(spawn) {
     pose.x = startX;
     pose.z = startZ;
     pose.cooldown = 0;
-    armed = true;
     return pose;
   }
   reset();
 
   function update(dt, spatial = {}) {
-    const hands = !!spatial.arms;
-    const tilt = hands ? spatial.x : 0;
-    const manual = spatial.move;
-    let x = manual ? manual.x : axis(tilt);
-    let z = manual ? manual.z : axis(hands ? spatial.y : 0);
+    let x = spatial.move?.x || 0;
+    let z = spatial.move?.z || 0;
     const length = Math.hypot(x,z);
     x /= Math.max(length,1);
     z /= Math.max(length,1);
-    if (Math.abs(tilt) < .32) armed = true;
-    const flick = !manual && armed && Math.abs(tilt) > .72;
-    if (flick) armed = false;
 
     pose.cooldown = Math.max(0, pose.cooldown-dt);
     safeLeft = Math.max(0, safeLeft-dt);
-    pose.started = Boolean((spatial.dash || flick) && pose.cooldown === 0);
+    pose.started = Boolean(spatial.dash && pose.cooldown === 0);
     if (pose.started) {
       // With no directional input, evade sideways towards open space.
       const magnitude = Math.hypot(x,z);

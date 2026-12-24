@@ -33,7 +33,7 @@ function isFingerCurled(lm, tipIdx, pipIdx, palmSize) {
   return tipToWrist <= pipToWrist * 1.12 || tipToPalm < 0.95;
 }
 
-function classifySingleHand(lm) {
+export function classifySingleHand(lm) {
   if (!lm || lm.length < 21) return 'NEUTRAL';
 
   const palmSize = Math.max(dist2D(lm[0], lm[9]), 1e-5);
@@ -58,6 +58,11 @@ function classifySingleHand(lm) {
 
   const otherCurledCount =
     (middleCurled ? 1 : 0) + (ringCurled ? 1 : 0) + (pinkyCurled ? 1 : 0);
+
+  if (indexExt && !indexCurled && ringCurled && pinkyCurled && pinchDist >= .42) {
+    if (middleExt && !middleCurled) return 'VICTORY';
+    if (middleCurled) return 'POINT';
+  }
 
   // Double Pinch: đầu ngón cái & trỏ chụm gần, phân biệt với nắm đấm
   if (pinchDist < 0.42 && otherCurledCount < 3) {
@@ -84,31 +89,8 @@ function classifySingleHand(lm) {
   return 'NEUTRAL';
 }
 
-function getRawTwoHandGesture(landmarksList, handStates) {
-  if (landmarksList.length !== 2) return 'NONE';
-
-  const [stateA, stateB] = handStates;
-  if (stateA === 'PINCH' && stateB === 'PINCH') {
-    return 'DOUBLE_PINCH';
-  }
-
-  if (stateA === 'FIST' && stateB === 'FIST') {
-    const palmA = Math.max(dist2D(landmarksList[0][0], landmarksList[0][9]), 1e-5);
-    const palmB = Math.max(dist2D(landmarksList[1][0], landmarksList[1][9]), 1e-5);
-    const avgPalm = (palmA + palmB) * 0.5;
-    const handsGap = dist2D(landmarksList[0][9], landmarksList[1][9]);
-
-    if (handsGap <= avgPalm * 4.2) {
-      return 'DOUBLE_FIST';
-    }
-  }
-
-  if (stateA === 'OPEN_PALM' && stateB === 'OPEN_PALM') {
-    return 'DOUBLE_OPEN_PALM';
-  }
-
-  return 'NONE';
-}
+// Keep combat action identifiers compatible with equipped skills.
+const actions = { PINCH: 'DOUBLE_PINCH', FIST: 'DOUBLE_FIST', OPEN_PALM: 'DOUBLE_OPEN_PALM' };
 
 export function createGestureClassifier() {
   let candidateGesture = 'NONE';
@@ -124,11 +106,9 @@ export function createGestureClassifier() {
       lastMatchedActiveAt = 0;
     },
 
-    update(landmarksList, nowMs) {
-      const safeList = Array.isArray(landmarksList) ? landmarksList : [];
-      const handStates = safeList.map(classifySingleHand);
-      const rawGesture = getRawTwoHandGesture(safeList, handStates);
-
+    update(attackHand, nowMs) {
+      const rawGesture = actions[attackHand] || 'NONE';
+      if (!attackHand) activeGesture = 'NONE';
       let holdProgress = 0;
       let chargeProgress = 0;
 
@@ -174,8 +154,7 @@ export function createGestureClassifier() {
         candidateGesture,
         holdProgress,
         chargeProgress,
-        handsDetected: safeList.length,
-        handStates
+        handStates: attackHand ? [attackHand] : []
       };
     }
   };

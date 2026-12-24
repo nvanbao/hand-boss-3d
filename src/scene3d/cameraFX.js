@@ -100,8 +100,8 @@ export function createCameraFX(camera) {
       } else {
         // Keep the floor warnings and both combatants in view at the arena edges.
         const width = THREE.MathUtils.smoothstep(camera.aspect,.58,1.72);
-        targetPos.set(width*1.65 + parallaxX*4.1, 5.9, 13.8-width*2.5+parallaxY*.65);
-        targetLook.set(-.2 + parallaxX*1.15, .6+width*.54, -1.1-width*1.1);
+        targetPos.set(width*1.65 + parallaxX*4.1, 5.1-width*.5, 14.3-width*2.1+parallaxY*.65);
+        targetLook.set(-.2 + parallaxX*1.15, 1.02+width*.72, -1.1-width*.7);
       }
 
       const alpha = Math.min(1, dt * (mode === 'BATTLE' ? 8 : 4.2));
