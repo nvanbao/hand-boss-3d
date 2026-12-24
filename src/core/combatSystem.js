@@ -80,15 +80,13 @@ export function createCombatSystem({
     beginBoss() {
       guarding = false;
       bossRig.group.visible = true;
-      environment?.openPortal?.(stage.color);
       vfx.spawnBossExplosion(bossRig.getAnchor('chest'));
       hud.triggerFlash('parry');
       cameraFX.triggerShake(0.45, 0.38);
       if (movement.pose.z<ARENA.bossFront) movePlayer(movement.reset());
       cameraFX.setMode('BATTLE');
       bossAI.start();
-      hud.showBanner('🌀 '+stage.boss+' bước ra từ cổng truyền tống!','telegraph',1700);
-      setTimeout(() => environment?.closePortal?.(), 1650);
+      hud.showBanner(stage.boss+' xuất hiện!','telegraph',1600);
     }
   });
 
@@ -143,14 +141,31 @@ export function createCombatSystem({
       1,
       Math.round(((performance.now() - matchStartMs) / 1000) * 10) / 10
     );
-    const rank = !won ? 'B' : durationSec <= 25 && parryCount >= 1 ? 'S' : durationSec <= 40 ? 'A' : 'B';
+    const rank = !won ? 'B' : durationSec <= 45 && parryCount >= 1 ? 'S' : durationSec <= 75 ? 'A' : 'B';
     const rewards = progression.recordMatch({ won, parries: parryCount });
+
+    if (won) {
+      // Rơi rương kho báu tại chỗ Boss ngã xuống, mở nắp rồi bật vòng truyền tống qua map mới
+      environment?.chest?.spawn(0, -1.55);
+      hud.showBanner('🎁 Rương kho báu xuất hiện! Mở cổng qua màn mới...', 'parry', 1600);
+      setTimeout(() => {
+        if (matchState !== 'VICTORY') return;
+        environment?.chest?.open();
+        vfx.spawnParryFlash(
+          playerRig.getAnchor('chest').clone().set(0, 0.9, -1.55),
+          bossRig.getAnchor('chest')
+        );
+        if (stage.count > 0 && stage.id !== 'void') {
+          environment?.openPortal?.(0x64faff);
+        }
+      }, 550);
+    }
 
     onMatchEnd?.(resultType);
     hud.showResult({
       type: resultType,
       advance: won && campaign?.complete(),
-      finale: won && stage.count > 0 && stage.id === 'oni',
+      finale: won && stage.count > 0 && stage.id === 'void',
       rank,
       durationSec,
       parries: parryCount,

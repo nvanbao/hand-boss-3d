@@ -1,9 +1,11 @@
 export const stages = [
-  { id:'sand', area:'Cồn Tro', boss:'Thạch Vương', hp:720, count:3, color:0xffbf58 },
-  { id:'frost', area:'Cầu Băng', boss:'Băng Xà', hp:920, count:4, color:0x64faff },
-  { id:'oni', area:'Thành Đỏ', boss:'Dạ Xoa', hp:1250, count:5, color:0xff3958 }
+  { id:'sand', area:'Cồn Tro', boss:'Thạch Vương', hp:1200, count:3, color:0xffbf58 },
+  { id:'frost', area:'Cầu Băng', boss:'Băng Xà', hp:1600, count:4, color:0x64faff },
+  { id:'oni', area:'Thành Đỏ', boss:'Dạ Xoa', hp:2200, count:5, color:0xff3958 },
+  { id:'storm', area:'Lôi Đài', boss:'Lôi Thần', hp:2800, count:5, color:0x9d7dff },
+  { id:'void', area:'Hư Không', boss:'Hư Vô Đế', hp:3600, count:6, color:0xffd166 }
 ];
-export const quick = { ...stages[2], area:'Đấu nhanh', hp:1000, count:0 };
+export const quick = { ...stages[2], area:'Đấu nhanh', hp:1600, count:0 };
 export const heroes = [
   { id:'fox', name:'Bạch Hồ', skill:'Hồ Ảnh', hint:'Lướt để phóng một nhát chém vào mục tiêu.' },
   { id:'hawk', name:'Lôi Ưng', skill:'Lôi Kích', hint:'Mỗi phát bắn thứ ba gọi sét và hồi 6 HP khi trúng.' }

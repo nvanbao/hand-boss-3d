@@ -43,19 +43,25 @@ const normal = ['bolt','laser','meteors','quake'];
 const fury = ['cross','bolt','meteors','laser','cross','quake'];
 
 const sequences = {
-  sand: [['fault','bolt','quake'],['fault','meteors','bolt','fault']],
+  sand: [['fault','bolt','quake'],['fault','meteors','bolt','cross']],
   frost: [['shards','bolt','laser','meteors'],['shards','meteors','cross','bolt']],
-  oni: [normal,fury]
+  oni: [normal,fury],
+  storm: [['laser','shards','bolt','meteors'],['cross','laser','shards','meteors','bolt']],
+  void: [['meteors','cross','laser','fault'],['cross','meteors','shards','quake','laser','bolt']]
 };
 
 export function planAttack(index, enraged, target, boss = 'oni') {
-  const order = sequences[boss][enraged ? 1 : 0];
+  const order = (sequences[boss] || sequences.oni)[enraged ? 1 : 0];
   const id = order[index % order.length];
   const skill = patterns[id];
+  const stageScale = boss === 'void' ? 1.32 : boss === 'storm' ? 1.2 : boss === 'oni' ? 1.12 : 1.05;
   return {
-    ...skill, id, zones: skill.zones(target.x,target.z),
-    windup: skill.windup * (enraged ? .85 : 1),
-    recovery: enraged ? .76 : 1.18
+    ...skill,
+    id,
+    damage: Math.round(skill.damage * stageScale),
+    zones: skill.zones(target.x, target.z),
+    windup: Math.max(0.75, skill.windup * (enraged ? 0.78 : 0.92)),
+    recovery: enraged ? 0.62 : 0.96
   };
 }
 

@@ -30,7 +30,7 @@ test('each boss has a separate animated body, live head and heart, and reusable 
 });
 
 test('3/4/5 multi-enemy waves allow early collection by walking into the drop',()=>{
-  assert.deepEqual(stages.map(s=>s.count),[3,4,5]);
+  assert.deepEqual(stages.map(s=>s.count),[3,4,5,5,6]);
   const hunt = createScoutHunt();
   for (const stage of stages) {
     hunt.start(stage);

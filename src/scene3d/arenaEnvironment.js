@@ -3,7 +3,10 @@ import { createDuskValley } from './duskValley.js';
 import { createSunkenCitadel } from './sunkenCitadel.js';
 import { createAshCanyon } from './ashCanyon.js';
 import { createFrostBridge } from './frostBridge.js';
+import { createStormSpire } from './stormSpire.js';
+import { createVoidSanctum } from './voidSanctum.js';
 import { createPortalGate } from './portalGate.js';
+import { createTreasureChest } from './treasureChest.js';
 
 export function createArenaEnvironment(scene) {
   const rage = { value: 0 };
@@ -12,7 +15,10 @@ export function createArenaEnvironment(scene) {
   const flutter = createSunkenCitadel(scene);
   const ashCanyon = createAshCanyon(scene);
   const frostBridge = createFrostBridge(scene);
+  const stormSpire = createStormSpire(scene);
+  const voidSanctum = createVoidSanctum(scene);
   const portal = createPortalGate(scene);
+  const chest = createTreasureChest(scene);
   const citadel = scene.getObjectByName('sunken-citadel');
   const banners = scene.children.find((mesh) => mesh.isInstancedMesh);
   // Đẩy sương mù ra xa để phông cảnh, núi lửa, cầu băng và thành cổ sắc nét hơn
@@ -51,6 +57,12 @@ export function createArenaEnvironment(scene) {
     } else if (stageId === 'sand') {
       dust.material.color.setHex(enraged ? 0xff4518 : 0xffaa44);
       scene.fog.color.setHex(enraged ? 0x6e2318 : 0x8d4a2a);
+    } else if (stageId === 'storm') {
+      dust.material.color.setHex(enraged ? 0x67e8f9 : 0xc4b5fd);
+      scene.fog.color.setHex(enraged ? 0x312e81 : 0x1e1b4b);
+    } else if (stageId === 'void') {
+      dust.material.color.setHex(enraged ? 0xffd166 : 0xe9d5ff);
+      scene.fog.color.setHex(enraged ? 0x2a1438 : 0x120a21);
     } else {
       dust.material.color.setHex(enraged ? 0xff6637 : 0xffcd85);
       scene.fog.color.setHex(enraged ? 0xa44943 : 0xd88c68);
@@ -58,18 +70,18 @@ export function createArenaEnvironment(scene) {
   }
 
   return {
+    chest,
     setStage(stage) {
       stageId = stage?.id || 'oni';
-      winter.value = stageId === 'frost' ? 1 : 0;
+      winter.value = stageId === 'frost' || stageId === 'storm' ? 1 : 0;
 
-      const isOni = stageId === 'oni';
-      const isSand = stageId === 'sand';
-      const isFrost = stageId === 'frost';
-
-      if (citadel) citadel.visible = isOni;
-      if (banners) banners.visible = isOni;
-      ashCanyon.group.visible = isSand;
-      frostBridge.group.visible = isFrost;
+      if (citadel) citadel.visible = stageId === 'oni';
+      if (banners) banners.visible = stageId === 'oni';
+      ashCanyon.group.visible = stageId === 'sand';
+      frostBridge.group.visible = stageId === 'frost';
+      stormSpire.group.visible = stageId === 'storm';
+      voidSanctum.group.visible = stageId === 'void';
+      chest.hide();
 
       this.setEnraged(false);
     },
@@ -88,6 +100,7 @@ export function createArenaEnvironment(scene) {
       const wind = dt * (1 + rage.value * 1.55);
       time += wind;
       portal.update(dt);
+      chest.update(dt);
 
       if (stageId === 'sand') {
         ashCanyon.update(time);
@@ -102,6 +115,18 @@ export function createArenaEnvironment(scene) {
           grains[i + 1] -= wind * (0.55 + (i % 4) * 0.14);
           grains[i] += Math.sin(time * 0.7 + i) * wind * 0.32;
           if (grains[i + 1] < 0) grains[i + 1] = 6.2;
+        }
+      } else if (stageId === 'storm') {
+        stormSpire.update(time);
+        for (let i = 0; i < grains.length; i += 3) {
+          grains[i + 1] -= wind * 1.8;
+          if (grains[i + 1] < 0) grains[i + 1] = 6.5;
+        }
+      } else if (stageId === 'void') {
+        voidSanctum.update(time);
+        for (let i = 0; i < grains.length; i += 3) {
+          grains[i + 1] += wind * 0.35 * Math.sin(time + i * 0.4);
+          grains[i] += Math.cos(time * 0.5 + i) * wind * 0.25;
         }
       } else {
         flutter(time);

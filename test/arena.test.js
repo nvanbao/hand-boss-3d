@@ -160,7 +160,7 @@ test('battle simulation resolves hits, evasion, slicing and clean restarts', t =
     return hud;
   };
   combat.start();
-  assert.equal(tick(72).playerHp,80);
+  assert.equal(tick(72).playerHp,78);
   combat.restart();
   tick(40);
   assert.ok(marker.visible);
