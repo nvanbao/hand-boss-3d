@@ -91,8 +91,14 @@ function mountApp() {
     onToggleMute: () => toggleAudioMute(),
     onOpenArmory: () => armoryPanel.open(),
     onRestart(advance) {
-      if (advance) campaign.select(campaign.index+1);
-      stateManager.setState('BATTLE');
+      if (advance) campaign.select(campaign.index + 1);
+      if (stateManager.getState() === 'BATTLE') {
+        hud.show();
+        startAmbient();
+        combat.start();
+      } else {
+        stateManager.setState('BATTLE');
+      }
     }
   });
 
@@ -221,7 +227,7 @@ function mountApp() {
       arena.render();
       return;
     }
-    const { vision, slash, spatial, latencyMs } = manual.read(camera.read(now));
+    const { vision, slash, spatial, seal, latencyMs } = manual.read(camera.read(now));
     hud.setCameraGestureBorder(vision.activeGesture);
     if (appState === 'INTRO' && camera.active) {
       if (vision.handsDetected >= 2 && vision.centerReady) {
@@ -241,7 +247,7 @@ function mountApp() {
       microTutorial.recordGesture(vision.activeGesture);
     }
 
-    const combatHudState = combat.update(dt, vision, slash, spatial);
+    const combatHudState = combat.update(dt, vision, slash, spatial, seal);
 
     arena.update(dt);
     arena.render();

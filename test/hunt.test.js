@@ -95,7 +95,7 @@ test('stationary and moving hunts survive wave transitions and lead to winnable 
         // Keep firing without a steering hand. The first wave must retaliate
         // and the dropped fang must not leave the match stuck at zero HP.
         const info = tick();
-        tookHit ||= info.playerHp<100;
+        tookHit ||= info.playerHp<info.playerMaxHp;
         collecting ||= info.pickupSeconds>0;
         continue;
       }

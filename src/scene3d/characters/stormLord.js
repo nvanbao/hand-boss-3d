@@ -69,7 +69,7 @@ export function createStormLord(parent) {
         holder.rotation.x = approach(holder.rotation.x, strike ? 1.45 : -0.35 - windup * 0.6, 12, dt);
         holder.rotation.z = side * (0.28 + rage * 0.2);
       }
-      material.uniforms.uStrength.value = 1.6 + rage * 0.8 + windup * 1.4;
+      material.uniforms.strength.value = 1.6 + rage * 0.8 + windup * 1.4;
     }
   };
 }

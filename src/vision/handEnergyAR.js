@@ -78,7 +78,8 @@ export function drawHandEnergyAR(
   slashState,
   nowMs,
   isClashing = false,
-  spatial = null
+  spatial = null,
+  sealState = null
 ) {
   if (!canvasEl) return;
   const ctx = canvasEl.getContext('2d');
@@ -153,7 +154,14 @@ export function drawHandEnergyAR(
   const x = hand[9].x*w, y = hand[9].y*h;
   const spin = nowMs*.004;
   const active = visionState.activeGesture;
-  if (active === 'DOUBLE_PINCH') {
+  if (sealState?.active) {
+    // Ấn Kết Ấn kiểu Naruto xoay sáng rực giữa 2 lòng bàn tay chập lại
+    const p = Math.max(0.25, sealState.progress || 0);
+    const sealR = Math.max(26, Math.min(92, 46 + p * 44));
+    drawMandala(ctx, midX, midY, sealR, spin * 2.2, '#fde047');
+    drawMandala(ctx, midX, midY, sealR * 0.65, -spin * 3.1, '#22d3ee');
+    drawLightning(ctx, ax, ay, bx, by, '#fde047', 10);
+  } else if (active === 'DOUBLE_PINCH') {
     drawLightning(ctx,hand[8].x*w,hand[8].y*h,hand[12].x*w,hand[12].y*h,'#ffcf63',6);
   } else if (active === 'DOUBLE_FIST') {
     drawMandala(ctx,x,y,w*.11,spin*.6,'#fbbf24');

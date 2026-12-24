@@ -1,5 +1,6 @@
 import { classifySingleHand, createGestureClassifier } from './gestureClassifier.js';
 import { createSlashDetector } from './slashDetector.js';
+import { createHandSealDetector } from './handSealDetector.js';
 import { palmCenter } from './palmCenter.js';
 import { createSpatialTracker } from './spatialTracker.js';
 
@@ -25,6 +26,7 @@ export function splitHands(landmarks, swapped, tracking=false) {
 export function createHandControls() {
   const gestures = createGestureClassifier();
   const slashes = createSlashDetector();
+  const seals = createHandSealDetector();
   const tracker = createSpatialTracker();
   let pending = null;
   let last = 0;
@@ -61,6 +63,7 @@ export function createHandControls() {
     const attackState = attack && classifySingleHand(attack,world[attackIndex]);
     const moveState = move && classifySingleHand(move,world[landmarks.indexOf(move)]);
     const slash = slashes.update(attackState === 'VICTORY' ? [attack] : [],now);
+    const seal = seals.update(landmarks, now);
     const vision = gestures.update(attackState,now);
     vision.attackIndex = attackIndex;
     vision.handsDetected = Number(!!move)+Number(!!attack);
@@ -71,7 +74,7 @@ export function createHandControls() {
     if (!spatial.move) pending = null;
     if (spatial.dash) pending = { spatial,now };
     last = now;
-    sample = { vision,slash,spatial };
+    sample = { vision,slash,spatial,seal };
     return sample;
   }
 
@@ -79,6 +82,7 @@ export function createHandControls() {
     pending = null;
     gestures.reset();
     slashes.reset();
+    seals.reset();
     if (!keepCenter) paired = false;
     tracker.reset(keepCenter);
     update([],0,reversed);

@@ -44,6 +44,7 @@ export function createCombatSystem({
   scout,
   onMatchEnd
 }) {
+  let playerMaxHp = PLAYER_MAX_HP;
   let playerHp = PLAYER_MAX_HP;
   let stage = quick;
   let bossHp = stage.hp;
@@ -60,6 +61,7 @@ export function createCombatSystem({
   let matchStartMs = performance.now();
   let enraged = false;
   let lastSlashSeq = 0;
+  let lastSealSeq = 0;
   const movement = createPlayerMovement(playerRig.group.position);
   const skills = createHeroSkills({
     playerRig,vfx,show:showWorldDamage,
@@ -191,12 +193,12 @@ export function createCombatSystem({
     bumpCombo(1);
     showWorldDamage(bossRig.getAnchor('head'), `-${amount}`, variant);
 
-    if (!enraged && bossHp > 0 && bossHp / stage.hp < 0.5) {
+    if (!enraged && bossHp > 0 && bossHp / stage.hp <= 0.35) {
       enraged = true;
       environment?.setEnraged(true);
       bossRig.setEnraged(true);
       aiDirector?.notifyPhase2();
-      hud.showBanner('🔥 PHASE 2: BOSS CUỒNG NỘ!', 'telegraph', 1350);
+      hud.showBanner('🔥 PHASE 2 (35% HP): BOSS CUỒNG NỘ!', 'telegraph', 1450);
     }
 
     if (stage.id === 'oni' && beamClash.shouldTrigger(bossHp, stage.hp)) {
@@ -308,7 +310,8 @@ export function createCombatSystem({
     hunt.start(stage);
     bossRig.group.visible = !hunt.active;
     if (hunt.active) arReticle?.hide();
-    playerHp = PLAYER_MAX_HP;
+    playerMaxHp = campaign?.hero?.maxHp || PLAYER_MAX_HP;
+    playerHp = playerMaxHp;
     bossHp = stage.hp;
     matchState = 'PLAYING';
     attackCd = 0;
@@ -322,6 +325,7 @@ export function createCombatSystem({
     parryCount = 0;
     enraged = false;
     lastSlashSeq = 0;
+    lastSealSeq = 0;
     movePlayer(movement.reset());
     beamClash.reset();
     aiDirector?.reset();
@@ -409,7 +413,7 @@ export function createCombatSystem({
     start: restart,
     restart,
     isClashing: () => beamClash.isActive(),
-    update(dt, visionState, slashState, spatialState) {
+    update(dt, visionState, slashState, spatialState, sealState) {
       if (slowMoTimer > 0) slowMoTimer = Math.max(0, slowMoTimer - dt);
       const simDt = slowMoTimer > 0 ? dt * 0.25 : dt;
 
@@ -426,7 +430,8 @@ export function createCombatSystem({
       }
 
       const equipped = progression.getEquippedSkills();
-      const atkMaxCd = equipped.attack.cooldown || 0.5;
+      const hero = campaign?.hero;
+      const atkMaxCd = hero?.shotCd || equipped.attack.cooldown || 0.5;
       const ultMaxCd = equipped.ultimate.cooldown || 8.0;
 
       // Phát hiện 1 lần vung tay chém mới
@@ -437,6 +442,14 @@ export function createCombatSystem({
         slashedThisFrame = true;
       }
 
+      // Phát hiện Kết Ấn kiểu Naruto (2 tay chập gần nhau)
+      let sealTriggered = false;
+      if (sealState?.seq < lastSealSeq) lastSealSeq = 0;
+      if (sealState && sealState.seq > lastSealSeq) {
+        lastSealSeq = sealState.seq;
+        sealTriggered = true;
+      }
+
       if (matchState === 'PLAYING') {
         const active = visionState.activeGesture;
         const charge = visionState.chargeProgress || 0;
@@ -445,7 +458,19 @@ export function createCombatSystem({
           const stats = hunt.update(simDt,movement.pose,active,slashedThisFrame,equipped);
           playerRig.update(simDt);
           vfx.update(simDt);
-          return {...stats,playerHp,playerMaxHp:PLAYER_MAX_HP};
+          return {...stats,playerHp,playerMaxHp};
+        }
+
+        if (sealTriggered && !beamClash.isActive()) {
+          playAegisNova();
+          playerRig.setState('ultimate', 0.55);
+          aiDirector?.breakShield();
+          hud.triggerFlash('parry');
+          hud.showBanner('☯️ KẾT ẤN! LÔI HỎA TRẬN!', 'ultimate', 1200);
+          vfx.spawnAegisNova(playerRig.getAnchor('chest'), bossRig.getAnchor('chest'));
+          cameraFX.triggerHitStop(55);
+          cameraFX.triggerShake(0.62, 0.42);
+          damageBoss(210, 'ultimate');
         }
 
         if (movement.pose.started && !beamClash.isActive()) {
@@ -661,7 +686,7 @@ export function createCombatSystem({
 
       return {
         playerHp,
-        playerMaxHp: PLAYER_MAX_HP,
+        playerMaxHp,
         bossHp,
         bossMaxHp: stage.hp,
         objective:stage.boss,
