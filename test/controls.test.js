@@ -18,7 +18,7 @@ function hand(x,state) {
 
 test('walking and firing are independent of detector order, and both hands are required',()=>{
   const input = createHandControls();
-  const move = hand(.88,'v'), hit = hand(.24,'pinch');
+  const move = hand(.88,'v'), hit = hand(.24,'v');
   input.update([hand(.75,'v'),hit],1000);
   const result = input.update([hit,move],1100);
   assert.equal(result.vision.activeGesture,'DOUBLE_PINCH');
@@ -53,7 +53,7 @@ test('swapped hands dash once per V while guarding, with no movement or slash fr
   assert.equal(input.read(3470).slash.seq,0);
 });
 
-test('only an attack palm may slash or charge and stale frames stop movement',()=>{
+test('paper charges without slashing, scissors can slash, stale frames stop movement',()=>{
   const input = createHandControls();
   const attack = hand(.15,'open');
   input.update([hand(.68,'v'),attack],1000);
@@ -63,13 +63,15 @@ test('only an attack palm may slash or charge and stale frames stop movement',()
   assert.ok(charged.spatial.move);
   assert.equal(input.read(1600).spatial.move,null);
   input.update([hand(.7,'fist'),attack],1700);
-  const swing = input.update([hand(.7,'fist'),hand(.35,'open')],1750);
+  assert.equal(input.update([hand(.7,'fist'),hand(.35,'open')],1750).slash.seq,0);
+  input.update([hand(.7,'fist'),hand(.35,'v')],1800);
+  const swing = input.update([hand(.7,'fist'),hand(.15,'v')],1850);
   assert.equal(swing.slash.seq,1);
-  assert.equal(swing.vision.activeGesture,'NONE');
+  assert.equal(swing.vision.activeGesture,'DOUBLE_PINCH');
   assert.equal(swing.spatial.move,null);
 });
 
-test('relative V supports eight directions, dead zone, stopping and re-centering',()=>{
+test('fixed V supports eight directions and only explicit calibration moves the center',()=>{
   const right = hand(.2,'fist');
   for (const dx of [-1,0,1]) for (const dy of [-1,0,1]) {
     const input = createHandControls();
@@ -84,8 +86,32 @@ test('relative V supports eight directions, dead zone, stopping and re-centering
       assert.equal(Math.sign(spatial.move.z),dy);
     }
     assert.equal(input.update([hand(.83,'open'),right],1300).spatial.move,null);
-    assert.equal(input.update([left,right],1400).spatial.move,null);
+    input.update([],1330);
+    input.reset(true);
+    const resumed = input.update([left,right],1400);
+    assert.equal(resumed.spatial.origin.x,.75);
+    assert.equal(resumed.spatial.origin.y,.5);
+    assert.equal(resumed.spatial.dash,false);
+    input.reset();
+    const fresh = input.update([left,right],1500);
+    assert.ok(Math.abs(fresh.spatial.origin.x-left[9].x)<.03);
+    assert.equal(fresh.spatial.move,null);
   }
+});
+
+test('only the combat hand controls rock paper scissors, no stale guard during switches',()=>{
+  const input = createHandControls();
+  const left = hand(.75,'v');
+  const right = hand(.24,'v');
+  right[4] = {...right[9]};
+  input.update([left,hand(.21,'fist')],1000);
+  assert.equal(input.update([left,hand(.21,'fist')],1080).vision.activeGesture,'DOUBLE_FIST');
+  assert.equal(input.update([right,left],1110).vision.activeGesture,'NONE');
+  assert.equal(input.update([right,hand(.8,'fist')],1180).vision.activeGesture,'DOUBLE_PINCH');
+  assert.equal(input.update([left,right],1250).vision.activeGesture,'DOUBLE_PINCH');
+  const neutral = hand(.24,'pinch');
+  assert.equal(input.update([left,neutral],1350).vision.activeGesture,'NONE');
+  assert.equal(input.update([left,neutral],1510).vision.activeGesture,'NONE');
 });
 
 test('remapped keys swap conflicts and persist separately from camera roles',()=>{

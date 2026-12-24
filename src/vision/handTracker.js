@@ -122,7 +122,7 @@ export function clearHandOverlay(canvasEl) {
 /**
  * Vẽ khung xương phát sáng tốc độ cao (2-pass stroke, không dùng shadowBlur gây tụt FPS).
  */
-export function drawHandSkeleton(canvasEl, videoEl, landmarksList, activeGesture) {
+export function drawHandSkeleton(canvasEl, videoEl, landmarksList, activeGesture, attackIndex) {
   if (!canvasEl || !videoEl || !videoEl.videoWidth || !videoEl.videoHeight) {
     return;
   }
@@ -146,7 +146,7 @@ export function drawHandSkeleton(canvasEl, videoEl, landmarksList, activeGesture
     return;
   }
 
-  const palette = GESTURE_COLORS[activeGesture] || GESTURE_COLORS.NONE;
+  const attack = GESTURE_COLORS[activeGesture] || GESTURE_COLORS.NONE;
   const coreWidth = Math.max(1.8, w * 0.0045);
   const radius = Math.max(2.6, w * 0.0068);
 
@@ -154,39 +154,26 @@ export function drawHandSkeleton(canvasEl, videoEl, landmarksList, activeGesture
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  // Pass 1: hào quang mờ (rẻ hơn shadowBlur rất nhiều trên GPU/CPU)
-  ctx.globalAlpha = 0.28;
-  ctx.lineWidth = coreWidth * 2.6;
-  ctx.strokeStyle = palette.line;
-  ctx.beginPath();
-  for (const landmarks of landmarksList) {
+  landmarksList.forEach((hand,index) => {
+    const palette = index===attackIndex ? attack : GESTURE_COLORS.NONE;
+    ctx.strokeStyle = palette.line;
+    ctx.globalAlpha = .88;
+    ctx.lineWidth = coreWidth;
+    ctx.beginPath();
     for (const conn of handConnections) {
-      const start = landmarks[conn.start];
-      const end = landmarks[conn.end];
-      if (!start || !end) continue;
-      ctx.moveTo(start.x * w, start.y * h);
-      ctx.lineTo(end.x * w, end.y * h);
+      const a = hand[conn.start], b = hand[conn.end];
+      if (!a || !b) continue;
+      ctx.moveTo(a.x*w,a.y*h);
+      ctx.lineTo(b.x*w,b.y*h);
     }
-  }
-  ctx.stroke();
-
-  // Pass 2: đường xương sắc nét
-  ctx.globalAlpha = 1;
-  ctx.lineWidth = coreWidth;
-  ctx.stroke();
-
-  // Vẽ các khớp tay
-  ctx.fillStyle = palette.joint;
-  ctx.beginPath();
-  for (const landmarks of landmarksList) {
-    for (const pt of landmarks) {
-      const x = pt.x * w;
-      const y = pt.y * h;
-      ctx.moveTo(x + radius, y);
-      ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = palette.joint;
+    ctx.beginPath();
+    for (const pt of hand) {
+      ctx.moveTo(pt.x*w+radius,pt.y*h);
+      ctx.arc(pt.x*w,pt.y*h,radius,0,Math.PI*2);
     }
-  }
-  ctx.fill();
-
+    ctx.fill();
+  });
   ctx.restore();
 }

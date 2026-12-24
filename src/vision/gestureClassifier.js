@@ -37,8 +37,6 @@ export function classifySingleHand(lm) {
   if (!lm || lm.length < 21) return 'NEUTRAL';
 
   const palmSize = Math.max(dist2D(lm[0], lm[9]), 1e-5);
-  const pinchDist = dist2D(lm[4], lm[8]) / palmSize;
-  const thumbExtDist = dist2D(lm[4], lm[5]) / palmSize;
 
   const indexExt = isFingerExtended(lm, 8, 6, 5, palmSize);
   const middleExt = isFingerExtended(lm, 12, 10, 9, palmSize);
@@ -50,47 +48,20 @@ export function classifySingleHand(lm) {
   const ringCurled = isFingerCurled(lm, 16, 14, palmSize);
   const pinkyCurled = isFingerCurled(lm, 20, 18, palmSize);
 
-  const curledCount =
-    (indexCurled ? 1 : 0) +
-    (middleCurled ? 1 : 0) +
-    (ringCurled ? 1 : 0) +
-    (pinkyCurled ? 1 : 0);
-
-  const otherCurledCount =
-    (middleCurled ? 1 : 0) + (ringCurled ? 1 : 0) + (pinkyCurled ? 1 : 0);
-
-  if (indexExt && !indexCurled && ringCurled && pinkyCurled && pinchDist >= .42) {
-    if (middleExt && !middleCurled) return 'VICTORY';
-    if (middleCurled) return 'POINT';
+  // Scissors takes priority. A bent thumb is never a vote for rock.
+  if (indexExt && middleExt && !ringExt && !pinkyExt && ringCurled && pinkyCurled) {
+    return 'VICTORY';
   }
-
-  // Double Pinch: đầu ngón cái & trỏ chụm gần, phân biệt với nắm đấm
-  if (pinchDist < 0.42 && otherCurledCount < 3) {
-    return 'PINCH';
-  }
-
-  // Fist: tối thiểu 3/4 ngón gập và ngón trỏ gập
-  if (indexCurled && curledCount >= 3) {
-    return 'FIST';
-  }
-
-  // Open Palm: 4 ngón duỗi + ngón cái mở + không chụm
-  if (
-    indexExt &&
-    middleExt &&
-    ringExt &&
-    pinkyExt &&
-    thumbExtDist > 0.45 &&
-    pinchDist >= 0.42
-  ) {
+  if (indexExt && middleExt && ringExt && pinkyExt && dist2D(lm[4],lm[8]) > palmSize*.34) {
     return 'OPEN_PALM';
   }
-
+  if (!indexExt && !middleExt && !ringExt && !pinkyExt &&
+      indexCurled && middleCurled && ringCurled && pinkyCurled) return 'FIST';
   return 'NEUTRAL';
 }
 
 // Keep combat action identifiers compatible with equipped skills.
-const actions = { PINCH: 'DOUBLE_PINCH', FIST: 'DOUBLE_FIST', OPEN_PALM: 'DOUBLE_OPEN_PALM' };
+const actions = { VICTORY: 'DOUBLE_PINCH', FIST: 'DOUBLE_FIST', OPEN_PALM: 'DOUBLE_OPEN_PALM' };
 
 export function createGestureClassifier() {
   let candidateGesture = 'NONE';
@@ -108,7 +79,9 @@ export function createGestureClassifier() {
 
     update(attackHand, nowMs) {
       const rawGesture = actions[attackHand] || 'NONE';
-      if (!attackHand) activeGesture = 'NONE';
+      if (!attackHand || (rawGesture !== 'NONE' && activeGesture !== rawGesture)) {
+        activeGesture = 'NONE';
+      }
       let holdProgress = 0;
       let chargeProgress = 0;
 

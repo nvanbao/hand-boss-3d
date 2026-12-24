@@ -82,7 +82,8 @@ function mountApp() {
   });
 
   const bindings = createKeyBindings();
-  const settings = createControlSettings(arenaPanelEl,bindings,refreshControls,exitBattle);
+  const settings = createControlSettings(arenaPanelEl,bindings,refreshControls,exitBattle,
+    () => camera.recenter());
   const hud = createBattleHUD({
     cameraPanelEl,
     arenaPanelEl,

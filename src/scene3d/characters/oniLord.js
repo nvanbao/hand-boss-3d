@@ -89,7 +89,16 @@ function arm(torso, material, side) {
     loft(EDGE, [[-.263,.091,.124,0,side*.154],[.048,.071,.089,0,side*.237],[.316,.008,.009,-.09,side*.302]],5);
   });
   const hand = joint(elbow,'claw',0,-.52);
-  armor(hand,material,({loft})=>{
+  armor(hand,material,({loft,plate})=>{
+    // Crescent blades mounted outside the claws, carried through the strike.
+    const curve = points => points.map(([x,y,z])=>[side*x,y,z]);
+    plate(CRIMSON,curve([[.12,.27,0],[.43,.45,.02],[.56,.19,.14],
+      [.52,-.27,.24],[.18,-.75,.46],[.31,-.23,.25],[.24,.08,.12]]),
+      [side*.39,-.06,.31],.074);
+    plate(GOLD,curve([[.43,.45,.02],[.59,.19,.14],[.55,-.27,.24],[.18,-.75,.46],
+      [.48,-.24,.27],[.51,.18,.19]]),[side*.545,.01,.22],.05);
+    plate(ENERGY,curve([[.29,.13,.24],[.414,.15,.26],[.323,-.31,.35]]),
+      [side*.354,.02,.332]);
     loft(OBSIDIAN,[[-.155,.149,.134,.021],[-.045,.171,.171],[.044,.135,.14]]);
     for (let i=-1;i<=1;i++) {
       const x=i*.11;
@@ -150,6 +159,18 @@ export function createOniLord(root) {
     for (let i=0;i<2;i++) {
       const blade = joint(torso,'rail-blade',side*(.63+i*.284),.319-i*.267,-.29);
       armor(blade,material,({plate})=>{
+        if (i===1) {
+          // Segmented sail folds as the back blades spread in phase two.
+          for (let feather=0;feather<4;feather++) {
+            const y = .12+feather*.24;
+            const reach = side*(.86-.089*feather);
+            plate(feather%2 ? CRIMSON : OBSIDIAN,
+              [[0,y,-.04],[reach,y-.51,-.23],[reach*.71,y-.08,-.15],[0,y+.18,0]],
+              [reach*.42,y-.05,.04],.06);
+            plate(SCARLET,[[0,y+.16,0],[reach*.71,y-.08,-.15],[reach,y-.51,-.23]],
+              [reach*.57,y-.14,-.03]);
+          }
+        }
         plate(IRON,[[-.124,.073,0],[0,-.218,0],[.106,.12,0],[0,1.146,-.04]],[0,.342,.087],.112);
         plate(GOLD,[[-.127,.084,.026],[-.064,.137,.061],[0,1.158,-.024]],[-.068,.414,.057],.08);
         plate(ENERGY,[[0,-.056,.085],[.047,.141,.093],[0,.988,.017],[-.04,.141,.091]], [0,.287,.121]);

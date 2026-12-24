@@ -1,7 +1,7 @@
-import { createScoutHunt, reach } from './scoutHunt.js';
+import { createScoutHunt, reach, pickupRange } from './scoutHunt.js';
 import { playAttack, playSlash, playTelegraph, playUltimateBeam } from '../audio/skillSFX.js';
 
-export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,beginBoss}) {
+export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,beginBoss,collect}) {
   const patrol = createScoutHunt();
   let stage, active = false, attackCd, ultCd, slashCd;
 
@@ -13,12 +13,8 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
     if (outcome === 'hit') return;
     vfx.spawnDash(pos);
     vfx.danger.clear();
-    if (outcome === 'boss') {
-      active = scout.root.visible = false;
-      playerRig.setGuarding(false);
-      playerRig.setState('idle');
-      vfx.setShieldActive(false);
-      beginBoss();
+    if (outcome === 'drop') {
+      hud.showBanner('Nhặt '+patrol.drop.name+' · '+patrol.drop.effect,'parry',1250);
     }
   }
 
@@ -27,31 +23,43 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
     get position() { return patrol.position; },
     stop() {
       active = false;
-      if (scout) scout.root.visible = false;
+      scout?.hide();
     },
     start(next) {
       stage = next;
       attackCd = ultCd = slashCd = 0;
       active = !!stage.count;
-      if (scout) scout.root.visible = active;
+      scout?.hide();
       if (active) {
         patrol.start(stage);
-        scout.update(0,patrol.position,playerRig.group.position,false,stage.color);
-        hud.showBanner('Vào vòng xanh và hạ lính gác','parry',2200);
+        scout.update(0,patrol,playerRig.group.position,false,stage.color);
+        hud.showBanner('Đợt 1/'+stage.count+' · Vào vòng xanh để đánh','parry',2200);
       }
     },
     update(dt,pose,gesture,slash,equipped) {
       const event = patrol.update(dt,pose);
-      const distance = patrol.distance(pose);
-      const near = distance<=reach;
-      scout.update(dt,patrol.position,pose,near,stage.color);
-      const blocking = gesture === 'DOUBLE_FIST';
+      if (event?.item) {
+        collect(event.item);
+        show(playerRig.getAnchor('head'),event.item.effect,'attack');
+        if (event.boss) {
+          active = false;
+          scout.hide();
+          playerRig.setGuarding(false);
+          playerRig.setState('idle');
+          vfx.setShieldActive(false);
+          beginBoss();
+        } else {
+          hud.showBanner('Đợt '+patrol.wave+'/'+stage.count+' · '+event.item.name+' '+event.item.effect,'parry',1400);
+        }
+      }
+      const near = !patrol.drop && patrol.distance(pose)<=reach;
+      const blocking = active && gesture === 'DOUBLE_FIST';
       playerRig.setGuarding(blocking);
       vfx.setShieldActive(blocking,playerRig.getAnchor('chest'));
       if (event?.warning) {
         playTelegraph();
         vfx.danger.warn(event.warning);
-      } else if (event) {
+      } else if (event && !event.item) {
         vfx.danger.clear();
         if (event.hit) hurt(8,blocking);
       }
@@ -60,12 +68,14 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
       slashCd = Math.max(0,slashCd-dt);
       const attackMaxCd = equipped.attack.cooldown || .5;
       const ultMaxCd = equipped.ultimate.cooldown || 8;
-      const count = patrol.count;
+      const targetBeforeHit = patrol.position;
       if (near && active) {
+        // A kill or pickup can change the lock before this frame is rendered.
+        scout.root.position.set(patrol.position.x,0,patrol.position.z);
         const target = scout.anchor();
         const from = playerRig.getAnchor('front');
         if (pose.started) skills.dash(target,hit);
-        if (count === patrol.count) {
+        if (targetBeforeHit === patrol.position && !patrol.drop) {
           if (slash && !slashCd) {
             slashCd = .34;
             playSlash();
@@ -92,13 +102,18 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
           }
         }
       }
+      const distance = patrol.distance(pose);
+      const range = patrol.drop ? pickupRange : reach;
+      if (active) scout.update(dt,patrol,pose,distance<=range,stage.color);
       const angle = Math.atan2(patrol.position.z-pose.z,patrol.position.x-pose.x);
       const direction = '→↘↓↙←↖↑↗'[(Math.round(4*angle/Math.PI)+8)%8];
+      const label = patrol.drop ? 'Nhặt '+patrol.drop.name : patrol.position.name+' ×'+patrol.remaining;
+      const hint = distance>range ? direction+' '+(distance-range).toFixed(1)+' m'
+        : patrol.drop ? 'Đang nhặt' : 'Đánh!';
       return {
-        bossHp:patrol.hp, bossMaxHp:80+10*stage.count, attackCd,attackMaxCd,ultCd,ultMaxCd,
+        bossHp:patrol.position.hp, bossMaxHp:patrol.position.maxHp, attackCd,attackMaxCd,ultCd,ultMaxCd,
         guarding:blocking,chargeProgress:0,equipped,dashCooldown:pose.cooldown,
-        objective:stage.area+' · '+patrol.count+'/'+stage.count+' · '+
-          (near ? 'Tấn công!' : direction+' '+(distance-reach).toFixed(1)+' m')
+        objective:active ? 'Đợt '+patrol.wave+'/'+stage.count+' · '+label+' · '+hint : stage.boss
       };
     }
   };

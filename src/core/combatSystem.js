@@ -18,6 +18,7 @@ import { createBeamClashSystem } from './beamClashSystem.js';
 import { createPlayerMovement, ARENA } from './playerMovement.js';
 import { inDanger } from './bossPatterns.js';
 
+import { createHuntLoot } from './huntLoot.js';
 import { quick } from './huntCampaign.js';
 import { createHuntEncounter } from './huntEncounter.js';
 import { createHeroSkills } from './heroSkills.js';
@@ -64,8 +65,13 @@ export function createCombatSystem({
     playerRig,vfx,show:showWorldDamage,
     heal(amount) { playerHp = Math.min(PLAYER_MAX_HP,playerHp+amount); }
   });
+  const loot = createHuntLoot();
   const hunt = createHuntEncounter({
     scout,playerRig,vfx,hud,skills,show:showWorldDamage,
+    collect(item) {
+      playerHp = loot.collect(item,playerHp);
+      hud.setLoot?.(loot.label);
+    },
     hurt(amount,blocking) {
       guarding = blocking;
       damagePlayer(amount);
@@ -149,6 +155,7 @@ export function createCombatSystem({
 
   function damageBoss(amount, variant = 'attack') {
     if (matchState !== 'PLAYING' || hunt.active || beamClash.isActive()) return;
+    amount = loot.boost(amount);
     bossHp = Math.max(0, bossHp - amount);
 
     // Đảm bảo mọi trận đấu đều kích hoạt màn Đọ Chưởng Kamehameha (không bị đòn Ulti bỏ qua khi HP tụt thẳng về 0)
@@ -202,7 +209,13 @@ export function createCombatSystem({
     if (matchState !== 'PLAYING') return;
 
     const blocked = guarding;
-    const finalDmg = blocked ? Math.round(rawAmount * 0.3) : rawAmount;
+    const incoming = blocked ? Math.round(rawAmount * 0.3) : rawAmount;
+    const finalDmg = hunt.active ? incoming : loot.absorb(incoming);
+    if (incoming !== finalDmg) {
+      hud.setLoot?.(loot.label);
+      showWorldDamage(playerRig.getAnchor('chest'),'Giáp -'+(incoming-finalDmg),'attack');
+      if (!finalDmg) return;
+    }
     playerHp = Math.max(0, playerHp - finalDmg);
     if (!blocked) {
       combo = 0;
@@ -265,6 +278,8 @@ export function createCombatSystem({
     clearAttack();
     drainEffects();
     stage = campaign?.stage || quick;
+    loot.reset();
+    hud.setLoot?.('');
     skills.reset(campaign?.hero);
     bossRig.setBoss?.(stage);
     environment?.setStage?.(stage);

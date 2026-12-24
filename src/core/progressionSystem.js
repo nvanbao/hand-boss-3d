@@ -8,7 +8,7 @@ export const SKILL_CATALOG = [
   {
     id: 'plasma_bolt',
     slot: 'attack',
-    icon: '👌',
+    icon: '✌',
     name: 'Plasma Bolt',
     desc: 'Cầu năng lượng cyan cơ bản (45 DMG • CD 0.5s)',
     cost: 0,
