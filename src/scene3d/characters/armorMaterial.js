@@ -2,11 +2,12 @@ import * as THREE from 'three';
 
 // A studio key, reflected sky and two rim lights in view space keep the
 // silhouette readable through a full turn, including on the shadow side.
-export function createArmorMaterial(accent) {
+export function createArmorMaterial(accent, exposure = 1) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: {
       accent: { value: new THREE.Color(accent) },
+      exposure: { value: exposure },
       strength: { value: 1.5 },
       flash: { value: 0 }
     },
@@ -28,7 +29,7 @@ export function createArmorMaterial(accent) {
       varying vec3 vPaint, vNormal, vView;
       varying float vEnergy;
       uniform vec3 accent;
-      uniform float strength, flash;
+      uniform float strength, flash, exposure;
       void main() {
         vec3 n = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);
         vec3 v = normalize(vView);
@@ -37,12 +38,16 @@ export function createArmorMaterial(accent) {
         float glint = pow(max(dot(n, normalize(key + v)), 0.0), 36.0);
         float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
         vec3 sky = vec3(0.21, 0.28, 0.47) * (0.90 + 0.48 * n.y);
-        vec3 color = vPaint * (sky + vec3(1.15, 1.06, 1.0) * light);
-        color += vec3(0.55, 0.72, 1.0) * glint * 0.42;
-        color += mix(vec3(0.29, 0.51, 0.86), accent, 0.52) * rim * 0.74;
-        color = mix(color, accent * strength + vec3(0.09), vEnergy);
-        color += vec3(1.0, 0.36, 0.18) * flash;
+        vec3 color = vPaint * (sky + vec3(0.83, 0.81, 0.80) * light);
+        color += vec3(0.55, 0.72, 1.0) * glint * 0.16;
+        color += mix(vec3(0.29, 0.51, 0.86), accent, 0.52) * rim * 0.32;
+        color = mix(color, accent * (strength * 0.69) + vec3(0.018), vEnergy);
+        color *= exposure;
+        color += vec3(0.42, 0.15, 0.08) * flash;
+        color /= 1.0 + 0.32 * color;
         gl_FragColor = vec4(color, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `
   });

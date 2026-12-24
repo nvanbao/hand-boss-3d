@@ -2,7 +2,7 @@ import { armor, ENERGY, joint } from './armorGeometry.js';
 import { createArmorMaterial } from './armorMaterial.js';
 import { createScarf } from './scarf.js';
 
-const PEARL = 0xecf5ff;
+const PEARL = 0xbdcfe3;
 const STEEL = 0x92add2;
 const INK = 0x091328;
 const BLUE = 0x2452bc;
@@ -127,7 +127,7 @@ function katana(hand, material) {
 }
 
 export function createFoxKnight(root) {
-  const material = createArmorMaterial(0x20eaff);
+  const material = createArmorMaterial(0x20eaff, .78);
   const torso = joint(root,'cuirass',0,1.06);
   const head = joint(torso,'fox-mask',0,1.006,.041);
   armor(torso,material,cuirass);

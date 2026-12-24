@@ -15,6 +15,8 @@ import {
   playClashBurst
 } from '../audio/skillSFX.js';
 import { createBeamClashSystem } from './beamClashSystem.js';
+import { createPlayerMovement, ARENA } from './playerMovement.js';
+import { inDanger } from './bossPatterns.js';
 
 const PLAYER_MAX_HP = 100;
 const BOSS_MAX_HP = 1000;
@@ -51,7 +53,21 @@ export function createCombatSystem({
   let matchStartMs = performance.now();
   let enraged = false;
   let lastSlashSeq = 0;
-  let currentSpatialX = 0;
+  const movement = createPlayerMovement(playerRig.group.position);
+
+  function movePlayer(pose) {
+    const boss = bossRig.group.position;
+    if (pose.started) vfx.spawnDash(playerRig.group.position);
+    playerRig.setMotion(pose,boss);
+    bossRig.group.rotation.y = Math.atan2(pose.x-boss.x,pose.z-boss.z);
+    cameraFX.setParallax(pose.x/ARENA.right,(pose.z-1.4)/2);
+  }
+
+  function clearAttack() {
+    vfx.danger.clear();
+    vfx.sliceBossProjectiles();
+  }
+
   const beamClash = createBeamClashSystem();
 
   function showWorldDamage(worldPos, text, variant) {
@@ -73,7 +89,9 @@ export function createCombatSystem({
 
   function finishMatch(resultType) {
     matchState = resultType;
+    movement.stop();
     bossAI.stop();
+    clearAttack();
     vfx.setShieldActive(false);
     vfx.updateChargeParticles(false, 0, playerRig.getAnchor('chest'));
     vfx.updateBeamClash(false);
@@ -130,7 +148,10 @@ export function createCombatSystem({
       beamClash.start();
       bossAI.stop();
       vfx.setShieldActive(false);
-      vfx.sliceBossProjectiles();
+      clearAttack();
+      guarding = wasGuarding = false;
+      playerRig.setGuarding(false);
+      movement.stop();
       aiDirector?.breakShield();
       aiDirector?.notifyClash();
       cameraFX.setMode('CLASH');
@@ -152,17 +173,6 @@ export function createCombatSystem({
 
   function damagePlayer(rawAmount) {
     if (matchState !== 'PLAYING') return;
-
-    // Spatial Dodge: nghiêng 2 tay xa sang trái/phải để né hoàn toàn đòn Boss!
-    if (!guarding && Math.abs(currentSpatialX) > 0.58) {
-      slowMoTimer = 0.2;
-      bumpCombo(1);
-      hud.triggerFlash('parry');
-      hud.showBanner('⚡ SPATIAL DODGE!', 'parry', 850);
-      aiDirector?.notifyDodge();
-      showWorldDamage(playerRig.getAnchor('head'), 'NÉ ĐÒN!', 'attack');
-      return;
-    }
 
     const blocked = guarding;
     const finalDmg = blocked ? Math.round(rawAmount * 0.3) : rawAmount;
@@ -188,6 +198,7 @@ export function createCombatSystem({
   }
 
   function handleParried() {
+    clearAttack();
     const equipped = progression.getEquippedSkills();
     const isNova = equipped.guard.id === 'aegis_nova';
     parryCount += 1;
@@ -230,7 +241,8 @@ export function createCombatSystem({
     parryCount = 0;
     enraged = false;
     lastSlashSeq = 0;
-    currentSpatialX = 0;
+    clearAttack();
+    movePlayer(movement.reset());
     beamClash.reset();
     aiDirector?.reset();
     matchStartMs = performance.now();
@@ -254,22 +266,39 @@ export function createCombatSystem({
 
   return {
     handlers: {
-      onTelegraphStart() {
-        bossRig.setState('telegraph', 1.5);
+      onTelegraphStart(attack) {
+        bossRig.setState('telegraph',0);
+        vfx.danger.warn(attack);
         playTelegraph();
-        aiDirector?.notifyTelegraph();
-        hud.showBanner('CẢNH BÁO! PARRY HOẶC NÉ NGANG', 'telegraph', 1200);
+        aiDirector?.notifyTelegraph(attack);
+        hud.showBanner(attack.name+' · '+attack.hint,'telegraph',attack.windup*1000);
       },
       onTelegraphTick(progress) {
         bossRig.setTelegraphProgress(progress);
+        vfx.danger.charge(progress);
       },
-      onAttackStart() {
-        bossRig.setState('attack', 0.35);
-        vfx.spawnBossAttack(bossRig.getAnchor('chest'), playerRig.getAnchor('chest'));
-        if (guarding) bossAI.attemptParry();
+      onAttackStart(attack) {
+        bossRig.setState('attack',attack.flight);
+        vfx.danger.launch();
+        if (attack.parry) {
+          if (guarding && bossAI.attemptParry()) return;
+          vfx.spawnBossAttack(bossRig.getAnchor('chest'),attack.zones[0],attack.flight);
+        }
       },
-      onAttackImpact(damage) {
-        damagePlayer(damage);
+      onAttackImpact(attack) {
+        vfx.danger.impact();
+        const pose = movement.pose;
+        if (!pose.invulnerable && inDanger(attack,pose)) {
+          damagePlayer(attack.damage);
+          return;
+        }
+        if (pose.invulnerable) {
+          slowMoTimer = .2;
+          aiDirector?.notifyDodge();
+          hud.showBanner('LƯỚT NÉ HOÀN HẢO','parry',750);
+        }
+        bumpCombo(pose.invulnerable ? 2 : 1);
+        showWorldDamage(playerRig.getAnchor('head'),'NÉ ĐÒN!','attack');
       },
       onParried() {
         handleParried();
@@ -282,12 +311,9 @@ export function createCombatSystem({
       if (slowMoTimer > 0) slowMoTimer = Math.max(0, slowMoTimer - dt);
       const simDt = slowMoTimer > 0 ? dt * 0.25 : dt;
 
-      if (spatialState) {
-        currentSpatialX = spatialState.x || 0;
-        playerRig.setStrafeX(currentSpatialX);
-        playerRig.setArmPose(matchState === 'PLAYING' ? spatialState.arms : null);
-        cameraFX.setParallax(currentSpatialX, spatialState.y || 0);
-      }
+      const canMove = matchState === 'PLAYING' && !beamClash.isActive();
+      playerRig.setArmPose(canMove ? spatialState?.arms : null);
+      if (canMove) movePlayer(movement.update(simDt,spatialState));
 
       if (comboTimer > 0) {
         comboTimer = Math.max(0, comboTimer - dt);
@@ -302,7 +328,7 @@ export function createCombatSystem({
       const ultMaxCd = equipped.ultimate.cooldown || 8.0;
 
       // Phát hiện 1 lần vung tay chém mới
-      let slashedThisFrame = false;
+      let slashedThisFrame = Boolean(slashState?.manual);
       if (slashState && slashState.seq > lastSlashSeq) {
         lastSlashSeq = slashState.seq;
         slashedThisFrame = true;
@@ -360,6 +386,7 @@ export function createCombatSystem({
             attackMaxCd: atkMaxCd,
             ultCd,
             ultMaxCd: ultMaxCd,
+            dashCooldown: movement.pose.cooldown,
             guarding: false,
             chargeProgress: charge,
             equipped
@@ -376,6 +403,7 @@ export function createCombatSystem({
             slashState?.angle || 0
           );
           const sliced = vfx.sliceBossProjectiles();
+          if (sliced && bossAI.sliceBolt()) vfx.danger.clear();
           const brokeShield = aiDirector?.breakShield();
           if (brokeShield) {
             bumpCombo(2);
@@ -486,10 +514,12 @@ export function createCombatSystem({
       }
 
       if (!cameraFX.consumeHitStop(dt)) {
-        if (matchState === 'PLAYING') bossAI.update(simDt);
         playerRig.update(simDt);
         bossRig.update(simDt);
         vfx.update(simDt);
+        if (matchState === 'PLAYING' && !beamClash.isActive()) {
+          bossAI.update(simDt,enraged,movement.pose);
+        }
       }
 
       // Cập nhật VR-AR Target Lock-On Reticle bám tọa độ Boss 3D
@@ -521,6 +551,7 @@ export function createCombatSystem({
         attackMaxCd: atkMaxCd,
         ultCd,
         ultMaxCd: ultMaxCd,
+        dashCooldown: movement.pose.cooldown,
         guarding,
         chargeProgress: ultCd <= 0 ? visionState.chargeProgress || 0 : 0,
         equipped

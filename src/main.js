@@ -3,6 +3,7 @@ import './styles/layout.css';
 import './styles/hud.css';
 import './styles/battle.css';
 import './styles/overlays.css';
+import './styles/controls.css';
 import './pwa/register.js';
 
 import { createGameLoop } from './core/gameLoop.js';
@@ -19,21 +20,8 @@ import { createPlayerRig } from './scene3d/playerRig.js';
 import { createBossRig } from './scene3d/bossRig.js';
 import { createBossAI } from './scene3d/bossAI.js';
 import { createVFXSystem } from './scene3d/vfxSystem.js';
-import {
-  startCamera,
-  stopCamera,
-  subscribeVideoFrames
-} from './vision/cameraFeed.js';
-import {
-  initHandTracker,
-  detectHands,
-  drawHandSkeleton,
-  clearHandOverlay
-} from './vision/handTracker.js';
-import { createGestureClassifier } from './vision/gestureClassifier.js';
-import { createSlashDetector } from './vision/slashDetector.js';
-import { createSpatialTracker } from './vision/spatialTracker.js';
-import { drawHandEnergyAR } from './vision/handEnergyAR.js';
+import { createCameraSession } from './vision/cameraSession.js';
+import { createManualControls } from './ui/manualControls.js';
 import { createLandingIntro } from './ui/landingIntro.js';
 import { createMicroTutorial } from './ui/microTutorial.js';
 import { createBattleHUD } from './ui/battleHUD.js';
@@ -65,23 +53,18 @@ function mountApp() {
   const stateManager = createStateManager('INTRO');
   const progression = createProgressionSystem();
   const arena = createArenaSetup(arenaPanelEl);
-  monitorPerformance(loop, arena.reduceQuality);
+  let reduced = false;
+  monitorPerformance(loop, () => {
+    reduced = true;
+    arena.reduceQuality();
+  });
   enableBattleWakeLock(stateManager);
   const playerRig = createPlayerRig(arena.scene);
   const bossRig = createBossRig(arena.scene);
   const vfx = createVFXSystem(arena.scene);
-  const classifier = createGestureClassifier();
-  const slashDetector = createSlashDetector();
-  const spatialTracker = createSpatialTracker();
-
-  let cameraActive = false;
-  let cameraLoading = false;
-  let unsubscribeFrames = null;
-  let visionLatencyMs = 0;
   let introTwoHandsTimer = 0;
-  let visionState = classifier.update([], 0);
-  let slashState = slashDetector.update([], 0);
-  let spatialState = { x: 0, y: 0 };
+  let lastPreview = 0;
+  let lastHud = 0;
   let bossAI = null;
   let combat = null;
 
@@ -104,20 +87,31 @@ function mountApp() {
   const landingIntro = createLandingIntro(arenaPanelEl, {
     playerRig, bossRig, cameraFX: arena.cameraFX,
     onStartCamera: handleToggleCamera,
+    onQuickPlay() {
+      camera.stop();
+      stateManager.setState('BATTLE');
+      hud.showBanner('Kéo cần hoặc WASD · Shift lướt né', 'parry', 1800);
+    },
     onOpenArmory: () => armoryPanel.open()
   });
 
   const microTutorial = createMicroTutorial(arenaPanelEl, {
     onComplete: () => stateManager.setState('BATTLE')
   });
+  const manual = createManualControls(arenaPanelEl, stateManager);
+  const camera = createCameraSession({
+    videoEl, overlayCanvasEl, hud, intro: landingIntro,
+    isClashing: () => combat?.isClashing(),
+    preferCPU: () => reduced
+  });
 
   const combatHandlersRef = {};
   bossAI = createBossAI({
-    onTelegraphStart: (d) => combatHandlersRef.onTelegraphStart?.(d),
-    onTelegraphTick: (p) => combatHandlersRef.onTelegraphTick?.(p),
-    onAttackStart: (d) => combatHandlersRef.onAttackStart?.(d),
-    onAttackImpact: (dmg) => combatHandlersRef.onAttackImpact?.(dmg),
-    onParried: (dmg) => combatHandlersRef.onParried?.(dmg)
+    onTelegraphStart: attack => combatHandlersRef.onTelegraphStart(attack),
+    onTelegraphTick: progress => combatHandlersRef.onTelegraphTick(progress),
+    onAttackStart: attack => combatHandlersRef.onAttackStart(attack),
+    onAttackImpact: attack => combatHandlersRef.onAttackImpact(attack),
+    onParried: () => combatHandlersRef.onParried()
   });
 
   combat = createCombatSystem({
@@ -162,81 +156,10 @@ function mountApp() {
     }
   });
 
-  async function handleToggleCamera() {
-    if (cameraLoading) return;
+  function handleToggleCamera() {
+    introTwoHandsTimer = 0;
+    camera.toggle();
     ensureAudioContext();
-
-    if (cameraActive) {
-      cameraActive = false;
-      if (unsubscribeFrames) {
-        unsubscribeFrames();
-        unsubscribeFrames = null;
-      }
-      visionLatencyMs = 0;
-      stopCamera(videoEl);
-      clearHandOverlay(overlayCanvasEl);
-      classifier.reset();
-      slashDetector.reset();
-      spatialTracker.reset();
-      spatialState = { x: 0, y: 0 };
-      landingIntro.setCameraReady(false);
-      hud.setCameraState({ state: 'idle', message: 'Đã tắt Camera' });
-      return;
-    }
-
-    cameraLoading = true;
-    landingIntro.setLoading(true);
-    landingIntro.setError('');
-    hud.setCameraState({ state: 'loading', message: 'Đang mở Camera...' });
-    startAmbient();
-
-    try {
-      const size = await startCamera(videoEl);
-      const { delegate } = await initHandTracker();
-      cameraActive = true;
-      unsubscribeFrames = subscribeVideoFrames(videoEl, (frameNow) => {
-        if (!cameraActive) return;
-        const { landmarks, latencyMs } = detectHands(videoEl, frameNow);
-        visionLatencyMs = latencyMs;
-        visionState = classifier.update(landmarks, frameNow);
-        slashState = slashDetector.update(landmarks, frameNow);
-        spatialState = spatialTracker.update(landmarks, 0.033);
-        drawHandSkeleton(
-          overlayCanvasEl,
-          videoEl,
-          landmarks,
-          visionState.activeGesture
-        );
-        drawHandEnergyAR(
-          overlayCanvasEl,
-          landmarks,
-          visionState,
-          slashState,
-          frameNow,
-          combat?.isClashing()
-        );
-      });
-      landingIntro.setCameraReady(true);
-      hud.setCameraState({
-        state: 'live',
-        delegate,
-        message: `${size.width}x${size.height} • ${delegate}`
-      });
-    } catch (error) {
-      if (unsubscribeFrames) {
-        unsubscribeFrames();
-        unsubscribeFrames = null;
-      }
-      visionLatencyMs = 0;
-      stopCamera(videoEl);
-      clearHandOverlay(overlayCanvasEl);
-      const msg = error?.message || 'Lỗi Camera / MediaPipe';
-      landingIntro.setLoading(false);
-      landingIntro.setError(msg);
-      hud.setCameraState({ state: 'error', message: msg });
-    } finally {
-      cameraLoading = false;
-    }
   }
 
   // Cho xem nhân vật trước khi mở camera. AI chỉ chạy trong trận.
@@ -244,15 +167,22 @@ function mountApp() {
   arena.cameraFX.setMode('INTRO');
 
   loop.onTick(({ dt, now, fps }) => {
-    if (!cameraActive) {
-      visionState = classifier.update([], now);
-    }
-
-    hud.setCameraGestureBorder(visionState.activeGesture);
     const appState = stateManager.getState();
-
-    if (appState === 'INTRO' && cameraActive) {
-      if (visionState.handsDetected >= 2) {
+    if (appState === 'INTRO' && !camera.active) {
+      // Save GPU time for model loading. Only animate the visible preview.
+      if (lastPreview && now-lastPreview < (camera.loading ? 95 : 32)) return;
+      const elapsed = lastPreview ? Math.min(.1, (now-lastPreview)/1000) : dt;
+      lastPreview = now;
+      if (playerRig.group.visible) playerRig.update(elapsed);
+      if (bossRig.group.visible) bossRig.update(elapsed);
+      arena.update(elapsed);
+      arena.render();
+      return;
+    }
+    const { vision, slash, spatial, latencyMs } = manual.read(camera.read(now));
+    hud.setCameraGestureBorder(vision.activeGesture);
+    if (appState === 'INTRO' && camera.active) {
+      if (vision.handsDetected >= 2) {
         introTwoHandsTimer = Math.min(
           INTRO_HOLD_READY_SEC,
           introTwoHandsTimer + dt
@@ -266,19 +196,18 @@ function mountApp() {
         stateManager.setState('TUTORIAL');
       }
     } else if (appState === 'TUTORIAL') {
-      microTutorial.recordGesture(visionState.activeGesture);
+      microTutorial.recordGesture(vision.activeGesture);
     }
 
-    const combatHudState = combat.update(dt, visionState, slashState, spatialState);
+    const combatHudState = combat.update(dt, vision, slash, spatial);
 
     arena.update(dt);
     arena.render();
 
-    hud.update({
-      combat: combatHudState,
-      fps: Math.round(fps),
-      visionLatencyMs
-    });
+    if (now - lastHud >= 50) {
+      lastHud = now;
+      hud.update({ combat: combatHudState, fps: Math.round(fps), visionLatencyMs: latencyMs });
+    }
   });
 
   loop.start();

@@ -71,12 +71,9 @@ export function createAIDirector({ onMessage, onShieldChange } = {}) {
       );
       return true;
     },
-    notifyTelegraph() {
-      notify(
-        '⚠️ AI QUÉT ĐÒN: Nắm 2 tay PARRY hoặc nghiêng tay NÉ ĐÒN!',
-        'warn',
-        'Incoming attack. Parry or dodge!'
-      );
+    notifyTelegraph(attack) {
+      notify(attack.name + ' · ' + attack.hint, 'warn',
+        attack.parry ? 'Parry or dodge!' : 'Move out of the danger zone!');
     },
     notifyDodge() {
       notify('⚡ NÉ ĐÒN HOÀN HẢO (SPATIAL DODGE)!', 'crit', 'Perfect dodge!');

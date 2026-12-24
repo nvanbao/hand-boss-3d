@@ -5,7 +5,7 @@ import { createCharacterShowcase } from './characterShowcase.js';
  * Xem và xoay nhân vật trước khi bật camera. Khi đã nhận diện được tay,
  * chuyển sang sàn đấu và chờ người chơi giơ cả hai tay.
  */
-export function createLandingIntro(containerEl, { onStartCamera, onOpenArmory, ...actors }) {
+export function createLandingIntro(containerEl, { onStartCamera, onQuickPlay, onOpenArmory, ...actors }) {
   const el = document.createElement('section');
   el.className = 'overlay-screen intro-screen';
   el.innerHTML = `
@@ -24,21 +24,26 @@ export function createLandingIntro(containerEl, { onStartCamera, onOpenArmory, .
     <div class="intro-content">
       <span class="intro-badge">Hand Boss 3D</span>
       <h1 class="intro-title">Cyber <em>Boss Battle</em></h1>
-      <p class="intro-sub">Dùng hai tay trước camera để chiến đấu.</p>
+      <p class="intro-sub">Di chuyển bằng hai tay, cần ảo hoặc WASD. Lướt né bằng Shift.</p>
       <div class="pose-hints">
         <span>👌 Chụm bắn</span><span>✊ Nắm đỡ</span><span>🖐 Xòe tung chiêu</span>
       </div>
       <div class="result-actions-row">
         <button type="button" class="btn-primary" data-start-btn>Bật Camera &amp; Chiến</button>
+        <button type="button" class="btn-ghost" data-quick>Chơi không camera</button>
         <button type="button" class="btn-ghost" data-intro-armory-btn>Kho Skill</button>
       </div>
       <div class="app-actions"></div>
       <p class="intro-error" role="alert" data-intro-error></p>
     </div>
     <div class="intro-hand-prompt hidden" data-hand-prompt>
-      <div class="intro-prompt-text">✋ Giơ 2 bàn tay lên để vào trận!</div>
+      <div class="intro-prompt-text" role="status"></div>
       <div class="progress-track">
         <div class="progress-fill" data-ready-fill></div>
+      </div>
+      <div class="result-actions-row">
+        <button type="button" class="btn-ghost" data-quick>Chơi không camera</button>
+        <button type="button" class="btn-ghost" data-cancel>Quay lại</button>
       </div>
     </div>
   `;
@@ -50,10 +55,13 @@ export function createLandingIntro(containerEl, { onStartCamera, onOpenArmory, .
   const startBtn = el.querySelector('[data-start-btn]');
   const armoryBtn = el.querySelector('[data-intro-armory-btn]');
   const handPrompt = el.querySelector('[data-hand-prompt]');
+  const promptText = el.querySelector('.intro-prompt-text');
   const readyFill = el.querySelector('[data-ready-fill]');
   const errorText = el.querySelector('[data-intro-error]');
 
   startBtn.addEventListener('click', () => onStartCamera?.());
+  el.querySelector('[data-cancel]').addEventListener('click', onStartCamera);
+  el.querySelectorAll('[data-quick]').forEach(btn => btn.addEventListener('click', onQuickPlay));
   armoryBtn.addEventListener('click', () => onOpenArmory?.());
 
   return {
@@ -67,9 +75,12 @@ export function createLandingIntro(containerEl, { onStartCamera, onOpenArmory, .
       el.inert = true;
       el.classList.add('hidden');
     },
-    setLoading(loading) {
-      startBtn.disabled = loading;
-      startBtn.textContent = loading ? 'Đang mở Camera...' : 'Bật Camera & Chiến';
+    setLoading(message) {
+      if (el.classList.contains('hidden')) return;
+      showcase.hide();
+      handPrompt.classList.remove('hidden');
+      readyFill.style.width = '0%';
+      promptText.textContent = message;
     },
     setError(message) {
       errorText.textContent = message || '';
@@ -77,7 +88,7 @@ export function createLandingIntro(containerEl, { onStartCamera, onOpenArmory, .
     setCameraReady(ready) {
       if (ready) showcase.hide();
       else if (!el.classList.contains('hidden')) showcase.show();
-      startBtn.style.display = ready ? 'none' : '';
+      promptText.textContent = '✋ Giơ 2 bàn tay lên để vào trận!';
       handPrompt.classList.toggle('hidden', !ready);
     },
     setReadyProgress(ratio) {
