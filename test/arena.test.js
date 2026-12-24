@@ -26,11 +26,9 @@ test('walking, dashing and hand movement stay bounded and release without recent
   assert.equal(m.pose.z,ARENA.front);
   assert.equal(m.reset().cooldown,0);
   const hands = {arms:[{},{}],x:-.9,y:.25};
-  assert.ok(m.update(.01,hands).started);
-  m.update(2,hands);
-  assert.equal(m.update(.01,hands).started,false);
-  m.update(.1,{...hands,x:0});
-  assert.ok(m.update(.01,hands).started);
+  assert.equal(m.update(.1,hands).started,false);
+  assert.equal(m.pose.x,0);
+  assert.ok(m.update(.01,{dash:true}).started);
   m.stop();
   assert.equal(m.update(.01).invulnerable,false);
   assert.equal(m.pose.vx,0);

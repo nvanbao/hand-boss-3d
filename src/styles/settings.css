@@ -1,0 +1,159 @@
+.mode-select, .settings-presets, .key-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .56rem;
+  width: 100%;
+}
+
+.mode-select button, .control-settings button {
+  color: #edf6ff;
+  background: #0b172cef;
+  border: .07rem solid #62809f;
+  border-radius: .65rem;
+  font: inherit;
+  font-weight: 700;
+  padding: .75rem;
+  cursor: pointer;
+}
+
+.mode-select button {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: .3rem;
+  text-align: left;
+  border-top: .17rem solid var(--accent);
+}
+
+.mode-select small {
+  font-weight: 800;
+  color: var(--accent);
+  font-size: clamp(.58rem, 1.35vmin, .81rem);
+  letter-spacing: .06rem;
+}
+
+.mode-select strong {
+  font-size: clamp(.9rem, 2.35vmin, 1.35rem);
+}
+
+.mode-select span {
+  color: #bfcee2;
+  font-size: clamp(.68rem, 1.45vmin, .85rem);
+}
+
+.mode-select button:hover, .control-settings button:hover,
+.control-settings button[aria-pressed=true] {
+  color: #7df4ff;
+  border-color: currentColor;
+  background: #152d43;
+}
+
+.control-settings {
+  margin: auto;
+  padding: clamp(.8rem, 3vmin, 1.6rem);
+  background: #091222;
+  color: #e6efff;
+  border: .08rem solid #5087aa;
+  border-radius: 1rem;
+  width: min(94dvw, 33rem);
+  max-height: 90dvh;
+  overflow: auto;
+}
+
+.control-settings::backdrop {
+  background: #040818da;
+}
+
+.control-settings [hidden] { display: none; }
+
+.settings-top, .key-grid button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+}
+
+.control-settings button, .control-settings p {
+  font-size: clamp(.74rem, 1.8vmin, .91rem);
+}
+
+.control-settings p {
+  color: #bccfe6;
+  line-height: 1.45;
+  margin: .5rem 0;
+}
+
+.control-settings kbd {
+  font-weight: bold;
+  color: #79efff;
+  font-size: .88rem;
+}
+
+.control-settings button {
+  padding: .6rem .72rem;
+}
+
+.control-settings [data-swap], .settings-presets, .key-grid {
+  margin-top: .78rem;
+}
+
+.hand-roles {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-end;
+  padding-bottom: .45rem;
+  background: linear-gradient(90deg, transparent 49.8%, #e2f5ffa1 50%, transparent 50.2%);
+}
+
+.hand-roles.swapped { flex-direction: row-reverse; }
+
+.hand-roles span, .gesture-strip span, .battle-hud .cam-status-mini {
+  background: #061224db;
+  border-radius: .42rem;
+  color: #95f6ff;
+  padding: .3rem .5rem;
+  font-size: clamp(.65rem, 1.6vmin, .92rem);
+  font-weight: 700;
+}
+
+.hand-roles [data-hit-role] { color: #ffcf83; }
+.gesture-strip, .hand-mode .radial-bar, .hand-mode .move-pad { display: none; }
+
+.hand-mode .gesture-strip {
+  display: flex;
+  gap: .28rem;
+  flex-wrap: wrap;
+}
+
+.hand-mode .player-panel { max-width: 100%; }
+.battle-hud .event-banner { background-color: #090f21dc; }
+.battle-hud .btn-cam-mini { background: #071626e6; }
+.battle-hud .cam-status-mini { font-size: .7rem; }
+.battle-hud .action-name { background: #091120dc; padding: .05rem .18rem; }
+.tutorial-screen { overflow-y: auto; justify-content: safe center; }
+
+@media (orientation: landscape) {
+  .hand-mode .boss-hp-wrap { width: 57%; align-self: flex-start; }
+  .app-shell .camera-panel { width: clamp(10rem, 22dvw, 23rem); max-width: 32%; }
+  .hand-mode .gesture-strip { max-width: 52%; justify-content: flex-end; }
+}
+
+@media (orientation: portrait) {
+  .hand-mode .gesture-strip { margin: auto; }
+  .showcase-active .intro-content .result-actions-row { order: 0; }
+  .showcase-active .intro-sub { display: none; }
+  .mode-select button { padding: .53rem; }
+  .mode-select span { font-size: .65rem; }
+  .battle-hud .action-name { font-size: clamp(.44rem, 2.05vmin, .69rem); }
+}
+
+@media (max-height: 34rem) {
+  .mode-select span, .intro-sub { display: none; }
+  .mode-select button { padding: .46rem; }
+  .control-settings { width: min(94dvw, 43rem); }
+  .battle-hud .cam-status-mini { display: none; }
+}

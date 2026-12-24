@@ -304,6 +304,28 @@ export function createCombatSystem({
         handleParried();
       }
     },
+    leave() {
+      matchState = 'IDLE';
+      bossAI.stop();
+      clearAttack();
+      beamClash.reset();
+      vfx.setShieldActive(false);
+      vfx.updateBeamClash(false);
+      vfx.updateChargeParticles(false,0,playerRig.getAnchor('chest'));
+      // Expire travelling effects while damage handlers are inactive.
+      vfx.update(10);
+      vfx.update(1);
+      movePlayer(movement.reset());
+      playerRig.setArmPose(null);
+      playerRig.setGuarding(false);
+      playerRig.setChargeLevel(0);
+      aiDirector?.reset();
+      environment.setEnraged(false);
+      hud.hideResult();
+      hud.setClashState(false);
+      hud.setCombo(0);
+      arReticle?.hide();
+    },
     start: restart,
     restart,
     isClashing: () => beamClash.isActive(),
@@ -329,6 +351,7 @@ export function createCombatSystem({
 
       // Phát hiện 1 lần vung tay chém mới
       let slashedThisFrame = Boolean(slashState?.manual);
+      if (slashState?.seq < lastSlashSeq) lastSlashSeq = 0;
       if (slashState && slashState.seq > lastSlashSeq) {
         lastSlashSeq = slashState.seq;
         slashedThisFrame = true;

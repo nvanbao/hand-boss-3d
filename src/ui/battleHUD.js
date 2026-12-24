@@ -16,7 +16,9 @@ const GESTURE_CLASS_MAP = {
 export function createBattleHUD({
   cameraPanelEl,
   arenaPanelEl,
-  onToggleCamera,
+  onSettings,
+  onExit,
+  bindings,
   onToggleMute,
   onOpenArmory,
   onRestart
@@ -33,8 +35,12 @@ export function createBattleHUD({
 
   const placeholder = document.createElement('div');
   placeholder.className = 'camera-placeholder';
-  placeholder.textContent = 'Nhấn "BẬT CAMERA" để chiến bằng 2 tay';
+  placeholder.textContent = 'Đang mở camera…';
   cameraPanelEl.appendChild(placeholder);
+  const roles = document.createElement('div');
+  roles.className = 'hand-roles';
+  roles.innerHTML = '<span data-move-role>Di chuyển</span><span data-hit-role>Chiến đấu</span>';
+  cameraPanelEl.appendChild(roles);
 
   const flashEl = document.createElement('div');
   flashEl.className = 'screen-flash';
@@ -47,7 +53,7 @@ export function createBattleHUD({
   const clashHud = document.createElement('div');
   clashHud.className = 'clash-hud hidden';
   clashHud.innerHTML = `
-    <div class="clash-title">⚡ ĐỌ CHƯỞNG! XÒE 2 TAY HOẶC GIỮ ULT (L)</div>
+    <div class="clash-title"></div>
     <div class="clash-track">
       <div class="clash-fill-player" data-clash-fill></div>
     </div>
@@ -78,7 +84,7 @@ export function createBattleHUD({
       <div class="move-pad" data-stick aria-label="Kéo để di chuyển"><span></span></div>
       <div class="player-panel">
         <div class="cam-control-row">
-          <button type="button" class="btn-cam-mini" data-cam-btn>Bật Camera</button>
+          <button type="button" class="btn-cam-mini" data-settings>⚙ Cài đặt</button>
           <button type="button" class="btn-cam-mini" data-mute-btn>🔊</button>
           <button type="button" class="btn-cam-mini" data-armory-btn>⚡ Kho Skill</button>
           <span class="cam-status-mini" data-cam-status>Sẵn sàng</span>
@@ -94,6 +100,11 @@ export function createBattleHUD({
         </div>
       </div>
 
+      <div class="gesture-strip">
+        <span data-live-gesture>Hai tay</span>
+        <span data-hand-dash>✌ Lướt</span>
+        <span data-hand-ult>🖐 Ult</span>
+      </div>
       <div class="radial-bar">
         <button type="button" class="radial-slot dash" data-action="DASH" aria-label="Lướt né (Shift)">
           <span class="radial-inner"><span class="radial-icon">➤</span><span class="radial-text" data-dash-time>Shift</span></span>
@@ -152,6 +163,7 @@ export function createBattleHUD({
       <div class="result-unlock-toast" data-unlock-toast></div>
       <div class="result-actions-row">
         <button type="button" class="btn-primary" data-restart-btn>Chơi lại</button>
+        <button type="button" class="btn-ghost" data-exit>Đổi chế độ</button>
         <button type="button" class="btn-cam-mini" data-res-armory-btn>⚡ Kho Skill</button>
         <button type="button" class="btn-ghost" data-share-btn>Sao chép</button>
       </div>
@@ -164,7 +176,10 @@ export function createBattleHUD({
   const camBadge = camTopBar.querySelector('[data-cam-badge]');
   const latencyPill = camTopBar.querySelector('[data-latency-pill]');
   const fpsPill = camTopBar.querySelector('[data-fps-pill]');
-  const camBtn = hudEl.querySelector('[data-cam-btn]');
+  const live = hudEl.querySelector('[data-live-gesture]');
+  const handDash = hudEl.querySelector('[data-hand-dash]');
+  const handUlt = hudEl.querySelector('[data-hand-ult]');
+  let handMode = false;
   const muteBtn = hudEl.querySelector('[data-mute-btn]');
   const armoryBtn = hudEl.querySelector('[data-armory-btn]');
   const camStatus = hudEl.querySelector('[data-cam-status]');
@@ -201,7 +216,8 @@ export function createBattleHUD({
   let lastBorderClass = '';
   let shareSummary = '';
 
-  camBtn.addEventListener('click', () => onToggleCamera?.());
+  hudEl.querySelector('[data-settings]').onclick = onSettings;
+  resultEl.querySelector('[data-exit]').onclick = onExit;
   muteBtn.addEventListener('click', () => {
     const muted = onToggleMute?.();
     muteBtn.textContent = muted ? '🔇' : '🔊';
@@ -219,6 +235,22 @@ export function createBattleHUD({
   });
 
   return {
+    configure(hands) {
+      handMode = hands;
+      hudEl.classList.toggle('hand-mode',hands);
+      roles.classList.toggle('swapped',bindings.swapped);
+      clashHud.querySelector('.clash-title').textContent = hands
+        ? 'ĐỌ CHƯỞNG · Xòe tay chiến đấu' : 'ĐỌ CHƯỞNG · Giữ Ult hoặc '+bindings.name('DOUBLE_OPEN_PALM');
+      const actions = {DOUBLE_PINCH:'Bắn',DOUBLE_FIST:'Đỡ',DOUBLE_OPEN_PALM:'Ult',SLASH:'Chém',DASH:'Lướt'};
+      for (const button of hudEl.querySelectorAll('[data-action]')) {
+        const id = button.dataset.action;
+        const label = actions[id]+' · '+bindings.name(id);
+        button.setAttribute('aria-label',label);
+        button.querySelector('.action-name').textContent = id === 'DASH' ? 'Lướt' : label;
+      }
+      camStatus.textContent = hands ? 'Xòe đi · Nắm dừng' :
+        ['UP','LEFT','DOWN','RIGHT'].map(action => bindings.name(action)).join(' ')+' · Di chuyển';
+    },
     showCameraFeed() {
       placeholder.classList.add('hidden');
     },
@@ -239,21 +271,8 @@ export function createBattleHUD({
       camDot.classList.toggle('live', isLive);
       camDot.classList.toggle('error', isError);
       placeholder.classList.toggle('hidden', isLive);
-      camBtn.classList.toggle('live', isLive);
-
-      if (isLoading) {
-        camBadge.textContent = 'LOAD';
-        camBtn.textContent = 'Hủy tải';
-      } else if (isLive) {
-        camBadge.textContent = delegate ? `LIVE • ${delegate}` : 'LIVE';
-        camBtn.textContent = 'Tắt Camera';
-      } else {
-        camBadge.textContent = isError ? 'ERR' : 'OFFLINE';
-        camBtn.textContent = 'Bật Camera';
-      }
-
-      camStatus.classList.toggle('error', isError);
-      camStatus.textContent = message || (isLive ? 'Đang theo dõi 2 tay' : 'Sẵn sàng');
+      camBadge.textContent = isLive ? 'LIVE · '+delegate : isLoading ? 'LOAD' : isError ? 'ERR' : 'OFF';
+      camStatus.textContent = message;
     },
     setCameraGestureBorder(activeGesture) {
       const next = GESTURE_CLASS_MAP[activeGesture] || '';
@@ -317,10 +336,16 @@ export function createBattleHUD({
     hideResult() {
       resultEl.classList.add('hidden');
     },
-    update({ combat, fps, visionLatencyMs = 0 }) {
+    update({ combat, fps, vision, visionLatencyMs = 0 }) {
+      if (handMode) {
+        live.textContent = !vision.handsDetected ? 'Mỗi bên một tay' :
+          ({DOUBLE_PINCH:'👌 Bắn',DOUBLE_FIST:'✊ Đỡ',DOUBLE_OPEN_PALM:'🖐 Tụ lực'})[vision.activeGesture] || '👌 Bắn · ✊ Đỡ';
+        handDash.textContent = '✌ '+(combat.dashCooldown > 0 ? combat.dashCooldown.toFixed(1)+'s' : 'Lướt');
+        handUlt.textContent = '🖐 '+(combat.ultCd > 0 ? combat.ultCd.toFixed(1)+'s' : 'Ult');
+      }
       const remaining = combat.dashCooldown;
       dash.style.setProperty('--cd-pct', (100-100*remaining/DASH_COOLDOWN)+'%');
-      dashTime.textContent = remaining > 0 ? Math.max(.1,remaining).toFixed(1) : 'Shift';
+      dashTime.textContent = remaining > 0 ? Math.max(.1,remaining).toFixed(1) : bindings.name('DASH');
       const bossPct = Math.max(0, (combat.bossHp / combat.bossMaxHp) * 100);
       const playerPct = Math.max(0, (combat.playerHp / combat.playerMaxHp) * 100);
 

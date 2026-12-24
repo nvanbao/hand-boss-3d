@@ -22,6 +22,8 @@ import { createBossAI } from './scene3d/bossAI.js';
 import { createVFXSystem } from './scene3d/vfxSystem.js';
 import { createCameraSession } from './vision/cameraSession.js';
 import { createManualControls } from './ui/manualControls.js';
+import { createKeyBindings } from './core/keyBindings.js';
+import { createControlSettings } from './ui/controlSettings.js';
 import { createLandingIntro } from './ui/landingIntro.js';
 import { createMicroTutorial } from './ui/microTutorial.js';
 import { createBattleHUD } from './ui/battleHUD.js';
@@ -75,10 +77,12 @@ function mountApp() {
     onShieldChange: (active) => bossRig.setAdaptiveShield(active)
   });
 
+  const bindings = createKeyBindings();
+  const settings = createControlSettings(arenaPanelEl,bindings,refreshControls,exitBattle);
   const hud = createBattleHUD({
     cameraPanelEl,
     arenaPanelEl,
-    onToggleCamera: handleToggleCamera,
+    bindings, onSettings: showSettings, onExit: exitBattle,
     onToggleMute: () => toggleAudioMute(),
     onOpenArmory: () => armoryPanel.open(),
     onRestart: () => stateManager.setState('BATTLE')
@@ -86,11 +90,12 @@ function mountApp() {
 
   const landingIntro = createLandingIntro(arenaPanelEl, {
     playerRig, bossRig, cameraFX: arena.cameraFX,
+    onSettings: showSettings,
     onStartCamera: handleToggleCamera,
     onQuickPlay() {
       camera.stop();
       stateManager.setState('BATTLE');
-      hud.showBanner('Kéo cần hoặc WASD · Shift lướt né', 'parry', 1800);
+      hud.showBanner('Kéo cần hoặc dùng phím · '+bindings.name('DASH')+' lướt né', 'parry', 1800);
     },
     onOpenArmory: () => armoryPanel.open()
   });
@@ -98,12 +103,39 @@ function mountApp() {
   const microTutorial = createMicroTutorial(arenaPanelEl, {
     onComplete: () => stateManager.setState('BATTLE')
   });
-  const manual = createManualControls(arenaPanelEl, stateManager);
+  const manual = createManualControls(arenaPanelEl,stateManager,bindings,
+    () => !camera.active && !settings.open);
   const camera = createCameraSession({
     videoEl, overlayCanvasEl, hud, intro: landingIntro,
     isClashing: () => combat?.isClashing(),
-    preferCPU: () => reduced
+    preferCPU: () => reduced,
+    swapped: () => bindings.swapped,
+    paused: () => settings.open,
+    onFailure(message) {
+      if (stateManager.getState() === 'TUTORIAL') stateManager.setState('INTRO');
+      if (stateManager.getState() === 'BATTLE') {
+        refreshControls();
+        hud.showBanner(message+' · Dùng phím hoặc cảm ứng','telegraph',3700);
+      }
+    }
   });
+
+  function showSettings() {
+    manual.reset();
+    settings.show(stateManager.getState() === 'BATTLE',camera.active);
+  }
+  function refreshControls() {
+    landingIntro.setRoles(bindings.swapped);
+    hud.configure(camera.active);
+    camera.reset();
+  }
+  function exitBattle() {
+    stopAmbient();
+    camera.stop();
+    combat.leave();
+    stateManager.setState('INTRO');
+  }
+  refreshControls();
 
   const combatHandlersRef = {};
   bossAI = createBossAI({
@@ -145,8 +177,9 @@ function mountApp() {
     } else if (next === 'TUTORIAL') {
       bossAI.stop();
       arena.cameraFX.setMode('BATTLE');
-      microTutorial.show();
+      microTutorial.show(bindings.swapped);
     } else if (next === 'BATTLE') {
+      refreshControls();
       hud.show();
       startAmbient();
       combat.start();
@@ -167,6 +200,7 @@ function mountApp() {
   arena.cameraFX.setMode('INTRO');
 
   loop.onTick(({ dt, now, fps }) => {
+    if (settings.open) return;
     const appState = stateManager.getState();
     if (appState === 'INTRO' && !camera.active) {
       // Save GPU time for model loading. Only animate the visible preview.
@@ -206,7 +240,7 @@ function mountApp() {
 
     if (now - lastHud >= 50) {
       lastHud = now;
-      hud.update({ combat: combatHudState, fps: Math.round(fps), visionLatencyMs: latencyMs });
+      hud.update({ combat: combatHudState, vision, fps: Math.round(fps), visionLatencyMs: latencyMs });
     }
   });
 

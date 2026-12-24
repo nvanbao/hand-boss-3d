@@ -28,6 +28,9 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX }) {
     });
     cameraFX.focusModel(rig.group);
     name.textContent = rig.group.name;
+    el.querySelector('[data-lore]').textContent = index
+      ? 'Dạ Xoa trỗi dậy từ thành cổ, gọi mưa lửa xuống thung lũng.'
+      : 'Giữa biển cát, Bạch Hồ giữ cửa ải cuối cùng trước đội quân Dạ Xoa.';
     number.textContent = index ? '02 / 02' : '01 / 02';
     action.textContent = index ? 'Biến hình' : 'Vung kiếm';
     el.classList.toggle('show-boss',Boolean(index));

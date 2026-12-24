@@ -1,45 +1,48 @@
 import { readArmPose } from './armPose.js';
 
-/**
- * Theo dõi vị trí không gian 2 bàn tay (chuẩn hóa lật gương -1..1)
- * để điều khiển VR-AR Camera Parallax & lướt né ngang (Spatial Dodge).
- */
+function axis(value) {
+  return Math.sign(value)*Math.min(1, Math.max(0,(Math.abs(value)-.21)/.42));
+}
+
+// Mirrored half-frame joystick. The V must be released before the next dash.
 export function createSpatialTracker() {
-  let smoothX = 0;
-  let smoothY = 0;
-
+  let since, released, armed, x, z, previous;
+  function reset() {
+    since = released = null;
+    armed = true;
+    previous = '';
+    x = z = 0;
+  }
+  reset();
   return {
-    reset() {
-      smoothX = 0;
-      smoothY = 0;
-    },
-    update(landmarksList, dt = 0.016) {
-      let targetX = 0;
-      let targetY = 0;
-
-      if (Array.isArray(landmarksList) && landmarksList.length > 0) {
-        let sumX = 0;
-        let sumY = 0;
-        let count = 0;
-        for (const lm of landmarksList) {
-          if (lm && lm[9]) {
-            // Lật gương để tay người chơi qua trái -> nhân vật qua trái
-            sumX += 1 - lm[9].x;
-            sumY += lm[9].y;
-            count += 1;
-          }
-        }
-        if (count > 0) {
-          targetX = ((sumX / count) - 0.5) * 2.2;
-          targetY = ((sumY / count) - 0.5) * 2.0;
+    reset,
+    update(landmarks, hand, state, swapped, now, dt) {
+      const pose = state === 'VICTORY' ? 'dash' :
+        state === 'OPEN_PALM' || state === 'POINT' ? 'walk' : '';
+      const palm = hand?.[9];
+      let dash = false;
+      if (pose !== 'dash') {
+        released ??= now;
+        if (now-released >= 150) armed = true;
+      } else released = null;
+      if (pose !== previous) {
+        previous = pose;
+        since = now;
+      }
+      if (palm) {
+        const smoothing = since === now ? 1 : 1-Math.exp(-dt*15);
+        x += (((swapped ? .25 : .75)-palm.x)*3.8-x)*smoothing;
+        z += ((palm.y-.5)*2-z)*smoothing;
+        if (pose === 'dash' && armed && now-since >= 75) {
+          dash = true;
+          armed = false;
         }
       }
-
-      const alpha = Math.min(1, dt * 7);
-      smoothX += (Math.max(-1, Math.min(1, targetX)) - smoothX) * alpha;
-      smoothY += (Math.max(-1, Math.min(1, targetY)) - smoothY) * alpha;
-
-      return { x: smoothX, y: smoothY, arms: readArmPose(landmarksList) };
+      const walk = pose === 'walk' && now-since >= 65;
+      return {
+        arms: readArmPose(landmarks), dash,
+        move: walk || dash ? { x:axis(x), z:axis(z) } : null
+      };
     }
   };
 }

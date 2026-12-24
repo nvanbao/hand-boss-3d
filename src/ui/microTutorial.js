@@ -5,22 +5,24 @@ export function createMicroTutorial(containerEl, { onComplete }) {
   const el = document.createElement('section');
   el.className = 'overlay-screen tutorial-screen hidden';
   el.innerHTML = `
-    <h2 class="tutorial-title">Thử nhanh 3 thế tay</h2>
+    <h2 class="tutorial-title" data-move-guide></h2>
+    <p>Xòe để di chuyển · Nắm để dừng · ✌ Chữ V để lướt</p>
+    <p data-fight-guide></p>
     <div class="tutorial-grid">
       <div class="tutorial-card" data-card="DOUBLE_PINCH">
         <span class="tutorial-emoji">👌</span>
         <span class="tutorial-name">Attack</span>
-        <span class="tutorial-desc">2 tay chụm</span>
+        <span class="tutorial-desc">Chụm để bắn</span>
       </div>
       <div class="tutorial-card" data-card="DOUBLE_FIST">
         <span class="tutorial-emoji">✊</span>
         <span class="tutorial-name">Guard / Parry</span>
-        <span class="tutorial-desc">2 nắm gần nhau</span>
+        <span class="tutorial-desc">Nắm để đỡ</span>
       </div>
       <div class="tutorial-card" data-card="DOUBLE_OPEN_PALM">
         <span class="tutorial-emoji">🖐</span>
         <span class="tutorial-name">Ultimate</span>
-        <span class="tutorial-desc">2 tay xòe</span>
+        <span class="tutorial-desc">Giữ xòe để tung chiêu</span>
       </div>
     </div>
     <button type="button" class="btn-ghost" data-skip-btn>Vào trận ngay</button>
@@ -42,7 +44,9 @@ export function createMicroTutorial(containerEl, { onComplete }) {
   });
 
   return {
-    show() {
+    show(swapped) {
+      el.querySelector('[data-move-guide]').textContent = (swapped ? 'Tay phải' : 'Tay trái')+' · Di chuyển';
+      el.querySelector('[data-fight-guide]').textContent = (swapped ? 'Tay trái' : 'Tay phải')+' · Vung nhanh bàn tay xòe để chém';
       doneSet.clear();
       Object.values(cards).forEach((card) => card.classList.remove('done'));
       el.classList.remove('hidden');
