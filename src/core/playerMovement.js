@@ -15,12 +15,17 @@ export function createPlayerMovement(spawn) {
   const pose = {};
   let dashLeft, dashX, dashZ, safeLeft, armed;
 
-  function reset() {
-    Object.assign(pose, {
-      x: startX, z: startZ, vx: 0, vz: 0, cooldown: 0,
-      dashing: false, invulnerable: false, started: false
-    });
+  function stop() {
     dashLeft = safeLeft = dashX = dashZ = 0;
+    pose.vx = pose.vz = 0;
+    pose.dashing = pose.invulnerable = pose.started = false;
+  }
+
+  function reset() {
+    stop();
+    pose.x = startX;
+    pose.z = startZ;
+    pose.cooldown = 0;
     armed = true;
     return pose;
   }
@@ -66,5 +71,5 @@ export function createPlayerMovement(spawn) {
     return pose;
   }
 
-  return { pose, reset, update };
+  return { pose, reset, stop, update };
 }

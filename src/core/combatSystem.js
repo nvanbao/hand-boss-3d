@@ -89,8 +89,7 @@ export function createCombatSystem({
 
   function finishMatch(resultType) {
     matchState = resultType;
-    movement.pose.vx = movement.pose.vz = 0;
-    movement.pose.dashing = movement.pose.invulnerable = false;
+    movement.stop();
     bossAI.stop();
     clearAttack();
     vfx.setShieldActive(false);
@@ -152,8 +151,7 @@ export function createCombatSystem({
       clearAttack();
       guarding = wasGuarding = false;
       playerRig.setGuarding(false);
-      movement.pose.vx = movement.pose.vz = 0;
-      movement.pose.dashing = movement.pose.invulnerable = false;
+      movement.stop();
       aiDirector?.breakShield();
       aiDirector?.notifyClash();
       cameraFX.setMode('CLASH');

@@ -19,7 +19,8 @@ test('walking, dashing and hand movement stay bounded and release without recent
   assert.equal(m.update(.1).x,x);
   assert.ok(m.update(.1,{...diagonal,dash:true}).invulnerable);
   assert.equal(m.update(.2,{dash:true}).started,false);
-  assert.equal(m.pose.invulnerable,false);
+  assert.equal(m.pose.invulnerable,true);
+  assert.equal(m.update(.06).invulnerable,false);
   m.update(2,diagonal);
   assert.equal(m.pose.x,ARENA.right);
   assert.equal(m.pose.z,ARENA.front);
@@ -30,6 +31,9 @@ test('walking, dashing and hand movement stay bounded and release without recent
   assert.equal(m.update(.01,hands).started,false);
   m.update(.1,{...hands,x:0});
   assert.ok(m.update(.01,hands).started);
+  m.stop();
+  assert.equal(m.update(.01).invulnerable,false);
+  assert.equal(m.pose.vx,0);
 });
 
 test('touch pad ignores second finger, clamps direction and releases on cancel', () => {
