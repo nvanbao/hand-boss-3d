@@ -1,4 +1,4 @@
-import { createInstallPrompt } from './installPrompt.js';
+import { createFullscreenButton } from './fullscreenButton.js';
 import { createCharacterShowcase } from './characterShowcase.js';
 
 /**
@@ -52,7 +52,7 @@ export function createLandingIntro(containerEl, { onStartCamera, onQuickPlay, on
     </div>
   `;
   containerEl.appendChild(el);
-  createInstallPrompt(el.querySelector('.app-actions'));
+  createFullscreenButton(el.querySelector('.app-actions'));
   const showcase = createCharacterShowcase(el, actors);
   showcase.show();
 

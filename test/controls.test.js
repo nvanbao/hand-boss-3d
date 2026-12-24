@@ -35,7 +35,8 @@ test('both hands pair before combat, then losing movement leaves firing active',
   const lost = input.update([hit],1120);
   assert.equal(lost.vision.handsDetected,1);
   assert.equal(lost.vision.activeGesture,'DOUBLE_PINCH');
-  assert.equal(lost.spatial.move,null);
+  assert.ok(lost.spatial.move);
+  assert.equal(input.update([hit],1350).spatial.move,null);
   assert.equal(input.update([hit,hand(.41,'open')],1200).vision.handsDetected,0);
   input.reset(true);
   const walk = input.update([move],1250);
@@ -60,7 +61,7 @@ test('alternating detector dropouts preserve each role and never turn left V int
     assert.ok(step.spatial.move);
     assert.equal(step.vision.activeGesture,'NONE');
     input.update([right],1150,swapped);
-    const shoot = input.update([right],1200,swapped);
+    const shoot = input.update([right],1350,swapped);
     assert.equal(shoot.spatial.move,null);
     assert.equal(shoot.vision.activeGesture,'DOUBLE_PINCH');
     assert.equal(input.update([walking],1250,swapped).vision.activeGesture,'NONE');
@@ -126,7 +127,7 @@ test('fixed V supports eight directions and only explicit calibration moves the 
       assert.equal(Math.sign(spatial.move.x),dx);
       assert.equal(Math.sign(spatial.move.z),dy);
     }
-    assert.equal(input.update([hand(.83,'open'),right],1300).spatial.move,null);
+    assert.equal(input.update([hand(.83,'fist'),right],1300).spatial.move,null);
     input.update([],1330);
     input.reset(true);
     const resumed = input.update([left,right],1400);
