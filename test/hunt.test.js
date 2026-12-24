@@ -109,9 +109,24 @@ test('stationary and moving hunts survive wave transitions and lead to winnable 
     }
     assert.equal(scout.root.visible,false);
     assert.equal(bossRig.group.visible,true);
-    for (let frame=0;frame<300 && !result;frame++) tick();
-    assert.equal(result?.type,'VICTORY');
-    assert.equal(result.advance,i<4);
-    assert.equal(result.finale,i===4);
+    let info;
+    for (let frame=0;frame<300 && !result && info?.bossHp !== 0;frame++) info = tick();
+    if (i<4) {
+      info = tick();
+      assert.equal(info?.objective,'🎁 Mở Rương kho báu');
+      // Walk to the chest, then into the teleport portal (zero clicking!).
+      for (let f=0;f<100 && info?.objective==='🎁 Mở Rương kho báu';f++) {
+        info = tick({x:-playerRig.group.position.x,z:-1.55-playerRig.group.position.z});
+      }
+      assert.equal(info?.objective,'🌀 Vào Cổng Truyền Tống');
+      for (let f=0;f<100 && campaign.index===i;f++) {
+        info = tick({x:-playerRig.group.position.x,z:-4.8-playerRig.group.position.z});
+      }
+      assert.equal(campaign.index,i+1);
+    } else {
+      assert.equal(result?.type,'VICTORY');
+      assert.equal(result.advance,false);
+      assert.equal(result.finale,true);
+    }
   }
 });

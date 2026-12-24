@@ -63,7 +63,7 @@ export function createHandControls() {
     const attackState = attack && classifySingleHand(attack,world[attackIndex]);
     const moveState = move && classifySingleHand(move,world[landmarks.indexOf(move)]);
     const slash = slashes.update(attackState === 'VICTORY' ? [attack] : [],now);
-    const seal = seals.update(landmarks, now);
+    const seal = seals.update(landmarks, now, world);
     const vision = gestures.update(attackState,now);
     vision.attackIndex = attackIndex;
     vision.handsDetected = Number(!!move)+Number(!!attack);

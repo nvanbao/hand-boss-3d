@@ -170,9 +170,13 @@ export function drawHandEnergyAR(
     const midY = (ay + by) * 0.5;
     const p = Math.max(0.25, sealState.progress || 0);
     const sealR = Math.max(26, Math.min(92, 46 + p * 44));
-    drawMandala(ctx, midX, midY, sealR, spin * 2.2, '#fde047');
-    drawMandala(ctx, midX, midY, sealR * 0.65, -spin * 3.1, '#22d3ee');
-    drawLightning(ctx, ax, ay, bx, by, '#fde047', 10);
+    const sealColor =
+      sealState.sign === 'BIRD' ? '#e879f9' :
+      sealState.sign === 'RAM' ? '#fbbf24' :
+      '#22d3ee';
+    drawMandala(ctx, midX, midY, sealR, spin * 2.2, sealColor);
+    drawMandala(ctx, midX, midY, sealR * 0.65, -spin * 3.1, '#ffffff');
+    drawLightning(ctx, ax, ay, bx, by, sealColor, 10);
   } else if (active === 'DOUBLE_PINCH') {
     drawLightning(ctx,hand[8].x*w,hand[8].y*h,hand[12].x*w,hand[12].y*h,'#ffcf63',6);
   } else if (active === 'DOUBLE_FIST') {

@@ -101,6 +101,15 @@ export function createBattleHUD({
           <div class="hp-track">
             <div class="hp-fill-player" data-player-hp-fill></div>
           </div>
+          <div class="hp-meta">
+            <span data-rage-label>Nộ · HORSE/RAM/BIRD</span>
+            <span data-rage-text>0%</span>
+          </div>
+          <div class="rage-track" data-rage-track>
+            <div class="rage-seg"><div class="rage-seg-fill"></div></div>
+            <div class="rage-seg"><div class="rage-seg-fill"></div></div>
+            <div class="rage-seg"><div class="rage-seg-fill"></div></div>
+          </div>
         </div>
       </div>
 
@@ -198,6 +207,9 @@ export function createBattleHUD({
   const bossHpFill = hudEl.querySelector('[data-boss-hp-fill]');
   const playerHpText = hudEl.querySelector('[data-player-hp-text]');
   const playerHpFill = hudEl.querySelector('[data-player-hp-fill]');
+  const rageLabel = hudEl.querySelector('[data-rage-label]');
+  const rageText = hudEl.querySelector('[data-rage-text]');
+  const rageSegs = [...hudEl.querySelectorAll('.rage-seg')];
   const eventBanner = hudEl.querySelector('[data-event-banner]');
 
   const dash = hudEl.querySelector('[data-action="DASH"]');
@@ -379,6 +391,20 @@ export function createBattleHUD({
         Math.ceil(combat.bossHp)+' / '+combat.bossMaxHp;
       playerHpFill.style.width = `${playerPct}%`;
       playerHpText.textContent = `${Math.ceil(combat.playerHp)} / ${combat.playerMaxHp}`;
+
+      const rageVal = combat.rage || 0;
+      const rageTier = Math.floor(rageVal / 100);
+      rageLabel.textContent =
+        rageTier >= 3 ? 'Nộ 3/3 · BIRD MAX!' :
+        rageTier === 2 ? 'Nộ 2/3 · RAM (Mùi)' :
+        rageTier === 1 ? 'Nộ 1/3 · HORSE (Ngọ)' :
+        'Nộ 0/3 · HORSE/RAM/BIRD';
+      rageText.textContent = `${Math.round(rageVal / 3)}%`;
+      rageSegs.forEach((seg, idx) => {
+        const fill = Math.max(0, Math.min(100, rageVal - idx * 100));
+        seg.classList.toggle('full', fill >= 100);
+        seg.firstElementChild.style.width = `${fill}%`;
+      });
 
       if (combat.equipped) {
         iconAttack.textContent = combat.equipped.attack.icon;

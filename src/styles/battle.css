@@ -61,6 +61,34 @@
   transition: width 120ms ease-out;
 }
 
+/* Thanh Nộ 3 Nấc (Rage Meter) */
+.rage-track {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.2rem;
+  width: 100%;
+  height: clamp(0.36rem, 0.85vmin, 0.52rem);
+}
+
+.rage-seg {
+  border-radius: 99rem;
+  background: rgba(15, 23, 42, 0.88);
+  border: 0.05rem solid rgba(251, 191, 36, 0.35);
+  overflow: hidden;
+}
+
+.rage-seg-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #f59e0b, #fde047);
+  transition: width 120ms ease-out;
+}
+
+.rage-seg.full .rage-seg-fill {
+  background: linear-gradient(90deg, #f97316, #fde047, #ffffff);
+  box-shadow: 0 0 0.65rem rgba(253, 224, 71, 0.85);
+}
+
 .event-banner {
   padding: 0.4rem 1.15rem;
   border-radius: 99rem;
