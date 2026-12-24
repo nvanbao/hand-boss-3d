@@ -96,7 +96,7 @@ export function createLandingIntro(containerEl, { onStartCamera, onQuickPlay, on
     setCameraReady(ready) {
       if (ready) showcase.hide();
       else if (!el.classList.contains('hidden')) showcase.show();
-      promptText.textContent = 'Đặt mỗi tay giữa một nửa khung hình để khóa tâm.';
+      promptText.textContent = 'Giữ hai tay yên, mỗi bên một tay. Vòng xanh là tâm đã khóa.';
       handPrompt.classList.toggle('hidden', !ready);
     },
     setReadyProgress(ratio) {

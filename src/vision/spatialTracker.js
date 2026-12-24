@@ -1,10 +1,11 @@
 import { readArmPose } from './armPose.js';
+import { createPalmAnchor, joystick, palmCenter } from './palmCenter.js';
 
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 
 // Anchor the joystick once per camera session. Releasing the V only brakes.
 export function createSpatialTracker() {
-  let origin = null;
+  const anchor = createPalmAnchor();
   let x, z, ready, centeredAt, started, lastV;
   function brake() {
     x = z = 0;
@@ -12,27 +13,27 @@ export function createSpatialTracker() {
     ready = false;
   }
   function reset(keepCenter = false) {
-    if (!keepCenter) origin = null;
+    if (!keepCenter) anchor.reset();
     brake();
   }
   reset();
 
   function update(landmarks, hand, state, now, dt) {
     const arms = readArmPose(landmarks);
-    const palm = hand?.[9];
-    if (palm && !origin) {
-      // Leave room for all eight directions when a hand first enters at the edge.
-      const half = palm.x>.5 ? .75 : .25;
-      origin = { x:clamp(palm.x,half-.065,half+.065), y:clamp(palm.y,.28,.72) };
+    const palm = palmCenter(hand);
+    const origin = anchor.sample(palm,now);
+    if (!origin) {
+      brake();
+      return { arms, palm, origin:null, dash:false, move:null };
     }
     // Tolerate a short uncertain frame, but stop immediately on a closed hand.
     if (state === 'VICTORY') lastV = now;
     if (!palm || lastV === null || now-lastV > 90 || state === 'FIST' || state === 'OPEN_PALM') {
       brake();
-      return { arms, origin, dash:false, move:null };
+      return { arms, palm, origin, dash:false, move:null };
     }
-    const dx = (origin.x-palm.x)/.115;
-    const dz = (palm.y-origin.y)/.155;
+    const dx = (origin.x-palm.x)/joystick.x;
+    const dz = (palm.y-origin.y)/joystick.y;
     const length = Math.hypot(dx,dz);
     if (started === null) {
       started = now;
@@ -46,11 +47,11 @@ export function createSpatialTracker() {
     const dash = ready && now-started <= 180 && length >= 1.14;
     if (dash || (length >= .34 && now-started > 180)) ready = false;
     if (ready && length < .34) started = now;
-    const gain = clamp((length-.31)/.65,0,1)/Math.max(.001,length);
+    const gain = clamp((length-joystick.deadZone)/.65,0,1)/Math.max(.001,length);
     const smoothing = dash || !gain ? 1 : 1-Math.exp(-dt*26);
     x += (dx*gain-x)*smoothing;
     z += (dz*gain-z)*smoothing;
-    return { arms, dash, origin, move:gain ? {x,z} : null };
+    return { arms, palm, dash, origin, move:gain ? {x,z} : null };
   }
   return {reset,update};
 }

@@ -1,3 +1,5 @@
+import { joystick } from './palmCenter.js';
+
 /**
  * AR Hand Energy Overlay (phong cách Doctor Strange / Iron Man) vẽ trực tiếp
  * lên 2 bàn tay thật trên canvas webcam (không dùng shadowBlur để giữ 60+ FPS).
@@ -85,26 +87,29 @@ export function drawHandEnergyAR(
   const h = canvasEl.height;
   if (!w || !h) return;
 
-  if (spatial?.origin) {
-    const {origin,move,dash} = spatial;
+  if (spatial?.origin || spatial?.palm) {
+    const {origin,palm,dash} = spatial;
     ctx.save();
-    ctx.translate(origin.x*w,origin.y*h);
-    ctx.lineWidth = w*.006;
-    ctx.strokeStyle = dash ? '#ffcf65' : '#66f4ff';
-    ctx.fillStyle = '#09172d77';
-    for (const radius of [.125,.035]) {
-      ctx.beginPath();
-      ctx.arc(0,0,w*radius,0,Math.PI*2);
-      ctx.fill();
-      ctx.stroke();
+    ctx.lineWidth = w*.005;
+    ctx.strokeStyle = !origin || dash ? '#ffcf65' : '#66f4ff';
+    ctx.fillStyle = '#09172d66';
+    if (origin) {
+      for (const r of [1,joystick.deadZone]) {
+        ctx.beginPath();
+        ctx.ellipse(origin.x*w,origin.y*h,joystick.x*w*r,joystick.y*h*r,0,0,Math.PI*2);
+        ctx.fill();
+        ctx.stroke();
+      }
     }
-    if (move) {
+    if (palm) {
+      if (origin) {
+        ctx.beginPath();
+        ctx.moveTo(origin.x*w,origin.y*h);
+        ctx.lineTo(palm.x*w,palm.y*h);
+        ctx.stroke();
+      }
       ctx.beginPath();
-      ctx.moveTo(0,0);
-      ctx.lineTo(-move.x*w*.125,move.z*w*.125);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(-move.x*w*.125,move.z*w*.125,w*.02,0,Math.PI*2);
+      ctx.arc(palm.x*w,palm.y*h,w*.018,0,Math.PI*2);
       ctx.fillStyle = ctx.strokeStyle;
       ctx.fill();
     }

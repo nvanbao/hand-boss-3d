@@ -10,53 +10,36 @@ const HOLD_TIMES_MS = {
 
 const RELEASE_GRACE_MS = 50;
 
-function dist2D(a, b) {
-  const dx = a.x - b.x;
-  const dy = a.y - b.y;
-  return Math.hypot(dx, dy);
+function distance(a,b) {
+  return Math.hypot(a.x-b.x,a.y-b.y,(a.z??0)-(b.z??0));
 }
 
-function isFingerExtended(lm, tipIdx, pipIdx, mcpIdx, palmSize) {
-  const wrist = lm[0];
-  const tipToWrist = dist2D(lm[tipIdx], wrist);
-  const pipToWrist = dist2D(lm[pipIdx], wrist);
-  const tipToMcp = dist2D(lm[tipIdx], lm[mcpIdx]) / palmSize;
-  return tipToWrist > pipToWrist * 1.15 && tipToMcp > 0.55;
+// Measure joint extension in 3D so a palm tilted towards the camera
+// doesn't look like a fist just because its fingertips are foreshortened.
+function finger(lm,base) {
+  const m = lm[base], p = lm[base+1], tip = lm[base+3];
+  const a = distance(m,p), b = distance(p,tip), c = distance(m,tip);
+  if (a*b < 1e-9) return 0;
+  const cosine = (c*c-a*a-b*b)/(2*a*b);
+  const outward = distance(tip,lm[0])/Math.max(.00001,distance(p,lm[0]));
+  if (cosine<-.24 || outward<1.04) return -1;
+  if (cosine>.43 || (cosine>-.08 && outward>1.18)) return 1;
+  return 0;
 }
 
-function isFingerCurled(lm, tipIdx, pipIdx, palmSize) {
-  const wrist = lm[0];
-  const palmCenter = lm[9];
-  const tipToWrist = dist2D(lm[tipIdx], wrist);
-  const pipToWrist = dist2D(lm[pipIdx], wrist);
-  const tipToPalm = dist2D(lm[tipIdx], palmCenter) / palmSize;
-  return tipToWrist <= pipToWrist * 1.12 || tipToPalm < 0.95;
-}
+export function classifySingleHand(image,world) {
+  const lm = world?.length===21 ? world : image;
+  if (!lm || lm.length<21) return 'NEUTRAL';
+  const index = finger(lm,5), middle = finger(lm,9);
+  const ring = finger(lm,13), pinky = finger(lm,17);
 
-export function classifySingleHand(lm) {
-  if (!lm || lm.length < 21) return 'NEUTRAL';
-
-  const palmSize = Math.max(dist2D(lm[0], lm[9]), 1e-5);
-
-  const indexExt = isFingerExtended(lm, 8, 6, 5, palmSize);
-  const middleExt = isFingerExtended(lm, 12, 10, 9, palmSize);
-  const ringExt = isFingerExtended(lm, 16, 14, 13, palmSize);
-  const pinkyExt = isFingerExtended(lm, 20, 18, 17, palmSize);
-
-  const indexCurled = isFingerCurled(lm, 8, 6, palmSize);
-  const middleCurled = isFingerCurled(lm, 12, 10, palmSize);
-  const ringCurled = isFingerCurled(lm, 16, 14, palmSize);
-  const pinkyCurled = isFingerCurled(lm, 20, 18, palmSize);
-
-  // Scissors takes priority. A bent thumb is never a vote for rock.
-  if (indexExt && middleExt && !ringExt && !pinkyExt && ringCurled && pinkyCurled) {
-    return 'VICTORY';
+  if (index===1 && middle===1) {
+    if (ring<=0 && pinky<=0 && (ring<0 || pinky<0)) return 'VICTORY';
+    if (ring===1 && pinky>=0 && distance(lm[4],lm[8])>.28*distance(lm[0],lm[9])) {
+      return 'OPEN_PALM';
+    }
   }
-  if (indexExt && middleExt && ringExt && pinkyExt && dist2D(lm[4],lm[8]) > palmSize*.34) {
-    return 'OPEN_PALM';
-  }
-  if (!indexExt && !middleExt && !ringExt && !pinkyExt &&
-      indexCurled && middleCurled && ringCurled && pinkyCurled) return 'FIST';
+  if (index<0 && middle<0 && ring<0 && pinky<0) return 'FIST';
   return 'NEUTRAL';
 }
 
@@ -68,6 +51,7 @@ export function createGestureClassifier() {
   let candidateSince = 0;
   let activeGesture = 'NONE';
   let lastMatchedActiveAt = 0;
+  let lastCandidateAt = 0;
 
   return {
     reset() {
@@ -75,6 +59,7 @@ export function createGestureClassifier() {
       candidateSince = 0;
       activeGesture = 'NONE';
       lastMatchedActiveAt = 0;
+      lastCandidateAt = 0;
     },
 
     update(attackHand, nowMs) {
@@ -91,6 +76,7 @@ export function createGestureClassifier() {
           candidateSince = nowMs;
         }
 
+        lastCandidateAt = nowMs;
         const requiredHold = HOLD_TIMES_MS[rawGesture] ?? 45;
         const elapsed = Math.max(0, nowMs - candidateSince);
         holdProgress = Math.min(1, elapsed / requiredHold);
@@ -108,8 +94,10 @@ export function createGestureClassifier() {
             activeGesture === 'DOUBLE_OPEN_PALM' ? 1 : holdProgress;
         }
       } else {
-        candidateGesture = 'NONE';
-        candidateSince = nowMs;
+        if (!attackHand || nowMs-lastCandidateAt>85) {
+          candidateGesture = 'NONE';
+          candidateSince = nowMs;
+        }
 
         if (
           activeGesture !== 'NONE' &&

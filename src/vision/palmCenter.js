@@ -1,0 +1,40 @@
+// Shared normalized radii for motion and the ring drawn on the camera feed.
+export const joystick = {x:.115,y:.155,deadZone:.31};
+
+// Wrist and the four knuckles stay stable when the fingers open or close.
+// Use camera coordinates throughout. The canvas and video are mirrored by CSS.
+export function palmCenter(hand) {
+  if (!hand?.[0] || !hand[5] || !hand[9] || !hand[13] || !hand[17]) return null;
+  const center = {x:0,y:0};
+  for (const i of [0,5,9,13,17]) {
+    const weight = i===0 ? .32 : .17;
+    center.x += hand[i].x*weight;
+    center.y += hand[i].y*weight;
+  }
+  return center;
+}
+
+// Wait until the hand settles. Never snap the anchor to a screen column.
+export function createPalmAnchor() {
+  let fixed = null, candidate = null, first, start;
+  return {
+    reset() { fixed = candidate = null; },
+    sample(palm,now) {
+      if (fixed) return fixed;
+      if (!palm) {
+        candidate = null;
+        return null;
+      }
+      if (!candidate || Math.hypot(palm.x-first.x,palm.y-first.y)>.025) {
+        start = now;
+        first = palm;
+        candidate = {...palm};
+      } else {
+        candidate.x += (palm.x-candidate.x)*.4;
+        candidate.y += (palm.y-candidate.y)*.4;
+        if (now-start >= 180) fixed = {...candidate};
+      }
+      return fixed;
+    }
+  };
+}
