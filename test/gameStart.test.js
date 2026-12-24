@@ -1,9 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { createVFXSystem } from '../src/scene3d/vfxSystem.js';
 import { createStateManager } from '../src/core/stateManager.js';
 import { renderRatio } from '../src/scene3d/renderBudget.js';
 import { createManualControls } from '../src/ui/manualControls.js';
 import { startCamera, stopCamera, subscribeVideoFrames } from '../src/vision/cameraFeed.js';
+
+test('overlapping attacks share two particle batches and all hits still resolve', () => {
+  const scene = new THREE.Scene();
+  const vfx = createVFXSystem(scene);
+  const from = new THREE.Vector3(0,1,0);
+  const to = new THREE.Vector3(0,1,-7);
+  const sparks = scene.getObjectByName('sparks');
+  const trail = scene.getObjectByName('bolt-trails');
+  let hits = 0;
+  for (let i=0; i<12; i++) vfx.spawnAttackBolt(from,to,() => hits++);
+  for (let i=0; i<11; i++) vfx.update(1/60);
+  assert.ok(trail.visible && trail.count <= 48);
+  for (let i=0; i<12; i++) vfx.update(1/60);
+  assert.equal(hits,12);
+  assert.equal(sparks.count,72);
+  for (let i=0; i<60; i++) vfx.update(1/60);
+  assert.equal(trail.visible,false);
+  assert.equal(sparks.visible,false);
+  assert.equal(scene.getObjectsByProperty('isInstancedMesh',true).length,2);
+});
 
 test('large displays and high-density phones stay inside their render budget', () => {
   for (const [width,height,dpr] of [[390,844,3],[1920,970,2],[3840,2160,1]]) {

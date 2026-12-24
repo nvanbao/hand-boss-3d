@@ -2,6 +2,12 @@
 
 Web Game đối kháng Boss 3D thời gian thực (Real-time) điều khiển hoàn toàn bằng cử chỉ 2 bàn tay qua Camera, đạt độ trễ cực thấp (100% Client-side) và thiết kế sẵn kiến trúc để đóng gói thành Mobile App (PWA / Capacitor).
 
+## Vào trận
+
+* **Bật Camera & Chiến** để dùng cử chỉ. Cấp quyền, đợi nhận diện sẵn sàng rồi giơ hai tay. Nếu muốn dừng khi đang tải, chọn **Quay lại**.
+* **Chơi không camera** để vào trận ngay bằng các nút trên màn hình hoặc bàn phím. Chế độ này không cần tải mô hình nhận diện. Trong trận có thể bật lại camera.
+* Dùng **J** để bắn, giữ **K** để đỡ, **L** để tung chiêu, **Space** để chém, **A/D** để né. Khi đọ chưởng, giữ **L** hoặc nút **Ult**.
+
 ## 1. Quy tắc Kiến trúc Dự án (BẮT BUỘC)
 
 * **1 Feature / Function = 1 File riêng biệt:** Mỗi khi thêm tính năng, hiệu ứng, cử chỉ hoặc logic mới, bắt buộc tạo một file module riêng (ES Modules) để giữ code sạch, dễ đọc và dễ tiếp nối dự án mà không làm phình to file chính.
@@ -43,7 +49,7 @@ src/
 
 Sau lần tải thành công, Service Worker lưu HTML, JS, CSS, manifest và các icon. Có thể tải lại màn hình chờ khi mất mạng. **Nhận diện tay vẫn cần mạng** để tải WASM MediaPipe 1.5.0 từ jsDelivr và model từ Google Storage. Hình ảnh camera được xử lý trên thiết bị. Bản dev và WebView Capacitor bỏ qua Service Worker.
 
-Game giảm tỉ lệ điểm ảnh xuống 1 và giảm bloom khi máy báo tối đa 4 luồng CPU, tối đa 2 GB RAM hoặc FPS trung bình dưới 45 trong 3 giây. Khi trình duyệt hỗ trợ, game giữ màn hình sáng trong trận và nhả khóa khi ẩn trang hoặc kết thúc trận.
+Game vẽ thẳng vào canvas, giới hạn 1,55 triệu điểm ảnh mỗi khung hình. Máy báo tối đa 4 luồng CPU, tối đa 2 GB RAM hoặc FPS trung bình dưới 45 trong 3 giây sẽ dùng tối đa 850 nghìn điểm ảnh. Khi trình duyệt hỗ trợ, game giữ màn hình sáng trong trận và nhả khóa khi ẩn trang hoặc kết thúc trận.
 
 ### Capacitor 9 · Chuẩn bị dự án
 
@@ -84,7 +90,7 @@ Sau khi sửa mã web, chạy `npm run cap:sync` để build lại và cập nh�
 ## 2. Công nghệ & Yêu cầu Real-time
 
 * **Computer Vision (Zero Backend Latency):** `@mediapipe/tasks-vision` (`HandLandmarker`, GPU delegate, `numHands: 2`). Xử lý 100% trên trình duyệt.
-* **3D Graphics Engine:** `Three.js` (WebGL) kết hợp hậu kỳ phát sáng (`UnrealBloomPass`) theo phong cách Dark Neon / Cyber Arena.
+* **3D Graphics Engine:** `Three.js` (WebGL). Shader trên giáp xử lý màu và ánh sáng trực tiếp, các tia lửa và vệt đạn dùng chung bộ đệm.
 * **Audio Engine (Siêu nhẹ):** `Web Audio API` tổng hợp âm thanh trực tiếp bằng code (không cần tải file âm thanh nặng, phản hồi tức thì).
 * **Build & Mobile Packaging:** Vite + Vanilla JS/TS -> Đóng gói **PWA** (`manifest.json` + Service Worker) hoặc **Capacitor** để xuất file cài đặt Android/iOS.
 * **Tối ưu FPS:** Giới hạn Camera ở `480x360` hoặc `640x480`; tách luồng Vision và Render 60 FPS; chuẩn hóa tọa độ theo kích thước lòng bàn tay và dùng hold-time (~120ms–150ms) để chống nhiễu.

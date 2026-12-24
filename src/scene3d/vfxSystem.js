@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createCombatParticles } from './combatParticles.js';
 
 /**
  * Hệ thống VFX 3D:
@@ -8,6 +9,8 @@ import * as THREE from 'three';
  * - Boss Attack: sóng xung kích / tia năng lượng đỏ lao về phía người chơi.
  */
 export function createVFXSystem(scene) {
+  const particles = createCombatParticles(scene);
+  const { spawnSparks, spawnTrailParticle } = particles;
   const effects = [];
   const bossProjectiles = [];
 
@@ -147,71 +150,6 @@ export function createVFXSystem(scene) {
         const t = Math.min(1, age / duration);
         mesh.scale.setScalar(0.5 + t * maxScale);
         mesh.material.opacity = 1 - t;
-        if (t >= 1) {
-          disposeMesh(mesh);
-          return false;
-        }
-        return true;
-      }
-    });
-  }
-
-  function spawnSparks(pos, color = 0x22d3ee, count = 12) {
-    for (let i = 0; i < count; i += 1) {
-      const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.1, 0.1, 0.1),
-        new THREE.MeshBasicMaterial({
-          color,
-          transparent: true,
-          opacity: 1
-        })
-      );
-      mesh.position.copy(pos);
-      const vel = new THREE.Vector3(
-        (Math.random() - 0.5) * 9,
-        Math.random() * 6 + 1,
-        (Math.random() - 0.5) * 9
-      );
-      scene.add(mesh);
-
-      let age = 0;
-      const life = 0.3 + Math.random() * 0.2;
-      effects.push({
-        update(dt) {
-          age += dt;
-          mesh.position.addScaledVector(vel, dt);
-          vel.y -= 13 * dt;
-          mesh.material.opacity = Math.max(0, 1 - age / life);
-          if (age >= life) {
-            disposeMesh(mesh);
-            return false;
-          }
-          return true;
-        }
-      });
-    }
-  }
-
-  function spawnTrailParticle(pos, color) {
-    const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.11, 6, 6),
-      new THREE.MeshBasicMaterial({
-        color,
-        transparent: true,
-        opacity: 0.78
-      })
-    );
-    mesh.position.copy(pos);
-    scene.add(mesh);
-
-    let age = 0;
-    const life = 0.22;
-    effects.push({
-      update(dt) {
-        age += dt;
-        const t = Math.min(1, age / life);
-        mesh.scale.setScalar(1 - t * 0.7);
-        mesh.material.opacity = 0.78 * (1 - t);
         if (t >= 1) {
           disposeMesh(mesh);
           return false;
@@ -613,6 +551,7 @@ export function createVFXSystem(scene) {
           effects.splice(i, 1);
         }
       }
+      particles.update(dt);
     }
   };
 }
