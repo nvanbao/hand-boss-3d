@@ -9,7 +9,12 @@ export function ensureAudioContext() {
   if (!audioCtx) {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
-    audioCtx = new AudioCtx();
+    try {
+      audioCtx = new AudioCtx();
+    } catch (error) {
+      console.warn('Không mở được âm thanh', error);
+      return null;
+    }
     masterGain = audioCtx.createGain();
     masterGain.gain.value = muted ? 0 : 0.72;
     masterGain.connect(audioCtx.destination);

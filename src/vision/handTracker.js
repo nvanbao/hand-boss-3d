@@ -18,21 +18,28 @@ let lastLandmarks = [];
 let latencyMs = 0;
 
 /**
- * Khởi tạo MediaPipe HandLandmarker (2 bàn tay, ưu tiên GPU delegate, fallback CPU).
+ * Dùng CPU khi cần dành GPU cho đồ họa. Chỉ tải model khi mở camera.
  */
-export async function initHandTracker() {
+export async function initHandTracker(signal, preferCPU = false) {
   if (handLandmarker) {
     return { delegate: activeDelegate };
   }
 
-  const { FilesetResolver, HandLandmarker } = await import('@mediapipe/tasks-vision');
-  handConnections = HandLandmarker.HAND_CONNECTIONS;
+  const [{ FilesetResolver, HandLandmarker }, model] = await Promise.all([
+    import('@mediapipe/tasks-vision'),
+    fetch(HAND_MODEL_URL, { signal, cache: 'force-cache' }).then(response => {
+      if (!response.ok) throw new Error('Không tải được mô hình bàn tay.');
+      return response.arrayBuffer();
+    })
+  ]);
+  if (signal.aborted) throw signal.reason;
+  handConnections = HandLandmarker.HAND_CONNECTIONS ?? [];
   const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_URL);
 
   const createWithDelegate = async (delegate) => {
     return HandLandmarker.createFromOptions(vision, {
       baseOptions: {
-        modelAssetPath: HAND_MODEL_URL,
+        modelAssetBuffer: new Uint8Array(model),
         delegate
       },
       runningMode: 'VIDEO',
@@ -43,19 +50,35 @@ export async function initHandTracker() {
     });
   };
 
-  try {
-    handLandmarker = await createWithDelegate('GPU');
-    activeDelegate = 'GPU';
-  } catch (gpuError) {
-    console.warn('GPU delegate unavailable, falling back to CPU:', gpuError);
-    handLandmarker = await createWithDelegate('CPU');
-    activeDelegate = 'CPU';
+  const delegates = preferCPU ? ['CPU'] : ['GPU', 'CPU'];
+  for (const delegate of delegates) {
+    if (signal.aborted) throw signal.reason;
+    try {
+      const tracker = await createWithDelegate(delegate);
+      if (signal.aborted) {
+        tracker.close();
+        throw signal.reason;
+      }
+      handLandmarker = tracker;
+      activeDelegate = delegate;
+      break;
+    } catch (error) {
+      if (signal.aborted || delegate === 'CPU') throw error;
+      console.warn('Chuyển nhận diện tay sang CPU', error);
+    }
   }
 
   lastVideoTime = -1;
   lastLandmarks = [];
   latencyMs = 0;
   return { delegate: activeDelegate };
+}
+
+export function closeHandTracker() {
+  const tracker = handLandmarker;
+  handLandmarker = null;
+  activeDelegate = null;
+  tracker?.close();
 }
 
 /**

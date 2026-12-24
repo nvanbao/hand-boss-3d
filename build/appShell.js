@@ -14,7 +14,10 @@ export function appShell() {
         '/index.html',
         '/manifest.json',
         ...manifest.icons.map(icon => icon.src),
-        ...Object.keys(bundle).filter(file => /\.(js|css)$/.test(file)).map(file => '/' + file)
+        // Manual play is fully local. Camera-only code loads on demand.
+        ...Object.keys(bundle)
+          .filter(file => /\.(js|css)$/.test(file) && bundle[file].name !== 'mediapipe')
+          .map(file => '/' + file)
       ]);
       const shell = [...urls].sort();
       const version = createHash('sha256').update(worker);

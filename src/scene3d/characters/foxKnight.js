@@ -2,7 +2,7 @@ import { armor, ENERGY, joint } from './armorGeometry.js';
 import { createArmorMaterial } from './armorMaterial.js';
 import { createScarf } from './scarf.js';
 
-const PEARL = 0xecf5ff;
+const PEARL = 0xd4e1f1;
 const STEEL = 0x92add2;
 const INK = 0x091328;
 const BLUE = 0x2452bc;

@@ -45,7 +45,7 @@ export function createBattleHUD({
   const clashHud = document.createElement('div');
   clashHud.className = 'clash-hud hidden';
   clashHud.innerHTML = `
-    <div class="clash-title">⚡ ĐỌ CHƯỞNG! XÒE 2 TAY HOẶC CHÉM ĐẨY MẠNH!</div>
+    <div class="clash-title">⚡ ĐỌ CHƯỞNG! XÒE 2 TAY HOẶC GIỮ ULT (L)</div>
     <div class="clash-track">
       <div class="clash-fill-player" data-clash-fill></div>
     </div>
@@ -92,24 +92,31 @@ export function createBattleHUD({
       </div>
 
       <div class="radial-bar">
-        <div class="radial-slot attack" data-slot-attack>
+        <button type="button" class="radial-slot attack" data-slot-attack data-action="DOUBLE_PINCH" aria-label="Bắn (J)">
           <div class="radial-inner">
             <span class="radial-icon" data-icon-attack>👌</span>
             <span class="radial-text" data-cd-attack>RDY</span>
           </div>
-        </div>
-        <div class="radial-slot guard" data-slot-guard>
+          <span class="action-name">Bắn · J</span>
+        </button>
+        <button type="button" class="radial-slot guard" data-slot-guard data-action="DOUBLE_FIST" aria-label="Giữ để đỡ (K)">
           <div class="radial-inner">
             <span class="radial-icon" data-icon-guard>✊</span>
             <span class="radial-text" data-cd-guard>RDY</span>
           </div>
-        </div>
-        <div class="radial-slot ultimate" data-slot-ult>
+          <span class="action-name">Đỡ · K</span>
+        </button>
+        <button type="button" class="radial-slot ultimate" data-slot-ult data-action="DOUBLE_OPEN_PALM" aria-label="Tuyệt chiêu (L)">
           <div class="radial-inner">
             <span class="radial-icon" data-icon-ult>🖐</span>
             <span class="radial-text" data-cd-ult>RDY</span>
           </div>
-        </div>
+          <span class="action-name">Ult · L</span>
+        </button>
+        <button type="button" class="radial-slot" data-action="SLASH" aria-label="Chém (phím cách)">
+          <span class="radial-inner">⚔</span>
+          <span class="action-name">Chém · ␣</span>
+        </button>
       </div>
     </div>
   `;
@@ -203,26 +210,31 @@ export function createBattleHUD({
   });
 
   return {
+    showCameraFeed() {
+      placeholder.classList.add('hidden');
+    },
     show() {
+      hudEl.inert = false;
       hudEl.classList.remove('hidden');
     },
     hide() {
+      hudEl.inert = true;
       hudEl.classList.add('hidden');
     },
     setCameraState({ state, delegate, message }) {
       const isLive = state === 'live';
       const isLoading = state === 'loading';
       const isError = state === 'error';
+      cameraPanelEl.parentElement.classList.toggle('manual-mode', !isLive && !isLoading);
 
       camDot.classList.toggle('live', isLive);
       camDot.classList.toggle('error', isError);
       placeholder.classList.toggle('hidden', isLive);
       camBtn.classList.toggle('live', isLive);
-      camBtn.disabled = isLoading;
 
       if (isLoading) {
         camBadge.textContent = 'LOAD';
-        camBtn.textContent = 'Đang tải...';
+        camBtn.textContent = 'Hủy tải';
       } else if (isLive) {
         camBadge.textContent = delegate ? `LIVE • ${delegate}` : 'LIVE';
         camBtn.textContent = 'Tắt Camera';

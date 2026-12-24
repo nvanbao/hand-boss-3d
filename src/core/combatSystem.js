@@ -302,7 +302,7 @@ export function createCombatSystem({
       const ultMaxCd = equipped.ultimate.cooldown || 8.0;
 
       // Phát hiện 1 lần vung tay chém mới
-      let slashedThisFrame = false;
+      let slashedThisFrame = Boolean(slashState?.manual);
       if (slashState && slashState.seq > lastSlashSeq) {
         lastSlashSeq = slashState.seq;
         slashedThisFrame = true;

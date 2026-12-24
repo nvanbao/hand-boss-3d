@@ -17,7 +17,7 @@ function mapCameraError(error) {
   return error?.message || 'Không thể khởi động Camera.';
 }
 
-export async function startCamera(videoEl) {
+export async function startCamera(videoEl, signal) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     throw new Error(
       'Trình duyệt không hỗ trợ Camera (hoặc cần mở qua HTTPS / localhost).'
@@ -32,12 +32,25 @@ export async function startCamera(videoEl) {
       facingMode: 'user',
       width: { ideal: 480, max: 480 },
       height: { ideal: 360, max: 360 },
-      frameRate: { ideal: 60 }
+      frameRate: { ideal: 30 }
     }
   };
 
   try {
-    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia(constraints);
+    } catch (error) {
+      if (signal?.aborted || error.name !== 'OverconstrainedError') throw error;
+      // Some webcams expose only fixed resolutions.
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: false, video: { facingMode: 'user', width: 480, height: 360, frameRate: 30 }
+      });
+    }
+    if (signal?.aborted) {
+      for (const track of stream.getTracks()) track.stop();
+      throw signal.reason;
+    }
     activeStream = stream;
 
     videoEl.srcObject = stream;
@@ -57,6 +70,7 @@ export async function startCamera(videoEl) {
       const cleanup = () => {
         videoEl.removeEventListener('loadedmetadata', onReady);
         videoEl.removeEventListener('error', onError);
+        signal?.removeEventListener('abort', onError);
       };
 
       if (videoEl.readyState >= 1) {
@@ -65,6 +79,7 @@ export async function startCamera(videoEl) {
       }
       videoEl.addEventListener('loadedmetadata', onReady, { once: true });
       videoEl.addEventListener('error', onError, { once: true });
+      signal?.addEventListener('abort', onError, { once: true });
     });
 
     await videoEl.play();
@@ -73,7 +88,7 @@ export async function startCamera(videoEl) {
       height: videoEl.videoHeight
     };
   } catch (error) {
-    stopCamera(videoEl);
+    if (!signal?.aborted) stopCamera(videoEl);
     throw new Error(mapCameraError(error));
   }
 }
@@ -107,27 +122,30 @@ export function isCameraReady(videoEl) {
 export function subscribeVideoFrames(videoEl, onFrame) {
   let cancelled = false;
   let lastVideoTime = -1;
+  let lastSample = -Infinity;
   let handle = null;
   const hasRVFC =
     videoEl && typeof videoEl.requestVideoFrameCallback === 'function';
+
+  function sample(now) {
+    if (!isCameraReady(videoEl) || now-lastSample < 30 || videoEl.currentTime === lastVideoTime) return;
+    lastSample = now;
+    lastVideoTime = videoEl.currentTime;
+    onFrame(now);
+  }
 
   function scheduleNext() {
     if (cancelled) return;
     if (hasRVFC) {
       handle = videoEl.requestVideoFrameCallback((now) => {
         if (cancelled) return;
-        if (isCameraReady(videoEl)) {
-          onFrame(now);
-        }
+        sample(now);
         scheduleNext();
       });
     } else {
       handle = requestAnimationFrame((now) => {
         if (cancelled) return;
-        if (isCameraReady(videoEl) && videoEl.currentTime !== lastVideoTime) {
-          lastVideoTime = videoEl.currentTime;
-          onFrame(now);
-        }
+        sample(now);
         scheduleNext();
       });
     }

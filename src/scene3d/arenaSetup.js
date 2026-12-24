@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { createPostProcessing } from './postProcessing.js';
+import { renderRatio } from './renderBudget.js';
 import { createCameraFX } from './cameraFX.js';
 import { createArenaEnvironment } from './arenaEnvironment.js';
 
 /**
- * Thiết lập Sàn đấu Dark Neon / Cyber Arena 3D + kết nối Post-Processing & CameraFX.
+ * Render trực tiếp vào canvas để tránh cấp phát nhiều framebuffer HDR toàn màn hình.
  */
 export function createArenaSetup(containerEl) {
   const scene = new THREE.Scene();
@@ -18,17 +18,15 @@ export function createArenaSetup(containerEl) {
   const cameraFX = createCameraFX(camera);
 
   const renderer = new THREE.WebGLRenderer({
-    antialias: true,
-    powerPreference: 'high-performance'
+    antialias: width * height <= 1000000,
+    powerPreference: 'default'
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setSize(width, height);
+  let reduced = false;
+  renderer.setDrawingBufferSize(width, height, renderRatio(width, height, window.devicePixelRatio, reduced));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 0.93;
   renderer.domElement.className = 'arena-canvas';
   containerEl.appendChild(renderer.domElement);
-
-  const postFX = createPostProcessing(renderer, scene, camera, width, height);
 
   // Ánh sáng Cyber Neon (Cyan cho phe ta, Đỏ cho phe Boss)
   scene.add(new THREE.AmbientLight(0x5271a8, 0.42));
@@ -52,8 +50,7 @@ export function createArenaSetup(containerEl) {
     const h = Math.max(containerEl.clientHeight, 1);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    renderer.setSize(w, h);
-    postFX.resize(w, h);
+    renderer.setDrawingBufferSize(w, h, renderRatio(w, h, window.devicePixelRatio, reduced));
   }
 
   const resizeObserver = new ResizeObserver(resize);
@@ -65,19 +62,18 @@ export function createArenaSetup(containerEl) {
     cameraFX,
     environment,
     reduceQuality() {
-      renderer.setPixelRatio(1);
-      postFX.reduceQuality();
+      reduced = true;
+      resize();
     },
     update(dt) {
       environment.update(dt);
       cameraFX.update(dt);
     },
     render() {
-      postFX.render();
+      renderer.render(scene, camera);
     },
     dispose() {
       resizeObserver.disconnect();
-      postFX.dispose();
       renderer.dispose();
     }
   };
