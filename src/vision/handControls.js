@@ -6,6 +6,11 @@ import { createSpatialTracker } from './spatialTracker.js';
 // Preserve mirrored screen order across detector array changes and allow
 // small excursions past the divider once the two roles are established.
 export function splitHands(landmarks, swapped, tracking=false) {
+  if (tracking && landmarks.length===1) {
+    const palm = palmCenter(landmarks[0]);
+    if (!palm || Math.abs(palm.x-.5)<.045) return {};
+    return (palm.x>.5)!==swapped ? {move:landmarks[0]} : {attack:landmarks[0]};
+  }
   if (landmarks.length!==2) return {};
   const [a,b] = landmarks;
   const pa = palmCenter(a), pb = palmCenter(b);
@@ -24,31 +29,46 @@ export function createHandControls() {
   let pending = null;
   let last = 0;
   let reversed = false;
-  let tracking = false;
+  let paired = false;
+  let soloRole = null, lastSoloX;
   let sample;
 
   function update(landmarks, now, swapped = false, world = []) {
     if (swapped !== reversed) {
       reversed = swapped;
-      tracking = false;
+      paired = false;
+      soloRole = null;
       tracker.reset();
       gestures.reset();
       slashes.reset();
       pending = null;
     }
-    const {move,attack} = splitHands(landmarks,swapped,tracking);
-    tracking = !!attack;
+    let {move,attack} = splitHands(landmarks,swapped,paired);
+    // A hand that strays across the divider must not acquire the other skill.
+    if (landmarks.length===1) {
+      const x = palmCenter(landmarks[0])?.x;
+      // A discontinuous jump between opposite sides means the detector
+      // alternated hands. A continuous sweep keeps its original role.
+      if (Math.abs(x-lastSoloX)>.3 && (x-.5)*(lastSoloX-.5)<0) soloRole = null;
+      lastSoloX = x;
+      if (move || attack) soloRole ??= move ? 'move' : 'attack';
+      if (soloRole==='move') attack = null;
+      if (soloRole==='attack') move = null;
+    } else {
+      soloRole = null;
+    }
     const attackIndex = attack ? landmarks.indexOf(attack) : -1;
     const attackState = attack && classifySingleHand(attack,world[attackIndex]);
-    const moveState = move && classifySingleHand(move,world[1-attackIndex]);
+    const moveState = move && classifySingleHand(move,world[landmarks.indexOf(move)]);
     const slash = slashes.update(attackState === 'VICTORY' ? [attack] : [],now);
     const vision = gestures.update(attackState,now);
     vision.attackIndex = attackIndex;
-    vision.handsDetected = attack ? 2 : 0;
+    vision.handsDetected = Number(!!move)+Number(!!attack);
     vision.moveState = moveState;
-    const spatial = tracker.update(attack ? landmarks : [],move,moveState,now,Math.min(.1,(now-last)/1000));
+    const spatial = tracker.update(move && attack ? landmarks : [],move,moveState,now,Math.min(.1,(now-last)/1000));
     vision.centerReady = !!spatial.origin;
-    if (!attack || !spatial.move) pending = null;
+    if (vision.centerReady && move && attack) paired = true;
+    if (!spatial.move) pending = null;
     if (spatial.dash) pending = { spatial,now };
     last = now;
     sample = { vision,slash,spatial };
@@ -59,6 +79,7 @@ export function createHandControls() {
     pending = null;
     gestures.reset();
     slashes.reset();
+    if (!keepCenter) paired = false;
     tracker.reset(keepCenter);
     update([],0,reversed);
   }

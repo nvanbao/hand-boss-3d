@@ -28,7 +28,15 @@ function finger(lm,base) {
 }
 
 export function classifySingleHand(image,world) {
-  const lm = world?.length===21 ? world : image;
+  if (world?.length!==21) return classifyPose(image);
+  const pose = classifyPose(world);
+  // Recover a clear V when depth is inconclusive. A foreshortened hand
+  // in the image alone must not interrupt charging with a false guard.
+  if (pose==='NEUTRAL' && classifyPose(image)==='VICTORY') return 'VICTORY';
+  return pose;
+}
+
+function classifyPose(lm) {
   if (!lm || lm.length<21) return 'NEUTRAL';
   const index = finger(lm,5), middle = finger(lm,9);
   const ring = finger(lm,13), pinky = finger(lm,17);

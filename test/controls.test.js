@@ -23,19 +23,48 @@ function calibrate(input,hands,now,swapped=false) {
   return input.update(hands,now,swapped);
 }
 
-test('walking and firing are independent of detector order, and both hands are required',()=>{
+test('both hands pair before combat, then losing movement leaves firing active',()=>{
   const input = createHandControls();
   const move = hand(.88,'v'), hit = hand(.24,'v');
+  assert.equal(input.update([hit],500).vision.handsDetected,0);
   calibrate(input,[hand(.75,'v'),hit],1000);
   const result = input.update([hit,move],1100);
   assert.equal(result.vision.activeGesture,'DOUBLE_PINCH');
   assert.ok(result.spatial.move.x<-.8);
   assert.equal(result.slash.seq,0);
   const lost = input.update([hit],1120);
-  assert.equal(lost.vision.handsDetected,0);
-  assert.equal(lost.vision.activeGesture,'NONE');
+  assert.equal(lost.vision.handsDetected,1);
+  assert.equal(lost.vision.activeGesture,'DOUBLE_PINCH');
   assert.equal(lost.spatial.move,null);
   assert.equal(input.update([hit,hand(.41,'open')],1200).vision.handsDetected,0);
+  input.reset(true);
+  const walk = input.update([move],1250);
+  assert.ok(walk.spatial.move.x<-.8);
+  assert.equal(walk.vision.activeGesture,'NONE');
+  assert.equal(input.update([hand(.58,'v')],1260).vision.attackIndex,-1);
+  assert.equal(input.update([hand(.42,'v')],1280).vision.attackIndex,-1);
+  input.update([],1300);
+  input.update([hit],1400);
+  assert.equal(input.update([hit],1450).vision.activeGesture,'DOUBLE_PINCH');
+  assert.equal(input.read(1700).vision.activeGesture,'NONE');
+});
+
+test('alternating detector dropouts preserve each role and never turn left V into a shot',()=>{
+  for (const swapped of [false,true]) {
+    const input = createHandControls();
+    const right = hand(swapped ? .8 : .2,'v');
+    const left = hand(swapped ? .25 : .75,'fist');
+    const walking = hand(swapped ? .14 : .86,'v');
+    calibrate(input,[left,right],1000,swapped);
+    const step = input.update([walking],1100,swapped);
+    assert.ok(step.spatial.move);
+    assert.equal(step.vision.activeGesture,'NONE');
+    input.update([right],1150,swapped);
+    const shoot = input.update([right],1200,swapped);
+    assert.equal(shoot.spatial.move,null);
+    assert.equal(shoot.vision.activeGesture,'DOUBLE_PINCH');
+    assert.equal(input.update([walking],1250,swapped).vision.activeGesture,'NONE');
+  }
 });
 
 test('swapped hands dash once per V while guarding, with no movement or slash from the guard',()=>{
@@ -163,6 +192,15 @@ test('tilted combat hand uses its own 3D joints even when detector order flips',
   assert.equal(frame(1590,'open',true).activeGesture,'DOUBLE_OPEN_PALM');
 });
 
+test('a flat world estimate still allows a clear V in the camera image',()=>{
+  const input = createHandControls();
+  const hands = [hand(.77,'fist'),hand(.21,'v')];
+  const missingDepth = Array.from({length:21},()=>({x:0,y:0,z:0}));
+  calibrate(input,hands,1000);
+  input.update(hands,1050,false,[hands[0],missingDepth]);
+  assert.equal(input.update(hands,1100,false,[hands[0],missingDepth]).vision.activeGesture,'DOUBLE_PINCH');
+});
+
 test('rock, scissors and paper reach the hunt from outside melee range',t=>{
   globalThis.window = {};
   t.after(()=>{ delete globalThis.window; });
@@ -171,18 +209,19 @@ test('rock, scissors and paper reach the hunt from outside melee range',t=>{
   const noop = ()=>{};
   const damage = [];
   const encounter = createHuntEncounter({
-    scout:{root:{position:{set:noop}},anchor:noop,hide:noop,update:noop},
+    scout:{root:{position:{set:noop}},anchor:()=>({set:noop}),hide:noop,update:noop},
     playerRig:{group:{position:pose},getAnchor:noop,setGuarding:noop,setState:noop},
-    vfx:{spawnDash:noop,danger:{clear:noop,warn:noop},setShieldActive:noop,
+    vfx:{spawnDash:noop,sliceBossProjectiles:noop,spawnBossAttack:noop,
+      danger:{clear:noop,warn:noop,launch:noop,impact:noop},setShieldActive:noop,
       spawnAttackBolt:noop,spawnUltimateLaser:noop},
-    hud:{showBanner:noop},skills:{shot:(_,amount)=>amount},
+    hud:{showBanner:noop},hurt:noop,skills:{shot:(_,amount)=>amount},
     show:(_,value)=>damage.push(value)
   });
   encounter.start(stages[0]);
   const left = hand(.75,'v');
   calibrate(input,[left,hand(.2,'fist')],1000);
   function frame(now,sign,slash=false) {
-    const {vision} = input.update([hand(.66,'v'),hand(.2,sign)],now);
+    const {vision} = input.update([hand(.2,sign)],now);
     return encounter.update(.05,pose,vision.activeGesture,slash,{attack:{},ultimate:{}});
   }
   assert.equal(frame(1050,'fist').guarding,true);

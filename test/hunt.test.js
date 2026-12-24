@@ -56,7 +56,7 @@ test('skills are exclusive and charge resets between hunts',()=>{
   assert.equal(damage,44+60+54);
 });
 
-test('each hunt requires approaching patrols and leads to a winnable boss, then resets', t=>{
+test('stationary and moving hunts survive wave transitions and lead to winnable bosses', t=>{
   globalThis.window = {};
   t.after(()=>{ delete globalThis.window; });
   const scene = new THREE.Scene();
@@ -89,10 +89,23 @@ test('each hunt requires approaching patrols and leads to a winnable boss, then 
     for (let k=0;k<16;k++) tick();
     assert.equal(bossRig.group.visible,false);
     assert.equal(scout.root.visible,true);
+    let tookHit = false, collecting = false;
     for (let frame=0;frame<500 && scout.root.visible;frame++) {
+      if (i===0) {
+        // Keep firing without a steering hand. The first wave must retaliate
+        // and the dropped fang must not leave the match stuck at zero HP.
+        const info = tick();
+        tookHit ||= info.playerHp<100;
+        collecting ||= info.pickupSeconds>0;
+        continue;
+      }
       const dx = scout.root.position.x-playerRig.group.position.x;
       const dz = scout.root.position.z-playerRig.group.position.z;
       tick({x:dx,z:dz});
+    }
+    if (i===0) {
+      assert.ok(tookHit);
+      assert.ok(collecting);
     }
     assert.equal(scout.root.visible,false);
     assert.equal(bossRig.group.visible,true);

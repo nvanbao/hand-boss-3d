@@ -80,6 +80,7 @@ export function createCombatSystem({
     beginBoss() {
       guarding = false;
       bossRig.group.visible = true;
+      if (movement.pose.z<ARENA.bossFront) movePlayer(movement.reset());
       cameraFX.setMode('BATTLE');
       bossAI.start();
       hud.showBanner(stage.boss+' xuất hiện!','telegraph',1500);
@@ -91,7 +92,7 @@ export function createCombatSystem({
     if (pose.started) vfx.spawnDash(playerRig.group.position);
     playerRig.setMotion(pose,boss);
     bossRig.group.rotation.y = Math.atan2(pose.x-boss.x,pose.z-boss.z);
-    cameraFX.setParallax(pose.x/ARENA.right,(pose.z-1.4)/2);
+    cameraFX.setParallax(pose.x/ARENA.radius,pose.z/ARENA.radius);
   }
 
   function clearAttack() {
@@ -393,7 +394,7 @@ export function createCombatSystem({
 
       const canMove = matchState === 'PLAYING' && !beamClash.isActive();
       playerRig.setArmPose(canMove ? spatialState?.arms : null);
-      if (canMove) movePlayer(movement.update(simDt,spatialState));
+      if (canMove) movePlayer(movement.update(simDt,spatialState,hunt.active));
 
       if (comboTimer > 0) {
         comboTimer = Math.max(0, comboTimer - dt);

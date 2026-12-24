@@ -3,8 +3,8 @@ import { ARENA } from './playerMovement.js';
 // The warning mesh and damage check share the same immutable world coordinates.
 // Lock once, before the windup, so moving out of the marked area always works.
 const disc = (x,z,radius) => ({ x,z,radius });
-const column = x => ({ x, z: 1.4, width: 1.55, depth: 6 });
-const row = z => ({ x: 0, z, width: 8.5, depth: 1.36 });
+const column = x => ({ x, z: 0, width: 1.55, depth: ARENA.radius*2+.4 });
+const row = z => ({ x: 0, z, width: ARENA.radius*2+.4, depth: 1.36 });
 const patterns = {
   fault: {
     name: 'Nứt địa tầng', hint: 'Tiến hoặc lùi qua khe đá', damage: 16, windup: 1.46, flight: .35,
@@ -26,8 +26,8 @@ const patterns = {
     name: 'Mưa thiên thạch', hint: 'Rời các vòng tròn', damage: 26, windup: 1.48, flight: .34,
     zones: (x,z) => [
       disc(x,z,1.13),
-      disc(Math.max(ARENA.left,x-2.28), Math.min(ARENA.back,z+.94),.94),
-      disc(Math.min(ARENA.right,x+2.28), Math.max(ARENA.front,z-.94),.94)
+      disc(Math.max(-ARENA.radius,x-2.28), Math.min(ARENA.radius,z+.94),.94),
+      disc(Math.min(ARENA.radius,x+2.28), Math.max(ARENA.bossFront,z-.94),.94)
     ]
   },
   quake: {
