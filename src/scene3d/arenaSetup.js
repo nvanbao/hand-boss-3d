@@ -28,18 +28,18 @@ export function createArenaSetup(containerEl) {
   renderer.domElement.className = 'arena-canvas';
   containerEl.appendChild(renderer.domElement);
 
-  // Ánh sáng Cyber Neon (Cyan cho phe ta, Đỏ cho phe Boss)
-  scene.add(new THREE.AmbientLight(0x5271a8, 0.42));
+  // Ánh sáng Cyber Neon tách khối sắc nét (Key + Cyan player rim + Red boss rim)
+  scene.add(new THREE.AmbientLight(0x5271a8, 0.48));
 
-  const keyLight = new THREE.DirectionalLight(0xdbeafe, 1.15);
+  const keyLight = new THREE.DirectionalLight(0xf1f5f9, 1.42);
   keyLight.position.set(4, 12, 9);
   scene.add(keyLight);
 
-  const playerLight = new THREE.PointLight(0x22d3ee, 24, 22);
+  const playerLight = new THREE.PointLight(0x22d3ee, 28, 24);
   playerLight.position.set(-2.5, 3.6, 3.2);
   scene.add(playerLight);
 
-  const bossLight = new THREE.PointLight(0xf43f5e, 34, 28);
+  const bossLight = new THREE.PointLight(0xf43f5e, 38, 30);
   bossLight.position.set(0.8, 5.8, -5.2);
   scene.add(bossLight);
 

@@ -101,7 +101,7 @@ export function createSpatialTracker() {
       x *= 1 - stopAlpha;
       z *= 1 - stopAlpha;
       if (Math.hypot(x, z) < 0.04) x = z = 0;
-      return { arms, palm: smoothPalm, dash: false, origin, move: null };
+      return { arms, palm: smoothPalm, dash: false, origin, radii, move: null };
     }
 
     const gain = clamp((length - joystick.releaseZone) / 0.65, 0, 1) / Math.max(0.001, length);
@@ -109,7 +109,7 @@ export function createSpatialTracker() {
     x += (dx * gain - x) * smoothing;
     z += (dz * gain - z) * smoothing;
 
-    return { arms, palm: smoothPalm, dash, origin, move: { x, z } };
+    return { arms, palm: smoothPalm, dash, origin, radii, move: { x, z } };
   }
 
   return { reset, update };

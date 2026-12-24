@@ -3,6 +3,7 @@ import { createDuskValley } from './duskValley.js';
 import { createSunkenCitadel } from './sunkenCitadel.js';
 import { createAshCanyon } from './ashCanyon.js';
 import { createFrostBridge } from './frostBridge.js';
+import { createPortalGate } from './portalGate.js';
 
 export function createArenaEnvironment(scene) {
   const rage = { value: 0 };
@@ -11,9 +12,11 @@ export function createArenaEnvironment(scene) {
   const flutter = createSunkenCitadel(scene);
   const ashCanyon = createAshCanyon(scene);
   const frostBridge = createFrostBridge(scene);
+  const portal = createPortalGate(scene);
   const citadel = scene.getObjectByName('sunken-citadel');
   const banners = scene.children.find((mesh) => mesh.isInstancedMesh);
-  scene.fog = new THREE.Fog(0xd88c68, 13, 67);
+  // Đẩy sương mù ra xa để phông cảnh, núi lửa, cầu băng và thành cổ sắc nét hơn
+  scene.fog = new THREE.Fog(0xd88c68, 22, 86);
 
   const grains = new Float32Array(180 * 3);
   for (let i = 0; i < grains.length; i += 3) {
@@ -74,10 +77,17 @@ export function createArenaEnvironment(scene) {
       enraged = next;
       applyPalette();
     },
+    openPortal(color) {
+      portal.open(color);
+    },
+    closePortal() {
+      portal.close();
+    },
     update(dt) {
       rage.value = THREE.MathUtils.damp(rage.value, enraged ? 1 : 0, 3, dt);
       const wind = dt * (1 + rage.value * 1.55);
       time += wind;
+      portal.update(dt);
 
       if (stageId === 'sand') {
         ashCanyon.update(time);
