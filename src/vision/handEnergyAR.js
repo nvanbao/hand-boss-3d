@@ -154,8 +154,20 @@ export function drawHandEnergyAR(
   const x = hand[9].x*w, y = hand[9].y*h;
   const spin = nowMs*.004;
   const active = visionState.activeGesture;
-  if (sealState?.active) {
+  if (
+    sealState?.active &&
+    Array.isArray(landmarksList) &&
+    landmarksList.length === 2 &&
+    landmarksList[0]?.[9] &&
+    landmarksList[1]?.[9]
+  ) {
     // Ấn Kết Ấn kiểu Naruto xoay sáng rực giữa 2 lòng bàn tay chập lại
+    const ax = landmarksList[0][9].x * w;
+    const ay = landmarksList[0][9].y * h;
+    const bx = landmarksList[1][9].x * w;
+    const by = landmarksList[1][9].y * h;
+    const midX = (ax + bx) * 0.5;
+    const midY = (ay + by) * 0.5;
     const p = Math.max(0.25, sealState.progress || 0);
     const sealR = Math.max(26, Math.min(92, 46 + p * 44));
     drawMandala(ctx, midX, midY, sealR, spin * 2.2, '#fde047');
