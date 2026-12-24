@@ -80,10 +80,15 @@ export function createCombatSystem({
     beginBoss() {
       guarding = false;
       bossRig.group.visible = true;
+      environment?.openPortal?.(stage.color);
+      vfx.spawnBossExplosion(bossRig.getAnchor('chest'));
+      hud.triggerFlash('parry');
+      cameraFX.triggerShake(0.45, 0.38);
       if (movement.pose.z<ARENA.bossFront) movePlayer(movement.reset());
       cameraFX.setMode('BATTLE');
       bossAI.start();
-      hud.showBanner(stage.boss+' xuất hiện!','telegraph',1500);
+      hud.showBanner('🌀 '+stage.boss+' bước ra từ cổng truyền tống!','telegraph',1700);
+      setTimeout(() => environment?.closePortal?.(), 1650);
     }
   });
 
@@ -284,6 +289,7 @@ export function createCombatSystem({
     skills.reset(campaign?.hero);
     bossRig.setBoss?.(stage);
     environment?.setStage?.(stage);
+    environment?.closePortal?.();
     hunt.start(stage);
     bossRig.group.visible = !hunt.active;
     if (hunt.active) arReticle?.hide();

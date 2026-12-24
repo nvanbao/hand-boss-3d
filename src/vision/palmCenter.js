@@ -44,7 +44,13 @@ export function createPalmAnchor() {
       } else {
         candidate.x += (palm.x-candidate.x)*.4;
         candidate.y += (palm.y-candidate.y)*.4;
-        if (now-start >= 180) fixed = {...candidate};
+        if (now-start >= 180) {
+          // Keep the locked center inside the visible frame so the ring is never clipped.
+          fixed = {
+            x: clamp(candidate.x, 0.16, 0.84),
+            y: clamp(candidate.y, 0.18, 0.82)
+          };
+        }
       }
       return fixed;
     }

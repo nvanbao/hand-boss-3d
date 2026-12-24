@@ -88,15 +88,17 @@ export function drawHandEnergyAR(
   if (!w || !h) return;
 
   if (spatial?.origin || spatial?.palm) {
-    const {origin,palm,dash} = spatial;
+    const { origin, palm, dash, radii } = spatial;
+    const rx = radii?.x || joystick.x;
+    const ry = radii?.y || joystick.y;
     ctx.save();
-    ctx.lineWidth = w*.005;
+    ctx.lineWidth = w * 0.005;
     ctx.strokeStyle = !origin || dash ? '#ffcf65' : '#66f4ff';
-    ctx.fillStyle = '#09172d66';
+    ctx.fillStyle = '#09172d55';
     if (origin) {
-      for (const r of [1,joystick.deadZone]) {
+      for (const r of [1, joystick.deadZone]) {
         ctx.beginPath();
-        ctx.ellipse(origin.x*w,origin.y*h,joystick.x*w*r,joystick.y*h*r,0,0,Math.PI*2);
+        ctx.ellipse(origin.x * w, origin.y * h, rx * w * r, ry * h * r, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
@@ -104,12 +106,12 @@ export function drawHandEnergyAR(
     if (palm) {
       if (origin) {
         ctx.beginPath();
-        ctx.moveTo(origin.x*w,origin.y*h);
-        ctx.lineTo(palm.x*w,palm.y*h);
+        ctx.moveTo(origin.x * w, origin.y * h);
+        ctx.lineTo(palm.x * w, palm.y * h);
         ctx.stroke();
       }
       ctx.beginPath();
-      ctx.arc(palm.x*w,palm.y*h,w*.018,0,Math.PI*2);
+      ctx.arc(palm.x * w, palm.y * h, w * 0.018, 0, Math.PI * 2);
       ctx.fillStyle = ctx.strokeStyle;
       ctx.fill();
     }
