@@ -15,6 +15,7 @@ import {
   playClashBurst
 } from '../audio/skillSFX.js';
 import { createBeamClashSystem } from './beamClashSystem.js';
+import { createRageSystem } from './rageSystem.js';
 import { createPlayerMovement, ARENA } from './playerMovement.js';
 import { inDanger } from './bossPatterns.js';
 
@@ -106,6 +107,7 @@ export function createCombatSystem({
   }
 
   const beamClash = createBeamClashSystem();
+  const rageSystem = createRageSystem();
 
   function showWorldDamage(worldPos, text, variant) {
     const pos = cameraFX.projectToScreen(worldPos);
@@ -187,6 +189,7 @@ export function createCombatSystem({
     }
 
     bossRig.flashHit();
+    rageSystem.add(variant === 'parry' ? 35 : variant === 'ultimate' ? 20 : 14);
     if (variant !== 'parry' && !['telegraph', 'stunned'].includes(bossAI.getState())) {
       bossRig.setState('hit', 0.2);
     }
@@ -245,6 +248,7 @@ export function createCombatSystem({
       hud.setCombo(0);
     }
     playerRig.flashHit();
+    rageSystem.add(blocked ? 25 : 18);
     playerRig.setState('hit', 0.24);
     playHit();
     cameraFX.triggerShake(blocked ? 0.14 : 0.36, blocked ? 0.12 : 0.24);
@@ -326,6 +330,7 @@ export function createCombatSystem({
     enraged = false;
     lastSlashSeq = 0;
     lastSealSeq = 0;
+    rageSystem.reset();
     movePlayer(movement.reset());
     beamClash.reset();
     aiDirector?.reset();
@@ -462,15 +467,29 @@ export function createCombatSystem({
         }
 
         if (sealTriggered && !beamClash.isActive()) {
-          playAegisNova();
-          playerRig.setState('ultimate', 0.55);
-          aiDirector?.breakShield();
-          hud.triggerFlash('parry');
-          hud.showBanner('☯️ KẾT ẤN! LÔI HỎA TRẬN!', 'ultimate', 1200);
-          vfx.spawnAegisNova(playerRig.getAnchor('chest'), bossRig.getAnchor('chest'));
-          cameraFX.triggerHitStop(55);
-          cameraFX.triggerShake(0.62, 0.42);
-          damageBoss(210, 'ultimate');
+          const sealPower = rageSystem.consume();
+          if (!sealPower) {
+            hud.showBanner('⚠️ Cần tối thiểu 1 nấc Nộ để Kết Ấn!', 'telegraph', 950);
+          } else {
+            playAegisNova();
+            playerRig.setState('ultimate', 0.55);
+            if (sealPower.breakShield) aiDirector?.breakShield();
+            if (sealPower.heal) {
+              playerHp = Math.min(playerMaxHp, playerHp + sealPower.heal);
+              showWorldDamage(playerRig.getAnchor('head'), `+${sealPower.heal} HP`, 'attack');
+            }
+            if (sealPower.tier === 3) slowMoTimer = 0.25;
+            hud.triggerFlash(sealPower.tier >= 2 ? 'ultimate' : 'parry');
+            hud.showBanner(
+              `☯️ ${sealPower.name} (${sealState?.sign || 'ẤN'}) • -${sealPower.damage}!`,
+              sealPower.banner,
+              1350
+            );
+            vfx.spawnAegisNova(playerRig.getAnchor('chest'), bossRig.getAnchor('chest'));
+            cameraFX.triggerHitStop(sealPower.tier === 3 ? 65 : 50);
+            cameraFX.triggerShake(0.38 + sealPower.tier * 0.14, 0.38);
+            damageBoss(sealPower.damage, 'ultimate');
+          }
         }
 
         if (movement.pose.started && !beamClash.isActive()) {
@@ -696,6 +715,7 @@ export function createCombatSystem({
         ultMaxCd: ultMaxCd,
         dashCooldown: movement.pose.cooldown,
         guarding,
+        rage: rageSystem.getValue(),
         chargeProgress: ultCd <= 0 ? visionState.chargeProgress || 0 : 0,
         equipped
       };
