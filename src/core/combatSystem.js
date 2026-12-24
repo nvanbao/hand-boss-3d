@@ -519,7 +519,7 @@ export function createCombatSystem({
           const sign = sealState?.sign;
           const sealPower = rageSystem.consumeForSeal(sign);
           if (!sealPower) {
-            const need = sign === 'BIRD' ? 3 : sign === 'BOAR' ? 2 : 1;
+            const need = sign === 'BIRD' ? 3 : sign === 'RAM' ? 2 : 1;
             hud.showBanner(`⚠️ ${sign || 'Kết Ấn'} cần ${need} nấc Nộ!`, 'telegraph', 1000);
           } else {
             playAegisNova();

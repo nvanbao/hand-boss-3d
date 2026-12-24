@@ -172,7 +172,7 @@ export function drawHandEnergyAR(
     const sealR = Math.max(26, Math.min(92, 46 + p * 44));
     const sealColor =
       sealState.sign === 'BIRD' ? '#e879f9' :
-      sealState.sign === 'BOAR' ? '#fbbf24' :
+      sealState.sign === 'RAM' ? '#fbbf24' :
       '#22d3ee';
     drawMandala(ctx, midX, midY, sealR, spin * 2.2, sealColor);
     drawMandala(ctx, midX, midY, sealR * 0.65, -spin * 3.1, '#ffffff');

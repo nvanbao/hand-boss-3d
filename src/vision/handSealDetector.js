@@ -1,7 +1,7 @@
 /**
  * Nhận diện đúng 3 Ấn Naruto người dùng chọn qua hình học 21 khớp tay MediaPipe:
- *  1. BOAR  (Hợi 亥): 2 bàn tay sát nhau, cổ tay CAO hơn đầu ngón tay (ngón chúc thẳng XUỐNG).
- *  2. HORSE (Ngọ 午): 2 ngón trỏ dựng chụm đỉnh hướng LÊN tạo tam giác, các ngón khác gập/đan.
+ *  1. HORSE (Ngọ 午): 2 ngón trỏ dựng chụm đỉnh hướng LÊN tạo tam giác, các ngón khác gập/đan.
+ *  2. RAM   (Mùi 未): 1 tay dựng 2 ngón (trỏ + giữa) hướng LÊN, tay kia nắm/ôm sát bên dưới.
  *  3. BIRD  (Dậu 酉): 2 tay dựng hướng LÊN tạo chóp, cả ngón trỏ & các ngón khác duỗi cao chạm đỉnh.
  */
 const SEAL_HOLD_MS = 220;
@@ -13,6 +13,15 @@ function fingerUp(lm, tip, pip) {
   return lm[tip].y < lm[pip].y - 0.015;
 }
 
+function countUpFingers(lm) {
+  return (
+    (fingerUp(lm, 8, 6) ? 1 : 0) +
+    (fingerUp(lm, 12, 10) ? 1 : 0) +
+    (fingerUp(lm, 16, 14) ? 1 : 0) +
+    (fingerUp(lm, 20, 18) ? 1 : 0)
+  );
+}
+
 function classifyNarutoSeal(a, b) {
   const palmA = Math.max(dist(a[0], a[9]), 0.03);
   const palmB = Math.max(dist(b[0], b[9]), 0.03);
@@ -21,22 +30,22 @@ function classifyNarutoSeal(a, b) {
   const palmGap = dist(a[9], b[9]) / avgPalm;
   if (palmGap > 2.65) return null;
 
-  const indexTipGap = dist(a[8], b[8]) / avgPalm;
-  const bothHandsDown = a[9].y > a[0].y + palmA * 0.25 && b[9].y > b[0].y + palmB * 0.25;
-  const bothHandsUp = a[8].y < a[0].y - palmA * 0.2 && b[8].y < b[0].y - palmB * 0.2;
-
-  // 2. BOAR (Hợi): cổ tay cao hơn lòng bàn tay, ngón tay chúc thẳng xuống đất
-  if (bothHandsDown && a[12].y > a[9].y && b[12].y > b[9].y) {
-    return 'BOAR';
-  }
-
-  if (!bothHandsUp || indexTipGap > 1.05) return null;
-
+  const upA = countUpFingers(a);
+  const upB = countUpFingers(b);
   const aIndexUp = fingerUp(a, 8, 6);
   const bIndexUp = fingerUp(b, 8, 6);
-  if (!aIndexUp || !bIndexUp) return null;
+  const indexTipGap = dist(a[8], b[8]) / avgPalm;
 
-  // Đếm các ngón giữa/áp út/út đang duỗi lên
+  // 2. RAM (Mùi): 1 tay dựng trỏ + giữa hướng lên, tay kia nắm/ôm sát
+  const aTall = aIndexUp && fingerUp(a, 12, 10) && upB <= 1;
+  const bTall = bIndexUp && fingerUp(b, 12, 10) && upA <= 1;
+  if (aTall || bTall) {
+    return 'RAM';
+  }
+
+  const bothHandsUp = a[8].y < a[0].y - palmA * 0.2 && b[8].y < b[0].y - palmB * 0.2;
+  if (!bothHandsUp || !aIndexUp || !bIndexUp || indexTipGap > 1.05) return null;
+
   const extraUp =
     (fingerUp(a, 12, 10) ? 1 : 0) +
     (fingerUp(a, 16, 14) ? 1 : 0) +

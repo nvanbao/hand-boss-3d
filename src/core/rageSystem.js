@@ -1,7 +1,7 @@
 /**
  * Hệ thống Thanh Nộ 3 Nấc (0 -> 300) gắn với 3 Ấn Naruto người dùng chọn:
  *  - Nấc 1 (100+): HORSE (Ngọ 午)  -> 160 DMG
- *  - Nấc 2 (200+): BOAR  (Hợi 亥)  -> 310 DMG + phá giáp AI
+ *  - Nấc 2 (200+): RAM   (Mùi 未)  -> 310 DMG + phá giáp AI
  *  - Nấc 3 (300):  BIRD  (Dậu 酉)  -> 520 DMG + phá giáp AI + hồi 25 HP + slow-mo
  * Dùng xong reset Nộ về 0 để tích lại từ đầu!
  */
@@ -20,11 +20,11 @@ export const SEAL_DEFS = {
     banner: 'parry',
     color: '#22d3ee'
   },
-  BOAR: {
-    id: 'BOAR',
+  RAM: {
+    id: 'RAM',
     tier: 2,
     cost: 200,
-    name: 'ẤN HỢI • BOAR',
+    name: 'ẤN MÙI • RAM',
     damage: 310,
     heal: 0,
     breakShield: true,
