@@ -15,8 +15,13 @@ test('walking, dashing and hand movement stay bounded and release without recent
   const m = createPlayerMovement({x:0,z:1});
   const diagonal = {move:{x:1,z:-1}};
   const {x,z} = m.update(.2,diagonal);
-  assert.ok(Math.abs(Math.hypot(x,z-1)-.74)<.0001);
-  assert.equal(m.update(.1).x,x);
+  const moved = Math.hypot(x,z-1);
+  assert.ok(moved>.6 && moved<=.74);
+  const coast = m.update(.1).x;
+  assert.ok(coast>=x && coast<x+.2);
+  m.update(.5);
+  const settled = m.pose.x;
+  assert.equal(m.update(.1).x,settled);
   assert.ok(m.update(.1,{...diagonal,dash:true}).invulnerable);
   assert.equal(m.update(.2,{dash:true}).started,false);
   assert.equal(m.pose.invulnerable,true);

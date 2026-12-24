@@ -1,50 +1,105 @@
 import * as THREE from 'three';
 import { createDuskValley } from './duskValley.js';
 import { createSunkenCitadel } from './sunkenCitadel.js';
+import { createAshCanyon } from './ashCanyon.js';
+import { createFrostBridge } from './frostBridge.js';
 
 export function createArenaEnvironment(scene) {
-  const rage = { value:0 };
-  const winter = { value:0 };
-  createDuskValley(scene,rage,winter);
+  const rage = { value: 0 };
+  const winter = { value: 0 };
+  createDuskValley(scene, rage, winter);
   const flutter = createSunkenCitadel(scene);
-  scene.fog = new THREE.Fog(0xd88c68,13,67);
+  const ashCanyon = createAshCanyon(scene);
+  const frostBridge = createFrostBridge(scene);
+  const citadel = scene.getObjectByName('sunken-citadel');
+  const banners = scene.children.find((mesh) => mesh.isInstancedMesh);
+  scene.fog = new THREE.Fog(0xd88c68, 13, 67);
 
-  const grains = new Float32Array(180*3);
-  for (let i=0; i<grains.length; i+=3) {
-    grains[i] = Math.random()*36-18;
-    grains[i+1] = Math.random()*6;
-    grains[i+2] = Math.random()*24-16;
+  const grains = new Float32Array(180 * 3);
+  for (let i = 0; i < grains.length; i += 3) {
+    grains[i] = Math.random() * 36 - 18;
+    grains[i + 1] = Math.random() * 6;
+    grains[i + 2] = Math.random() * 24 - 16;
   }
   const geometry = new THREE.BufferGeometry();
-  const points = new THREE.BufferAttribute(grains,3);
-  geometry.setAttribute('position',points);
-  const dust = new THREE.Points(geometry,new THREE.PointsMaterial({
-    color:0xffcd85, size:.055, transparent:true, opacity:.54, depthWrite:false
-  }));
+  const points = new THREE.BufferAttribute(grains, 3);
+  geometry.setAttribute('position', points);
+  const dust = new THREE.Points(
+    geometry,
+    new THREE.PointsMaterial({
+      color: 0xffcd85,
+      size: 0.055,
+      transparent: true,
+      opacity: 0.54,
+      depthWrite: false
+    })
+  );
   dust.frustumCulled = false;
   scene.add(dust);
 
   let time = 0;
   let enraged = false;
+  let stageId = 'oni';
+
+  function applyPalette() {
+    if (stageId === 'frost') {
+      dust.material.color.setHex(0xd8ffff);
+      scene.fog.color.setHex(enraged ? 0x3b6fa8 : 0x75aadc);
+    } else if (stageId === 'sand') {
+      dust.material.color.setHex(enraged ? 0xff4518 : 0xffaa44);
+      scene.fog.color.setHex(enraged ? 0x6e2318 : 0x8d4a2a);
+    } else {
+      dust.material.color.setHex(enraged ? 0xff6637 : 0xffcd85);
+      scene.fog.color.setHex(enraged ? 0xa44943 : 0xd88c68);
+    }
+  }
+
   return {
     setStage(stage) {
-      winter.value = stage.id==='frost' ? 1 : 0;
+      stageId = stage?.id || 'oni';
+      winter.value = stageId === 'frost' ? 1 : 0;
+
+      const isOni = stageId === 'oni';
+      const isSand = stageId === 'sand';
+      const isFrost = stageId === 'frost';
+
+      if (citadel) citadel.visible = isOni;
+      if (banners) banners.visible = isOni;
+      ashCanyon.group.visible = isSand;
+      frostBridge.group.visible = isFrost;
+
       this.setEnraged(false);
     },
     setEnraged(next) {
       enraged = next;
-      dust.material.color.setHex(winter.value ? 0xabffff : next ? 0xff6637 : 0xffcd85);
-      scene.fog.color.setHex(winter.value ? 0x75aadc : next ? 0xa44943 : 0xd88c68);
+      applyPalette();
     },
     update(dt) {
-      rage.value = THREE.MathUtils.damp(rage.value,enraged ? 1 : 0,3,dt);
-      const wind = dt*(1+rage.value*1.55);
+      rage.value = THREE.MathUtils.damp(rage.value, enraged ? 1 : 0, 3, dt);
+      const wind = dt * (1 + rage.value * 1.55);
       time += wind;
-      flutter(time);
-      for (let i=0; i<grains.length; i+=3) {
-        grains[i] += wind*(1.2+i%5*.2);
-        if (grains[i]>18) grains[i] -= 36;
-        grains[i+1] += wind*.19*Math.sin(time+i);
+
+      if (stageId === 'sand') {
+        ashCanyon.update(time);
+        for (let i = 0; i < grains.length; i += 3) {
+          grains[i + 1] += wind * (0.9 + (i % 5) * 0.28);
+          grains[i] += Math.sin(time + i) * wind * 0.35;
+          if (grains[i + 1] > 6.5) grains[i + 1] = 0.05;
+        }
+      } else if (stageId === 'frost') {
+        frostBridge.update(time);
+        for (let i = 0; i < grains.length; i += 3) {
+          grains[i + 1] -= wind * (0.55 + (i % 4) * 0.14);
+          grains[i] += Math.sin(time * 0.7 + i) * wind * 0.32;
+          if (grains[i + 1] < 0) grains[i + 1] = 6.2;
+        }
+      } else {
+        flutter(time);
+        for (let i = 0; i < grains.length; i += 3) {
+          grains[i] += wind * (1.2 + (i % 5) * 0.2);
+          if (grains[i] > 18) grains[i] -= 36;
+          grains[i + 1] += wind * 0.19 * Math.sin(time + i);
+        }
       }
       points.needsUpdate = true;
     }

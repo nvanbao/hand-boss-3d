@@ -1,5 +1,17 @@
 // Shared normalized radii for motion and the ring drawn on the camera feed.
-export const joystick = {x:.115,y:.155,deadZone:.31};
+export const joystick = { x: .115, y: .155, deadZone: .26, releaseZone: .20 };
+
+const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
+
+// Scale joystick sensitivity to the visible palm size (wrist -> middle MCP)
+// so steering feels consistent whether the player sits close or far away.
+export function joystickRadii(hand) {
+  if (!hand?.[0] || !hand[9]) return { x: joystick.x, y: joystick.y };
+  const palmSize = Math.hypot(hand[0].x - hand[9].x, hand[0].y - hand[9].y);
+  if (palmSize < 0.02) return { x: joystick.x, y: joystick.y };
+  const scale = clamp(palmSize / 0.12, 0.72, 1.45);
+  return { x: joystick.x * scale, y: joystick.y * scale };
+}
 
 // Wrist and the four knuckles stay stable when the fingers open or close.
 // Use camera coordinates throughout. The canvas and video are mirrored by CSS.
