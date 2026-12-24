@@ -8,15 +8,15 @@ export function createHuntLoot() {
   return {
     get label() { return power || armor ? 'Công +'+power+'% · Giáp '+armor : ''; },
     reset() { power = armor = 0; },
-    collect(item,hp) {
+    collect(item, hp, maxHp = 100) {
       if (item === fang) power += 12;
       if (item === ward) armor += 18;
       if (item === heart) {
         // Convert unused healing to protection for the boss fight.
-        armor += Math.max(0,hp+25-100);
-        return Math.min(100,hp+25);
+        armor += Math.max(0, hp + 25 - maxHp);
+        return Math.min(maxHp, hp + 25);
       }
-      return hp;
+      return Math.min(maxHp, hp);
     },
     boost(amount) { return Math.round(amount*(1+power/100)); },
     absorb(amount) {

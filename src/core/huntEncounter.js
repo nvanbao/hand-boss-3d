@@ -1,7 +1,7 @@
 import { createScoutHunt, reach, pickupRange } from './scoutHunt.js';
 import { playAttack, playSlash, playTelegraph, playUltimateBeam } from '../audio/skillSFX.js';
 
-export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,beginBoss,collect}) {
+export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,beginBoss,collect,onHit}) {
   const patrol = createScoutHunt();
   let stage, active = false, attackCd, ultCd, slashCd;
 
@@ -9,6 +9,7 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
     if (!active || patrol.drop) return;
     const pos = scout.anchor();
     show(pos,'-'+amount,'attack');
+    onHit?.(amount);
     const outcome = patrol.hit(amount);
     if (outcome === 'hit') return;
     vfx.spawnDash(pos);

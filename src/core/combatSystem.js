@@ -66,14 +66,17 @@ export function createCombatSystem({
   const movement = createPlayerMovement(playerRig.group.position);
   const skills = createHeroSkills({
     playerRig,vfx,show:showWorldDamage,
-    heal(amount) { playerHp = Math.min(PLAYER_MAX_HP,playerHp+amount); }
+    heal(amount) { playerHp = Math.min(playerMaxHp,playerHp+amount); }
   });
   const loot = createHuntLoot();
   const hunt = createHuntEncounter({
     scout,playerRig,vfx,hud,skills,show:showWorldDamage,
     collect(item) {
-      playerHp = loot.collect(item,playerHp);
+      playerHp = loot.collect(item,playerHp,playerMaxHp);
       hud.setLoot?.(loot.label);
+    },
+    onHit(amount) {
+      rageSystem.add(amount >= 200 ? 28 : amount >= 65 ? 20 : 12);
     },
     hurt(amount,blocking) {
       guarding = blocking;
@@ -154,7 +157,10 @@ export function createCombatSystem({
       if (stage.count > 0 && stage.id !== 'void' && campaign) {
         matchState = 'LOOTING';
         postBossPhase = 'CHEST';
-        bossRig.group.visible = true;
+        clearAttack();
+        arReticle?.hide();
+        bossRig.setAdaptiveShield?.(false);
+        bossRig.group.visible = false;
         environment?.chest?.spawn(0, -1.55);
         cameraFX.setMode('BATTLE');
         progression.recordMatch({ won: true, parries: parryCount });
