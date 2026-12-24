@@ -90,6 +90,7 @@ export function createBattleHUD({
           <button type="button" class="btn-cam-mini" data-armory-btn>⚡ Kho Skill</button>
           <span class="cam-status-mini" data-cam-status>Sẵn sàng</span>
         </div>
+        <span class="loot-stats" hidden></span>
         <div class="player-hp-wrap">
           <div class="hp-meta">
             <span class="player-label">Bạch Hồ</span>
@@ -113,7 +114,7 @@ export function createBattleHUD({
         </button>
         <button type="button" class="radial-slot attack" data-slot-attack data-action="DOUBLE_PINCH" aria-label="Bắn (J)">
           <div class="radial-inner">
-            <span class="radial-icon" data-icon-attack>👌</span>
+            <span class="radial-icon" data-icon-attack>✌</span>
             <span class="radial-text" data-cd-attack>RDY</span>
           </div>
           <span class="action-name">Bắn · J</span>
@@ -186,6 +187,7 @@ export function createBattleHUD({
   const armoryBtn = hudEl.querySelector('[data-armory-btn]');
   const camStatus = hudEl.querySelector('[data-cam-status]');
 
+  const lootStats = hudEl.querySelector('.loot-stats');
   const objective = hudEl.querySelector('.boss-label');
   const hero = hudEl.querySelector('.player-label');
   const advanceBtn = resultEl.querySelector('[data-next]');
@@ -241,6 +243,10 @@ export function createBattleHUD({
   });
 
   return {
+    setLoot(label) {
+      lootStats.hidden = !label;
+      lootStats.textContent = label;
+    },
     configure(hands) {
       handMode = hands;
       hudEl.classList.toggle('hand-mode',hands);
@@ -349,7 +355,7 @@ export function createBattleHUD({
       if (combat.objective) objective.textContent = combat.objective;
       if (handMode) {
         live.textContent = !vision.handsDetected ? 'Mỗi bên một tay' :
-          ({DOUBLE_PINCH:'👌 Bắn',DOUBLE_FIST:'✊ Đỡ',DOUBLE_OPEN_PALM:'🖐 Tụ lực'})[vision.activeGesture] || '👌 Bắn · ✊ Đỡ';
+          ({DOUBLE_PINCH:'✌ Kéo · Bắn',DOUBLE_FIST:'✊ Búa · Đỡ',DOUBLE_OPEN_PALM:'🖐 Bao · Ult'})[vision.activeGesture] || '✌ Bắn · ✊ Đỡ';
         handDash.textContent = '✌ '+(combat.dashCooldown > 0 ? combat.dashCooldown.toFixed(1)+'s' : 'Hất né');
         handUlt.textContent = '🖐 '+(combat.ultCd > 0 ? combat.ultCd.toFixed(1)+'s' : 'Ult');
       }

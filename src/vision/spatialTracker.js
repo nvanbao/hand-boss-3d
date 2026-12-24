@@ -2,52 +2,55 @@ import { readArmPose } from './armPose.js';
 
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 
-// The V acts like a floating stick. Horizontal space is half a camera frame.
-// Scale vertical travel to match physical displacement on a 4:3 feed.
+// Anchor the joystick once per camera session. Releasing the V only brakes.
 export function createSpatialTracker() {
-  let origin, since, x, z, ready, centeredAt;
-  function reset() {
-    origin = null;
-    since = centeredAt = 0;
+  let origin = null;
+  let x, z, ready, centeredAt, started, lastV;
+  function brake() {
     x = z = 0;
-    ready = true;
+    lastV = started = centeredAt = null;
+    ready = false;
+  }
+  function reset(keepCenter = false) {
+    if (!keepCenter) origin = null;
+    brake();
   }
   reset();
 
   function update(landmarks, hand, state, now, dt) {
     const arms = readArmPose(landmarks);
     const palm = hand?.[9];
-    if (!palm || state !== 'VICTORY') {
-      reset();
-      return { arms, dash:false, move:null };
+    if (palm && !origin) {
+      // Leave room for all eight directions when a hand first enters at the edge.
+      const half = palm.x>.5 ? .75 : .25;
+      origin = { x:clamp(palm.x,half-.065,half+.065), y:clamp(palm.y,.28,.72) };
     }
-    if (!origin) {
-      origin = {x:palm.x,y:palm.y};
-      since = now;
+    // Tolerate a short uncertain frame, but stop immediately on a closed hand.
+    if (state === 'VICTORY') lastV = now;
+    if (!palm || lastV === null || now-lastV > 90 || state === 'FIST' || state === 'OPEN_PALM') {
+      brake();
+      return { arms, origin, dash:false, move:null };
     }
-    const dx = (origin.x-palm.x)/.135;
-    const dz = (palm.y-origin.y)/.18;
+    const dx = (origin.x-palm.x)/.115;
+    const dz = (palm.y-origin.y)/.155;
     const length = Math.hypot(dx,dz);
-    const usable = now-since >= 55;
-    const dash = usable && ready && now-since <= 185 && length >= 1.08;
-    if (length < .29) {
-      centeredAt ||= now;
-      if (now-centeredAt >= 100) {
-        ready = true;
-        since = now-55;
-      }
-    } else {
-      centeredAt = 0;
-      if (dash || now-since > 185) ready = false;
+    if (started === null) {
+      started = now;
+      ready = length < .34;
     }
-    const gain = usable ? clamp((length-.26)/.65,0,1)/Math.max(.001,length) : 0;
-    const smoothing = dash || !gain ? 1 : 1-Math.exp(-dt*24);
+    if (length < .34) {
+      centeredAt ??= now;
+      if (now-centeredAt >= 70) ready = true;
+    } else centeredAt = null;
+    // Flicks must depart from rest. Returning to an offset V cannot cause a dash.
+    const dash = ready && now-started <= 180 && length >= 1.14;
+    if (dash || (length >= .34 && now-started > 180)) ready = false;
+    if (ready && length < .34) started = now;
+    const gain = clamp((length-.31)/.65,0,1)/Math.max(.001,length);
+    const smoothing = dash || !gain ? 1 : 1-Math.exp(-dt*26);
     x += (dx*gain-x)*smoothing;
     z += (dz*gain-z)*smoothing;
-    return {
-      arms, dash, origin,
-      move: gain ? {x,z} : null
-    };
+    return { arms, dash, origin, move:gain ? {x,z} : null };
   }
   return {reset,update};
 }

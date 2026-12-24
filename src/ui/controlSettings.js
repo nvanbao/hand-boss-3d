@@ -1,7 +1,7 @@
 import { labels, allowed } from '../core/keyBindings.js';
 import '../styles/settings.css';
 
-export function createControlSettings(panel, bindings, onChange, onExit) {
+export function createControlSettings(panel, bindings, onChange, onExit, onRecenter) {
   const dialog = document.createElement('dialog');
   dialog.className = 'control-settings';
   dialog.setAttribute('aria-labelledby','settings-title');
@@ -11,9 +11,10 @@ export function createControlSettings(panel, bindings, onChange, onExit) {
         <button aria-label="Đóng cài đặt">×</button></div>
       <div data-hand-help>
         <button type="button" data-swap></button>
-        <p>✌ Giơ chữ V ở giữa nửa khung để đặt tâm. Giữ V và dịch theo hướng muốn đi, kể cả hướng chéo.</p>
-        <p>Nâng để tiến, hạ để lùi. Hất nhanh từ tâm để lướt. Khép ngón để dừng và đặt lại tâm.</p>
-        <p>👌 Chụm bắn · ✊ Nắm đỡ · 🖐 Xòe giữ để tung chiêu, vung nhanh để chém.</p>
+        <button type="button" data-center>Đặt lại tâm</button>
+        <p>✌ Giữ chữ V để đi theo 8 hướng. Khép ngón để dừng, tâm vẫn cố định.</p>
+        <p>Nâng tiến, hạ lùi. Từ tâm, hất nhanh để lướt.</p>
+        <p>✌ Kéo bắn · ✊ Búa đỡ · 🖐 Bao tung chiêu. Vung nhanh tay kéo để chém.</p>
       </div>
       <div class="settings-presets">
         <button type="button" data-right>Thuận phải · Mặc định</button>
@@ -29,6 +30,8 @@ export function createControlSettings(panel, bindings, onChange, onExit) {
   const exit = dialog.querySelector('[data-exit]');
   const list = dialog.querySelectorAll('[data-key]');
   const swap = dialog.querySelector('[data-swap]');
+  const center = dialog.querySelector('[data-center]');
+  center.onclick = () => { onRecenter(); dialog.close(); };
   let capture = null;
   let handMode = false;
 
@@ -74,6 +77,7 @@ export function createControlSettings(panel, bindings, onChange, onExit) {
       capture = null;
       exit.hidden = !inBattle;
       handMode = inBattle && hands;
+      center.hidden = !handMode;
       dialog.querySelector('[data-hand-help]').hidden = inBattle && !hands;
       dialog.querySelector('.key-grid').hidden = handMode;
       dialog.querySelector('.settings-presets').hidden = handMode;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { createHuntHelms } from './characters/huntHelms.js';
+import { createStoneTitan } from './characters/stoneTitan.js';
+import { createFrostSerpent } from './characters/frostSerpent.js';
 import { createOniLord } from './characters/oniLord.js';
 import { createEclipseHalo } from './characters/eclipseHalo.js';
 import { approach, addFooting, poseLegs } from './characters/stance.js';
@@ -12,10 +13,14 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
   group.rotation.y = -.155;
   scene.add(group);
 
-  const { torso,head,core,arms,legs,horns,blades,material } = createOniLord(group);
+  const oni = new THREE.Group();
+  oni.name = 'eclipse-warlord';
+  group.add(oni);
+  const { torso,head,core,arms,legs,horns,blades,material } = createOniLord(oni);
   const { accent, strength, flash } = material.uniforms;
-  const halo = createEclipseHalo(group,material);
-  const setHelm = createHuntHelms(head,material);
+  const halo = createEclipseHalo(oni,material);
+  const forms = new Map();
+  let beast = null;
   const warning = addFooting(group,1.041,0xff304a);
   const shield = new THREE.Group();
   shield.name = 'adaptive-shield';
@@ -50,6 +55,20 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
     windup = approach(windup,tell ? .364+.636*progress : 0,11,dt);
     const breath = Math.sin(time*(2.16+rage));
     const pulse = .5+.5*Math.sin(time*(6+progress*23));
+    if (shield.visible) {
+      shield.rotation.y -= dt*1.1;
+      shield.rotation.x += dt*.55;
+    }
+    warning.scale.setScalar(1+.42*windup);
+    warning.material.opacity = .388+windup*pulse*.61;
+    if (beast) {
+      const uniforms = beast.material.uniforms;
+      uniforms.strength.value = 1.36+windup*pulse*1.64+.62*rage;
+      uniforms.flash.value = Math.max(0,uniforms.flash.value-dt*4.7);
+      uniforms.accent.value.copy(fire).lerp(molten,rage);
+      beast.update({time,dt,windup,rage,strike,fallen,stunned});
+      return;
+    }
     const bend = fallen ? 2.15 : .53+.059*breath+.29*windup+(stunned ? .84 : 0);
     torso.position.y = poseLegs(legs,.149,.261,bend,.062*breath,dt);
     const tilt = fallen ? 1.211 : stunned ? .557 : state==='hit' ? -.19 : strike ? .25 : .081-.19*windup;
@@ -81,16 +100,10 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       blade.position.x = side*(.665+tier*.301+.326*rage);
       blade.scale.y = .866+.456*rage+.102*windup;
     }
-    if (shield.visible) {
-      shield.rotation.y -= dt*1.1;
-      shield.rotation.x += dt*.55;
-    }
     accent.value.copy(fire).lerp(molten,rage);
     strength.value = 1.616+.139*breath+.53*rage+windup*pulse*2;
     flash.value = Math.max(0,flash.value-dt*4.7);
     halo(dt,rage,windup);
-    warning.scale.setScalar(1+.42*windup);
-    warning.material.opacity = .388+windup*pulse*.61;
   }
 
   update(1);
@@ -98,17 +111,23 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
     group,update,
     setBoss(stage) {
       group.name = stage.boss;
-      setHelm(stage.id);
+      if (beast) beast.root.visible = false;
+      oni.visible = stage.id === 'oni';
+      if (!oni.visible && !forms.has(stage.id)) {
+        const build = stage.id==='sand' ? createStoneTitan : createFrostSerpent;
+        forms.set(stage.id,build(group));
+      }
+      beast = forms.get(stage.id) || null;
+      if (beast) beast.root.visible = true;
+      state = 'idle';
+      enraged = false;
+      rage = windup = progress = timer = 0;
+      shield.visible = false;
       fire.setHex(stage.color);
       molten.setHex(stage.id==='frost' ? 0x497ffc : 0xff890e);
       warning.material.color.setHex(stage.color);
-      const stone = stage.id==='sand';
-      group.scale.set(stone ? 2.68 : 2.45,stone ? 2.02 : 2.45,2.45);
-      for (const {horn} of horns) horn.visible = stage.id==='oni';
-      for (const {blade,tier} of blades) {
-        blade.visible = !stone || tier===0;
-        blade.scale.x = stone ? 2.8 : 1;
-      }
+      group.scale.setScalar(stage.id==='sand' ? 2.21 : 2.45);
+      update(0);
     },
     setState(next,seconds=0) {
       state = next;
@@ -118,9 +137,10 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
     setEnraged(active) { enraged = active; },
     setAdaptiveShield(active) { shield.visible = Boolean(active); },
     setTelegraphProgress(value) { progress = THREE.MathUtils.clamp(value,0,1); },
-    flashHit() { flash.value = .742; },
+    flashHit() { (beast ? beast.material.uniforms.flash : flash).value = .742; },
     getAnchor(name = 'chest') {
-      return (name === 'head' ? head : core).getWorldPosition(new THREE.Vector3());
+      const point = beast ? (name === 'head' ? beast.head : beast.core) : (name === 'head' ? head : core);
+      return point.getWorldPosition(new THREE.Vector3());
     }
   };
 }

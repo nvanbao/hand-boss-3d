@@ -6,9 +6,9 @@ Game 3D đấu Boss bằng hai tay qua camera, bàn phím hoặc cảm ứng. Tr
 
 **Hai tay** dùng camera lật gương. Giữ mỗi tay ở một nửa khung hình theo nhãn. Khi thiếu một tay, điều khiển tạm dừng cho tới khi nhận đủ cả hai. Trận vẫn tiếp diễn.
 
-* Giơ **✌ chữ V** bằng tay trái ở tư thế thoải mái. Vòng tròn trên camera đánh dấu tâm. Giữ V và dịch tay sang trái, phải, lên để tiến, xuống để lùi hoặc theo hướng chéo. Dịch càng xa càng chạy nhanh. Đưa tay về tâm để dừng. Khép ngón để dừng và đặt lại tâm.
+* Đặt mỗi tay giữa một nửa khung hình để khóa tâm di chuyển. Tay trái giơ chữ V rồi dịch theo tám hướng. Nâng để tiến, hạ để lùi. Khép ngón để dừng. Tâm giữ nguyên kể cả khi mất dấu tay. Để đổi tâm, chọn **Cài đặt → Đặt lại tâm** rồi đưa tay về vị trí thoải mái.
 * Hất nhanh chữ V từ tâm để lướt theo hướng đang hất. Trở về tâm trước lần tiếp theo. Thời gian miễn sát thương là 0,25 giây, hồi chiêu 1,6 giây.
-* Tay phải chiến đấu. Chụm ngón cái và trỏ để bắn, nắm để đỡ, giữ xòe để tung chiêu hoặc đọ chưởng. Xòe và vung nhanh để chém. Có thể vừa di chuyển vừa đánh.
+* Tay phải chơi kéo–búa–bao. ✌ Kéo để bắn, ✊ Búa để đỡ, 🖐 Bao để tung chiêu hoặc đọ chưởng. Vung nhanh chữ V của tay chiến đấu để chém. Có thể di chuyển và đánh cùng lúc.
 
 **Phím / cảm ứng** vào trận ngay, không mở camera hoặc tải mô hình. Dùng WASD, phím mũi tên hoặc cần ảo để đi. Shift để lướt, J để bắn, K để đỡ, L để tung chiêu và Space để chém. Khi đọ chưởng, giữ L hoặc nút Ult.
 
@@ -21,13 +21,15 @@ Dùng hai mũi tên dưới mô hình để chọn nhân vật. **Xem Boss** ch�
 * **Bạch Hồ** dùng Hồ Ảnh, phóng một nhát chém gây 44 sát thương khi lướt trong tầm.
 * **Lôi Ưng** dùng Lôi Kích, mỗi ba phát bắn thường trúng đích gọi sét gây thêm 54 sát thương và hồi tối đa 6 HP.
 
-Đi theo mũi tên để tiếp cận từng lính gác. Khi vòng dưới chân quái đổi từ xanh lam sang xanh lá, hãy bắn hoặc chém. Rời vòng đỏ trước khi nó phát nổ. Hạ hết lính để gọi Boss. HP còn lại được giữ đến khi kết thúc màn.
+Đi theo mũi tên để tiếp cận mục tiêu gần nhất. Vòng xanh lá cho biết đã vào tầm đánh. Mỗi đợt có hai hoặc ba quái gồm bọ giáp, dơi lửa và hộ vệ. Tránh vùng đỏ và hạ hết quái, sau đó đi vào vòng vật phẩm để tiến sang đợt tiếp theo. Nhặt món cuối để gọi Boss.
 
-| Màn | Lính gác | Boss | Cách đối phó |
+| Màn | Số đợt | Boss | Cách đối phó |
 | --- | --- | --- | --- |
-| Cồn Tro | 2 | Thạch Vương | Tiến hoặc lùi để tránh hai dải nứt. |
-| Cầu Băng | 3 | Băng Xà | Lách vào khe giữa các cột băng. |
-| Thành Đỏ | 4 | Dạ Xoa | Né chéo và giữ tuyệt chiêu khi đọ chưởng. |
+| Cồn Tro | 3 | Thạch Vương | Quan sát đôi búa đá, tiến hoặc lùi để tránh hai dải nứt. |
+| Cầu Băng | 4 | Băng Xà | Khi rắn bành mang, lách vào khe giữa các cột băng. |
+| Thành Đỏ | 5 | Dạ Xoa | Né chéo và giữ bao khi đọ chưởng. |
+
+**Nanh chiến** tăng 12% sát thương lên Boss. **Khiên ngọc** hấp thụ 18 sát thương từ Boss. **Sinh khí** hồi 25 HP, phần dư chuyển thành giáp. Đợt 4 và 5 cho thêm Nanh chiến và Khiên ngọc. Chỉ số cộng dồn trong màn hiện tại và đặt lại khi chơi lại hoặc sang màn khác.
 
 Thắng để mở khóa và lưu màn kế tiếp trên trình duyệt. **Đấu nhanh** vào thẳng trận Dạ Xoa, tiến độ hành trình giữ nguyên.
 
@@ -138,7 +140,7 @@ Sau khi sửa mã web, chạy `npm run cap:sync` để build lại và cập nh�
 
 | Kỹ năng | Cử chỉ | Tác dụng |
 | --- | --- | --- |
-| Bắn | Chụm ngón cái và trỏ | Bắn đạn năng lượng về phía Boss. |
+| Bắn | Kéo · Giơ ngón trỏ và ngón giữa | Bắn đạn năng lượng về phía Boss. |
 | Đỡ | Nắm tay | Giảm sát thương và phản đòn Pháo plasma. |
 | Tuyệt chiêu | Giữ xòe khoảng 0,28 giây | Dùng kỹ năng đã trang bị hoặc đẩy ngược đòn khi đọ chưởng. |
 
@@ -151,7 +153,7 @@ Sau khi sửa mã web, chạy `npm run cap:sync` để build lại và cập nh�
    * *Nền chờ (Idle Ambient):* Âm thanh điện tử trầm nhẹ nhàng khi ở màn hình chờ hoặc lúc chưa tung chiêu.
    * *SFX Chiến đấu:* Tiếng "Pew/Zap" (Attack), tiếng kim loại "Keng!" vang (Parry chuẩn), tiếng tụ năng lượng + nổ trầm (Ultimate), và tiếng cảnh báo nhịp trước khi Boss ra đòn (Telegraph). Có nút Mute ở góc.
 3. **Hướng dẫn trực quan 5 giây (`microTutorial.js`):**
-   * Hiện 3 icon bàn tay nhỏ (Chụm / Nắm / Xòe) trước khi Boss đánh phát đầu tiên. Người chơi làm thử đúng thế nào thì icon sáng xanh lên -> Vào trận ngay không cần đọc chữ.
+   * Hiện 3 icon bàn tay nhỏ (Kéo / Búa / Bao) trước khi Boss đánh phát đầu tiên. Người chơi làm thử đúng thế nào thì icon sáng xanh lên -> Vào trận ngay không cần đọc chữ.
 4. **Bảng tổng kết Khoe thành tích (`resultCard.js`):**
    * Chấm điểm xếp hạng **S / A / B** dựa trên: *Thời gian hạ Boss*, *Số lần Parry chuẩn*, *Độ chính xác cử chỉ*. Thiết kế khung dọc đẹp mắt để dễ chụp màn hình / quay clip chia sẻ.
 

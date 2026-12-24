@@ -78,7 +78,7 @@ export function createCameraSession({ videoEl, overlayCanvasEl, hud, intro, isCl
           const { vision,slash,spatial } = controls.update(landmarks,now,swapped());
           lastFrame = now;
           latency = latencyMs;
-          drawHandSkeleton(overlayCanvasEl, videoEl, landmarks, vision.activeGesture);
+          drawHandSkeleton(overlayCanvasEl, videoEl, landmarks, vision.activeGesture, vision.attackIndex);
           drawHandEnergyAR(overlayCanvasEl, landmarks, vision, slash, now, isClashing(), spatial);
           if (!active) {
             clearTimeout(timeout);
@@ -99,7 +99,9 @@ export function createCameraSession({ videoEl, overlayCanvasEl, hud, intro, isCl
   }
 
   return {
-    toggle, stop, reset: controls.reset,
+    toggle, stop,
+    reset: () => controls.reset(true),
+    recenter: () => controls.reset(false),
     get active() { return active; },
     get loading() { return Boolean(controller) && !active; },
     read(now) {

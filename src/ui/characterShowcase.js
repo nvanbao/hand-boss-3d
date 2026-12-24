@@ -54,7 +54,7 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     cameraFX.focusModel(rig.group);
     name.textContent = rig.group.name;
     el.querySelector('[data-lore]').textContent = index
-      ? campaign.stage.boss+' · '+campaign.stage.hp+' HP · Ra trận với '+campaign.hero.name
+      ? campaign.stage.boss+' · '+campaign.stage.hp+' HP · '+(campaign.stage.count ? campaign.stage.count+' đợt quái' : 'Đấu nhanh')+' · '+campaign.hero.name
       : campaign.hero.skill+' · '+campaign.hero.hint;
     number.textContent = index ? 'Boss' : campaign.hero.skill;
     enemy.textContent = index ? 'Về '+campaign.hero.name : 'Xem Boss';

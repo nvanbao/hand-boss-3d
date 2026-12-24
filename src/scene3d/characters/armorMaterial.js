@@ -27,8 +27,6 @@ export function createArmorMaterial(accent, exposure = 1) {
         if (armorStyle == 1.0 && paint.b > paint.r) {
           vPaint = metal * (paint.r > 0.25 ? vec3(.19,.065,.34) : vec3(.79,.34,.045));
         }
-        if (armorStyle == 2.0) vPaint = vec3(1.,.47,.105)*metal;
-        if (armorStyle == 3.0) vPaint = vec3(.13,.64,1.)*metal;
         vEnergy = energy;
         gl_Position = projectionMatrix * view;
       }

@@ -11,18 +11,18 @@ export function createMicroTutorial(containerEl, { onComplete }) {
     <p data-fight-guide></p>
     <div class="tutorial-grid">
       <div class="tutorial-card" data-card="DOUBLE_PINCH">
-        <span class="tutorial-emoji">👌</span>
-        <span class="tutorial-name">Attack</span>
-        <span class="tutorial-desc">Chụm để bắn</span>
+        <span class="tutorial-emoji">✌</span>
+        <span class="tutorial-name">Kéo</span>
+        <span class="tutorial-desc">Giữ V để bắn</span>
       </div>
       <div class="tutorial-card" data-card="DOUBLE_FIST">
         <span class="tutorial-emoji">✊</span>
-        <span class="tutorial-name">Guard / Parry</span>
+        <span class="tutorial-name">Búa</span>
         <span class="tutorial-desc">Nắm để đỡ</span>
       </div>
       <div class="tutorial-card" data-card="DOUBLE_OPEN_PALM">
         <span class="tutorial-emoji">🖐</span>
-        <span class="tutorial-name">Ultimate</span>
+        <span class="tutorial-name">Bao</span>
         <span class="tutorial-desc">Giữ xòe để tung chiêu</span>
       </div>
     </div>
@@ -47,7 +47,7 @@ export function createMicroTutorial(containerEl, { onComplete }) {
   return {
     show(swapped) {
       el.querySelector('[data-move-guide]').textContent = (swapped ? 'Tay phải' : 'Tay trái')+' · Di chuyển';
-      el.querySelector('[data-fight-guide]').textContent = (swapped ? 'Tay trái' : 'Tay phải')+' · Vung nhanh bàn tay xòe để chém';
+      el.querySelector('[data-fight-guide]').textContent = (swapped ? 'Tay trái' : 'Tay phải')+' · Vung nhanh chữ V để chém';
       doneSet.clear();
       Object.values(cards).forEach((card) => card.classList.remove('done'));
       el.classList.remove('hidden');

@@ -1,3 +1,12 @@
+.loot-stats {
+  width: fit-content;
+  color: #ffdc84;
+  background: #081120e8;
+  padding: .22rem .56rem;
+  border-radius: .45rem;
+  font-size: clamp(.66rem, 1.5vmin, .85rem);
+  font-weight: 700;
+}
 .hunt-select {
   width: 100%;
   display: flex;

@@ -17,17 +17,23 @@ export function createHandControls() {
   const tracker = createSpatialTracker();
   let pending = null;
   let last = 0;
-  let swinging = false;
+  let reversed = false;
   let sample;
 
   function update(landmarks, now, swapped = false) {
+    if (swapped !== reversed) {
+      reversed = swapped;
+      tracker.reset();
+      gestures.reset();
+      slashes.reset();
+      pending = null;
+    }
     const {move,attack} = splitHands(landmarks,swapped);
     const attackState = attack && classifySingleHand(attack);
     const moveState = move && classifySingleHand(move);
-    const slash = slashes.update(attackState === 'OPEN_PALM' ? [attack] : [],now);
-    if (attackState !== 'OPEN_PALM') swinging = false;
-    if (slash.triggered) swinging = true;
-    const vision = gestures.update(swinging ? null : attackState,now);
+    const slash = slashes.update(attackState === 'VICTORY' ? [attack] : [],now);
+    const vision = gestures.update(attackState,now);
+    vision.attackIndex = attack ? landmarks.indexOf(attack) : -1;
     vision.handsDetected = attack ? 2 : 0;
     vision.moveState = moveState;
     const spatial = tracker.update(attack ? landmarks : [],move,moveState,now,Math.min(.1,(now-last)/1000));
@@ -38,12 +44,12 @@ export function createHandControls() {
     return sample;
   }
 
-  function reset() {
+  function reset(keepCenter = false) {
     pending = null;
     gestures.reset();
     slashes.reset();
-    tracker.reset();
-    update([],0);
+    tracker.reset(keepCenter);
+    update([],0,reversed);
   }
   reset();
 

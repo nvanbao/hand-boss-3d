@@ -140,83 +140,19 @@ export function drawHandEnergyAR(
     }
   }
 
-  // 2. Luôn vẽ lõi năng lượng Iron Man trên mỗi lòng bàn tay phát hiện được
-  if (!Array.isArray(landmarksList) || landmarksList.length === 0) return;
-  const spin = nowMs * 0.004;
-  for (const lm of landmarksList) {
-    if (!lm[9]) continue;
-    const px = lm[9].x * w;
-    const py = lm[9].y * h;
-    const pulseR = 11 + Math.sin(nowMs * 0.015) * 3;
-    const coreGrad = ctx.createRadialGradient(px, py, 1, px, py, pulseR * 1.9);
-    coreGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
-    coreGrad.addColorStop(0.45, 'rgba(34, 211, 238, 0.72)');
-    coreGrad.addColorStop(1, 'rgba(34, 211, 238, 0)');
-    ctx.save();
-    ctx.fillStyle = coreGrad;
-    ctx.beginPath();
-    ctx.arc(px, py, pulseR * 1.9, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // 3. Hiệu ứng năng lượng bùng nổ giữa 2 bàn tay thật
-  if (landmarksList.length !== 2) return;
-  const lmA = landmarksList[0];
-  const lmB = landmarksList[1];
-  if (!lmA[9] || !lmB[9] || !lmA[8] || !lmB[8]) return;
-
-  const active = visionState?.activeGesture || 'NONE';
-  const charge = visionState?.chargeProgress || 0;
-
-  const ax = lmA[9].x * w;
-  const ay = lmA[9].y * h;
-  const bx = lmB[9].x * w;
-  const by = lmB[9].y * h;
-  const midX = (ax + bx) * 0.5;
-  const midY = (ay + by) * 0.5;
-  const gap = Math.hypot(bx - ax, by - ay);
-
+  // Keep combat effects on the attack hand, clear of the steering circle.
+  const hand = landmarksList?.[visionState?.attackIndex];
+  if (!hand) return;
+  const x = hand[9].x*w, y = hand[9].y*h;
+  const spin = nowMs*.004;
+  const active = visionState.activeGesture;
   if (active === 'DOUBLE_PINCH') {
-    // Tia sét chạy giữa 2 đầu ngón trỏ chụm
-    drawLightning(ctx, lmA[8].x * w, lmA[8].y * h, lmB[8].x * w, lmB[8].y * h, '#22d3ee', 9);
-    ctx.save();
-    ctx.strokeStyle = '#67e8f9';
-    ctx.lineWidth = 2.6;
-    for (const pt of [lmA[8], lmB[8]]) {
-      ctx.beginPath();
-      ctx.arc(pt.x * w, pt.y * h, 12 + Math.sin(nowMs * 0.025) * 3, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.restore();
+    drawLightning(ctx,hand[8].x*w,hand[8].y*h,hand[12].x*w,hand[12].y*h,'#ffcf63',6);
   } else if (active === 'DOUBLE_FIST') {
-    // Khiên lục giác vàng ánh sáng giữa 2 nắm đấm
-    const shieldR = Math.max(28, Math.min(88, gap * 0.6));
-    drawMandala(ctx, midX, midY, shieldR, spin * 0.6, '#fbbf24');
-    drawLightning(ctx, ax, ay, bx, by, '#fbbf24', 6);
-  } else if (active === 'DOUBLE_OPEN_PALM' || charge > 0.05 || isClashing) {
-    // Quả cầu Plasma + Ấn phép Doctor Strange phình to theo khoảng cách 2 tay!
-    const energy = isClashing ? 1 : Math.max(0.38, charge);
-    const orbR = Math.max(22, Math.min(104, gap * 0.44)) * (0.7 + energy * 0.55);
-
-    const grad = ctx.createRadialGradient(midX, midY, 2, midX, midY, orbR * 1.38);
-    grad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
-    grad.addColorStop(0.35, 'rgba(34, 211, 238, 0.85)');
-    grad.addColorStop(0.7, 'rgba(232, 121, 249, 0.58)');
-    grad.addColorStop(1, 'rgba(232, 121, 249, 0)');
-
-    ctx.save();
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(midX, midY, orbR * 1.38, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    drawMandala(ctx, midX, midY, orbR * 0.95, spin, '#e879f9');
-    drawMandala(ctx, midX, midY, orbR * 0.62, -spin * 1.5, '#22d3ee');
-    drawLightning(ctx, ax, ay, bx, by, '#e879f9', 8);
-  } else {
-    // Ngay khi đưa 2 tay vào khung: nối sẵn tia năng lượng liên kết cyan giữa 2 tay
-    drawLightning(ctx, ax, ay, bx, by, '#22d3ee', 6);
+    drawMandala(ctx,x,y,w*.11,spin*.6,'#fbbf24');
+  } else if (visionState.chargeProgress > 0 || isClashing) {
+    const radius = w*(.055+.07*(isClashing ? 1 : visionState.chargeProgress));
+    drawMandala(ctx,x,y,radius,spin,'#e879f9');
+    drawMandala(ctx,x,y,radius*.65,-spin,'#22d3ee');
   }
 }
