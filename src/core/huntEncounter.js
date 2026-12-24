@@ -6,7 +6,7 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
   let stage, active = false, attackCd, ultCd, slashCd;
 
   function hit(amount) {
-    if (!active || patrol.distance(playerRig.group.position)>reach) return;
+    if (!active || patrol.drop) return;
     const pos = scout.anchor();
     show(pos,'-'+amount,'attack');
     const outcome = patrol.hit(amount);
@@ -33,7 +33,7 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
       if (active) {
         patrol.start(stage);
         scout.update(0,patrol,playerRig.group.position,false,stage.color);
-        hud.showBanner('Đợt 1/'+stage.count+' · Vào vòng xanh để đánh','parry',2200);
+        hud.showBanner('Đợt 1/'+stage.count+' · Bắn từ xa · Vào vòng để chém','parry',2200);
       }
     },
     update(dt,pose,gesture,slash,equipped) {
@@ -69,14 +69,14 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
       const attackMaxCd = equipped.attack.cooldown || .5;
       const ultMaxCd = equipped.ultimate.cooldown || 8;
       const targetBeforeHit = patrol.position;
-      if (near && active) {
+      if (active && !patrol.drop) {
         // A kill or pickup can change the lock before this frame is rendered.
         scout.root.position.set(patrol.position.x,0,patrol.position.z);
         const target = scout.anchor();
         const from = playerRig.getAnchor('front');
-        if (pose.started) skills.dash(target,hit);
+        if (near && pose.started) skills.dash(target,hit);
         if (targetBeforeHit === patrol.position && !patrol.drop) {
-          if (slash && !slashCd) {
+          if (near && slash && !slashCd) {
             slashCd = .34;
             playSlash();
             playerRig.setState('slash',.38);
@@ -108,8 +108,9 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
       const angle = Math.atan2(patrol.position.z-pose.z,patrol.position.x-pose.x);
       const direction = '→↘↓↙←↖↑↗'[(Math.round(4*angle/Math.PI)+8)%8];
       const label = patrol.drop ? 'Nhặt '+patrol.drop.name : patrol.position.name+' ×'+patrol.remaining;
-      const hint = distance>range ? direction+' '+(distance-range).toFixed(1)+' m'
-        : patrol.drop ? 'Đang nhặt' : 'Đánh!';
+      const hint = patrol.drop
+        ? (distance>range ? direction+' '+(distance-range).toFixed(1)+' m' : 'Đang nhặt')
+        : (distance>range ? direction+' Bắn xa' : 'Cận chiến');
       return {
         bossHp:patrol.position.hp, bossMaxHp:patrol.position.maxHp, attackCd,attackMaxCd,ultCd,ultMaxCd,
         guarding:blocking,chargeProgress:0,equipped,dashCooldown:pose.cooldown,

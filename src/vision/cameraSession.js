@@ -74,8 +74,8 @@ export function createCameraSession({ videoEl, overlayCanvasEl, hud, intro, isCl
           return;
         }
         try {
-          const { landmarks, latencyMs } = detectHands(videoEl, now);
-          const { vision,slash,spatial } = controls.update(landmarks,now,swapped());
+          const { landmarks, world, latencyMs } = detectHands(videoEl, now);
+          const { vision,slash,spatial } = controls.update(landmarks,now,swapped(),world);
           lastFrame = now;
           latency = latencyMs;
           drawHandSkeleton(overlayCanvasEl, videoEl, landmarks, vision.activeGesture, vision.attackIndex);

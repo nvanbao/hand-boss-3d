@@ -6,7 +6,7 @@ Game 3D đấu Boss bằng hai tay qua camera, bàn phím hoặc cảm ứng. Tr
 
 **Hai tay** dùng camera lật gương. Giữ mỗi tay ở một nửa khung hình theo nhãn. Khi thiếu một tay, điều khiển tạm dừng cho tới khi nhận đủ cả hai. Trận vẫn tiếp diễn.
 
-* Đặt mỗi tay giữa một nửa khung hình để khóa tâm di chuyển. Tay trái giơ chữ V rồi dịch theo tám hướng. Nâng để tiến, hạ để lùi. Khép ngón để dừng. Tâm giữ nguyên kể cả khi mất dấu tay. Để đổi tâm, chọn **Cài đặt → Đặt lại tâm** rồi đưa tay về vị trí thoải mái.
+* Giữ mỗi tay ở một nửa khung hình. Để tay yên khoảng 0,2 giây để khóa tâm tại lòng bàn tay. Vòng xanh là tâm cố định, chấm nhỏ chỉ vị trí tay hiện tại. Tay trái giơ chữ V rồi dịch theo tám hướng. Nâng để tiến, hạ để lùi. Khép ngón để dừng. Tâm giữ nguyên kể cả khi mất dấu tay. Để đổi tâm, chọn **Cài đặt → Đặt lại tâm** rồi đưa tay về vị trí thoải mái.
 * Hất nhanh chữ V từ tâm để lướt theo hướng đang hất. Trở về tâm trước lần tiếp theo. Thời gian miễn sát thương là 0,25 giây, hồi chiêu 1,6 giây.
 * Tay phải chơi kéo–búa–bao. ✌ Kéo để bắn, ✊ Búa để đỡ, 🖐 Bao để tung chiêu hoặc đọ chưởng. Vung nhanh chữ V của tay chiến đấu để chém. Có thể di chuyển và đánh cùng lúc.
 
@@ -21,7 +21,7 @@ Dùng hai mũi tên dưới mô hình để chọn nhân vật. **Xem Boss** ch�
 * **Bạch Hồ** dùng Hồ Ảnh, phóng một nhát chém gây 44 sát thương khi lướt trong tầm.
 * **Lôi Ưng** dùng Lôi Kích, mỗi ba phát bắn thường trúng đích gọi sét gây thêm 54 sát thương và hồi tối đa 6 HP.
 
-Đi theo mũi tên để tiếp cận mục tiêu gần nhất. Vòng xanh lá cho biết đã vào tầm đánh. Mỗi đợt có hai hoặc ba quái gồm bọ giáp, dơi lửa và hộ vệ. Tránh vùng đỏ và hạ hết quái, sau đó đi vào vòng vật phẩm để tiến sang đợt tiếp theo. Nhặt món cuối để gọi Boss.
+Đi theo mũi tên để tiếp cận mục tiêu gần nhất. Có thể bắn và tung tuyệt chiêu từ xa. Vòng xanh lá báo đã vào tầm chém và Hồ Ảnh. Mỗi đợt có hai hoặc ba quái gồm bọ giáp, dơi lửa và hộ vệ. Tránh vùng đỏ và hạ hết quái, sau đó đi vào vòng vật phẩm để tiến sang đợt tiếp theo. Nhặt món cuối để gọi Boss.
 
 | Màn | Số đợt | Boss | Cách đối phó |
 | --- | --- | --- | --- |

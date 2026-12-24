@@ -1,13 +1,19 @@
 import { classifySingleHand, createGestureClassifier } from './gestureClassifier.js';
 import { createSlashDetector } from './slashDetector.js';
+import { palmCenter } from './palmCenter.js';
 import { createSpatialTracker } from './spatialTracker.js';
 
-// The video is mirrored by CSS. Never use the detector's array order as identity.
-// The middle strip is deliberately neutral so a hand cannot fire across the divider.
-export function splitHands(landmarks, swapped) {
-  const left = landmarks.find(hand => hand[9]?.x > .53);
-  const right = landmarks.find(hand => hand[9]?.x < .47);
-  if (!left || !right) return {};
+// Preserve mirrored screen order across detector array changes and allow
+// small excursions past the divider once the two roles are established.
+export function splitHands(landmarks, swapped, tracking=false) {
+  if (landmarks.length!==2) return {};
+  const [a,b] = landmarks;
+  const pa = palmCenter(a), pb = palmCenter(b);
+  if (!pa || !pb) return {};
+  const margin = tracking ? .065 : 0;
+  if (Math.abs(pa.x-pb.x)<.085 ||
+      Math.max(pa.x,pb.x)<.5-margin || Math.min(pa.x,pb.x)>.5+margin) return {};
+  const [left,right] = pa.x>pb.x ? [a,b] : [b,a];
   return swapped ? { move:right, attack:left } : { move:left, attack:right };
 }
 
@@ -18,26 +24,31 @@ export function createHandControls() {
   let pending = null;
   let last = 0;
   let reversed = false;
+  let tracking = false;
   let sample;
 
-  function update(landmarks, now, swapped = false) {
+  function update(landmarks, now, swapped = false, world = []) {
     if (swapped !== reversed) {
       reversed = swapped;
+      tracking = false;
       tracker.reset();
       gestures.reset();
       slashes.reset();
       pending = null;
     }
-    const {move,attack} = splitHands(landmarks,swapped);
-    const attackState = attack && classifySingleHand(attack);
-    const moveState = move && classifySingleHand(move);
+    const {move,attack} = splitHands(landmarks,swapped,tracking);
+    tracking = !!attack;
+    const attackIndex = attack ? landmarks.indexOf(attack) : -1;
+    const attackState = attack && classifySingleHand(attack,world[attackIndex]);
+    const moveState = move && classifySingleHand(move,world[1-attackIndex]);
     const slash = slashes.update(attackState === 'VICTORY' ? [attack] : [],now);
     const vision = gestures.update(attackState,now);
-    vision.attackIndex = attack ? landmarks.indexOf(attack) : -1;
+    vision.attackIndex = attackIndex;
     vision.handsDetected = attack ? 2 : 0;
     vision.moveState = moveState;
     const spatial = tracker.update(attack ? landmarks : [],move,moveState,now,Math.min(.1,(now-last)/1000));
-    if (!attack) pending = null;
+    vision.centerReady = !!spatial.origin;
+    if (!attack || !spatial.move) pending = null;
     if (spatial.dash) pending = { spatial,now };
     last = now;
     sample = { vision,slash,spatial };
@@ -54,7 +65,7 @@ export function createHandControls() {
   reset();
 
   function read(now) {
-    if (now-last > 220 && sample.vision.handsDetected) update([],now);
+    if (now-last > 220 && sample.vision.handsDetected) update([],now,reversed);
     if (pending) {
       const edge = pending;
       pending = null;

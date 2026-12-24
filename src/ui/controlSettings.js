@@ -12,7 +12,7 @@ export function createControlSettings(panel, bindings, onChange, onExit, onRecen
       <div data-hand-help>
         <button type="button" data-swap></button>
         <button type="button" data-center>Đặt lại tâm</button>
-        <p>✌ Giữ chữ V để đi theo 8 hướng. Khép ngón để dừng, tâm vẫn cố định.</p>
+        <p>Giữ tay yên đến khi vòng xanh xuất hiện. Giơ ✌ để di chuyển, khép ngón để dừng. Chấm nhỏ bám theo lòng bàn tay.</p>
         <p>Nâng tiến, hạ lùi. Từ tâm, hất nhanh để lướt.</p>
         <p>✌ Kéo bắn · ✊ Búa đỡ · 🖐 Bao tung chiêu. Vung nhanh tay kéo để chém.</p>
       </div>

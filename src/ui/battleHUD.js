@@ -42,6 +42,8 @@ export function createBattleHUD({
   roles.className = 'hand-roles';
   roles.innerHTML = '<span data-move-role>Di chuyển</span><span data-hit-role>Chiến đấu</span>';
   cameraPanelEl.appendChild(roles);
+  const moveRole = roles.querySelector('[data-move-role]');
+  const hitRole = roles.querySelector('[data-hit-role]');
 
   const flashEl = document.createElement('div');
   flashEl.className = 'screen-flash';
@@ -353,9 +355,13 @@ export function createBattleHUD({
     },
     update({ combat, fps, vision, visionLatencyMs = 0 }) {
       if (combat.objective) objective.textContent = combat.objective;
+      const sign = ({DOUBLE_PINCH:'✌ Kéo',DOUBLE_FIST:'✊ Búa',DOUBLE_OPEN_PALM:'🖐 Bao'})[vision.rawGesture];
+      moveRole.textContent = !vision.handsDetected ? 'Di chuyển' :
+        !vision.centerReady ? 'Giữ yên để khóa tâm' : vision.moveState==='VICTORY' ? '✌ Điều hướng' : 'Đã khóa tâm';
+      hitRole.textContent = sign || 'Chiến đấu';
       if (handMode) {
         live.textContent = !vision.handsDetected ? 'Mỗi bên một tay' :
-          ({DOUBLE_PINCH:'✌ Kéo · Bắn',DOUBLE_FIST:'✊ Búa · Đỡ',DOUBLE_OPEN_PALM:'🖐 Bao · Ult'})[vision.activeGesture] || '✌ Bắn · ✊ Đỡ';
+          ({DOUBLE_PINCH:'✌ Kéo · Bắn',DOUBLE_FIST:'✊ Búa · Đỡ',DOUBLE_OPEN_PALM:'🖐 Bao · Ult'})[vision.activeGesture] || (vision.chargeProgress ? 'Tụ lực '+Math.round(vision.chargeProgress*100)+'%' : 'Chờ cử chỉ');
         handDash.textContent = '✌ '+(combat.dashCooldown > 0 ? combat.dashCooldown.toFixed(1)+'s' : 'Hất né');
         handUlt.textContent = '🖐 '+(combat.ultCd > 0 ? combat.ultCd.toFixed(1)+'s' : 'Ult');
       }

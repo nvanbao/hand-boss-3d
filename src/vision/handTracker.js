@@ -15,6 +15,7 @@ let handConnections = [];
 let activeDelegate = null;
 let lastVideoTime = -1;
 let lastLandmarks = [];
+let lastWorld = [];
 let latencyMs = 0;
 
 /**
@@ -70,6 +71,7 @@ export async function initHandTracker(signal, preferCPU = false) {
 
   lastVideoTime = -1;
   lastLandmarks = [];
+  lastWorld = [];
   latencyMs = 0;
   return { delegate: activeDelegate };
 }
@@ -92,11 +94,11 @@ export function detectHands(videoEl, timestampMs) {
     videoEl.videoWidth === 0 ||
     videoEl.videoHeight === 0
   ) {
-    return { landmarks: lastLandmarks, latencyMs };
+    return { landmarks: lastLandmarks, world:lastWorld, latencyMs };
   }
 
   if (videoEl.currentTime === lastVideoTime) {
-    return { landmarks: lastLandmarks, latencyMs };
+    return { landmarks: lastLandmarks, world:lastWorld, latencyMs };
   }
 
   lastVideoTime = videoEl.currentTime;
@@ -105,7 +107,8 @@ export function detectHands(videoEl, timestampMs) {
   const elapsed = performance.now() - t0;
   latencyMs = latencyMs === 0 ? elapsed : latencyMs * 0.8 + elapsed * 0.2;
   lastLandmarks = result?.landmarks || [];
-  return { landmarks: lastLandmarks, latencyMs };
+  lastWorld = result?.worldLandmarks || [];
+  return { landmarks: lastLandmarks, world:lastWorld, latencyMs };
 }
 
 export function clearHandOverlay(canvasEl) {
@@ -115,6 +118,7 @@ export function clearHandOverlay(canvasEl) {
     ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
   }
   lastLandmarks = [];
+  lastWorld = [];
   lastVideoTime = -1;
   latencyMs = 0;
 }

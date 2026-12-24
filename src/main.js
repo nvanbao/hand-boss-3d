@@ -224,7 +224,7 @@ function mountApp() {
     const { vision, slash, spatial, latencyMs } = manual.read(camera.read(now));
     hud.setCameraGestureBorder(vision.activeGesture);
     if (appState === 'INTRO' && camera.active) {
-      if (vision.handsDetected >= 2) {
+      if (vision.handsDetected >= 2 && vision.centerReady) {
         introTwoHandsTimer = Math.min(
           INTRO_HOLD_READY_SEC,
           introTwoHandsTimer + dt
