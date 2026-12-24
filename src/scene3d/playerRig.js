@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createHuntHelms } from './characters/huntHelms.js';
 import { createFoxKnight } from './characters/foxKnight.js';
 import { createSwordTrail } from './characters/swordTrail.js';
 import { addFooting, approach, poseLegs } from './characters/stance.js';
@@ -11,6 +12,8 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
   scene.add(group);
 
   const { torso,head,core,arms,legs,sword,scarf,wings,drones,material } = createFoxKnight(group);
+  const setHelm = createHuntHelms(head,material);
+  let hawk = false;
   const ring = addFooting(group,.79,0x2fcfff);
   const trail = createSwordTrail(group,sword);
   const { accent, strength, flash } = material.uniforms;
@@ -122,7 +125,8 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
       const angle = 2.02+tier*.261 - spread*(1.424-.302*tier);
       wing.rotation.z = -side*(angle+.032*wind);
       wing.rotation.x = -.3;
-      wing.scale.y = (.69+spread*.698)*(1-.106*tier);
+      wing.scale.y = ((hawk ? 1.21 : .69)+spread*.698)*(1-.106*tier);
+      if (hawk) wing.rotation.z += side*.84;
     }
     for (const [i,drone] of drones.entries()) {
       const side = i===0 ? -1 : 1;
@@ -132,7 +136,7 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
     scarf(time,lean,Math.max(spread,run*.5));
     ring.scale.setScalar(motion?.invulnerable ? 1.34 : 1);
     const tint = struck ? 0xff493d : casting ? 0xce42ff : guard ? 0xffb329 : 0x20eaff;
-    accent.value.setHex(tint);
+    accent.value.setHex(hawk && tint===0x20eaff ? 0xe581ff : tint);
     ring.material.color.copy(accent.value);
     strength.value = 1.54+.19*wind+spread*1.47;
     flash.value = Math.max(0,flash.value-dt*4.3);
@@ -141,6 +145,13 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
   update(1);
   return {
     group, update,
+    setHero(hero) {
+      group.name = hero.name;
+      hawk = hero.id==='hawk';
+      setHelm(hero.id);
+      sword.scale.x = hawk ? 2.25 : 1;
+      for (const d of drones) d.visible = !hawk;
+    },
     setMotion(pose, target) {
       motion = pose;
       group.position.x = pose.x;

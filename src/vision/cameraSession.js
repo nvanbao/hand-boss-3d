@@ -75,11 +75,11 @@ export function createCameraSession({ videoEl, overlayCanvasEl, hud, intro, isCl
         }
         try {
           const { landmarks, latencyMs } = detectHands(videoEl, now);
-          const { vision,slash } = controls.update(landmarks,now,swapped());
+          const { vision,slash,spatial } = controls.update(landmarks,now,swapped());
           lastFrame = now;
           latency = latencyMs;
           drawHandSkeleton(overlayCanvasEl, videoEl, landmarks, vision.activeGesture);
-          drawHandEnergyAR(overlayCanvasEl, landmarks, vision, slash, now, isClashing());
+          drawHandEnergyAR(overlayCanvasEl, landmarks, vision, slash, now, isClashing(), spatial);
           if (!active) {
             clearTimeout(timeout);
             active = true;

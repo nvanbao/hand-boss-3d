@@ -18,8 +18,11 @@ import { createBeamClashSystem } from './beamClashSystem.js';
 import { createPlayerMovement, ARENA } from './playerMovement.js';
 import { inDanger } from './bossPatterns.js';
 
+import { quick } from './huntCampaign.js';
+import { createHuntEncounter } from './huntEncounter.js';
+import { createHeroSkills } from './heroSkills.js';
+
 const PLAYER_MAX_HP = 100;
-const BOSS_MAX_HP = 1000;
 
 /**
  * Kết nối gestureClassifier -> Skill đang trang bị (progressionSystem),
@@ -36,10 +39,13 @@ export function createCombatSystem({
   hud,
   aiDirector,
   arReticle,
+  campaign,
+  scout,
   onMatchEnd
 }) {
   let playerHp = PLAYER_MAX_HP;
-  let bossHp = BOSS_MAX_HP;
+  let stage = quick;
+  let bossHp = stage.hp;
   let matchState = 'IDLE'; // 'IDLE' | 'PLAYING' | 'VICTORY' | 'GAME_OVER'
   let attackCd = 0;
   let ultCd = 0;
@@ -54,9 +60,28 @@ export function createCombatSystem({
   let enraged = false;
   let lastSlashSeq = 0;
   const movement = createPlayerMovement(playerRig.group.position);
+  const skills = createHeroSkills({
+    playerRig,vfx,show:showWorldDamage,
+    heal(amount) { playerHp = Math.min(PLAYER_MAX_HP,playerHp+amount); }
+  });
+  const hunt = createHuntEncounter({
+    scout,playerRig,vfx,hud,skills,show:showWorldDamage,
+    hurt(amount,blocking) {
+      guarding = blocking;
+      damagePlayer(amount);
+      if (matchState !== 'PLAYING') hunt.stop();
+    },
+    beginBoss() {
+      guarding = false;
+      bossRig.group.visible = true;
+      cameraFX.setMode('BATTLE');
+      bossAI.start();
+      hud.showBanner(stage.boss+' xuất hiện!','telegraph',1500);
+    }
+  });
 
   function movePlayer(pose) {
-    const boss = bossRig.group.position;
+    const boss = hunt.active ? hunt.position : bossRig.group.position;
     if (pose.started) vfx.spawnDash(playerRig.group.position);
     playerRig.setMotion(pose,boss);
     bossRig.group.rotation.y = Math.atan2(pose.x-boss.x,pose.z-boss.z);
@@ -112,6 +137,8 @@ export function createCombatSystem({
     onMatchEnd?.(resultType);
     hud.showResult({
       type: resultType,
+      advance: won && campaign?.complete(),
+      finale: won && stage.count > 0 && stage.id === 'oni',
       rank,
       durationSec,
       parries: parryCount,
@@ -121,12 +148,12 @@ export function createCombatSystem({
   }
 
   function damageBoss(amount, variant = 'attack') {
-    if (matchState !== 'PLAYING') return;
+    if (matchState !== 'PLAYING' || hunt.active || beamClash.isActive()) return;
     bossHp = Math.max(0, bossHp - amount);
 
     // Đảm bảo mọi trận đấu đều kích hoạt màn Đọ Chưởng Kamehameha (không bị đòn Ulti bỏ qua khi HP tụt thẳng về 0)
-    if (!beamClash.hasTriggered() && bossHp / BOSS_MAX_HP <= 0.25) {
-      bossHp = Math.min(250, Math.max(120, bossHp));
+    if (stage.id === 'oni' && !beamClash.hasTriggered() && bossHp / stage.hp <= 0.25) {
+      bossHp = Math.min(stage.hp*.25, Math.max(120, bossHp));
     }
 
     bossRig.flashHit();
@@ -136,7 +163,7 @@ export function createCombatSystem({
     bumpCombo(1);
     showWorldDamage(bossRig.getAnchor('head'), `-${amount}`, variant);
 
-    if (!enraged && bossHp > 0 && bossHp / BOSS_MAX_HP < 0.5) {
+    if (!enraged && bossHp > 0 && bossHp / stage.hp < 0.5) {
       enraged = true;
       environment?.setEnraged(true);
       bossRig.setEnraged(true);
@@ -144,7 +171,7 @@ export function createCombatSystem({
       hud.showBanner('🔥 PHASE 2: BOSS CUỒNG NỘ!', 'telegraph', 1350);
     }
 
-    if (beamClash.shouldTrigger(bossHp, BOSS_MAX_HP)) {
+    if (stage.id === 'oni' && beamClash.shouldTrigger(bossHp, stage.hp)) {
       beamClash.start();
       bossAI.stop();
       vfx.setShieldActive(false);
@@ -226,9 +253,26 @@ export function createCombatSystem({
     }
   }
 
+  function drainEffects() {
+    // Delayed meteors can generate bolts, then rings. Drain each layer
+    // while damage and campaign progression are disabled.
+    for (let i=0;i<3;i++) vfx.update(3);
+  }
+
   function restart() {
+    matchState = 'IDLE';
+    bossAI.stop();
+    clearAttack();
+    drainEffects();
+    stage = campaign?.stage || quick;
+    skills.reset(campaign?.hero);
+    bossRig.setBoss?.(stage);
+    environment?.setStage?.(stage);
+    hunt.start(stage);
+    bossRig.group.visible = !hunt.active;
+    if (hunt.active) arReticle?.hide();
     playerHp = PLAYER_MAX_HP;
-    bossHp = BOSS_MAX_HP;
+    bossHp = stage.hp;
     matchState = 'PLAYING';
     attackCd = 0;
     ultCd = 0;
@@ -241,7 +285,6 @@ export function createCombatSystem({
     parryCount = 0;
     enraged = false;
     lastSlashSeq = 0;
-    clearAttack();
     movePlayer(movement.reset());
     beamClash.reset();
     aiDirector?.reset();
@@ -259,9 +302,9 @@ export function createCombatSystem({
     vfx.setShieldActive(false);
     vfx.updateBeamClash(false);
     vfx.updateChargeParticles(false, 0, playerRig.getAnchor('chest'));
-    cameraFX.setMode('BATTLE');
+    cameraFX.setMode(hunt.active ? 'HUNT' : 'BATTLE');
     hud.hideResult();
-    bossAI.start();
+    if (!hunt.active) bossAI.start();
   }
 
   return {
@@ -305,6 +348,7 @@ export function createCombatSystem({
       }
     },
     leave() {
+      hunt.stop();
       matchState = 'IDLE';
       bossAI.stop();
       clearAttack();
@@ -313,8 +357,7 @@ export function createCombatSystem({
       vfx.updateBeamClash(false);
       vfx.updateChargeParticles(false,0,playerRig.getAnchor('chest'));
       // Expire travelling effects while damage handlers are inactive.
-      vfx.update(10);
-      vfx.update(1);
+      drainEffects();
       movePlayer(movement.reset());
       playerRig.setArmPose(null);
       playerRig.setGuarding(false);
@@ -361,6 +404,17 @@ export function createCombatSystem({
         const active = visionState.activeGesture;
         const charge = visionState.chargeProgress || 0;
 
+        if (hunt.active) {
+          const stats = hunt.update(simDt,movement.pose,active,slashedThisFrame,equipped);
+          playerRig.update(simDt);
+          vfx.update(simDt);
+          return {...stats,playerHp,playerMaxHp:PLAYER_MAX_HP};
+        }
+
+        if (movement.pose.started && !beamClash.isActive()) {
+          skills.dash(bossRig.getAnchor('chest'),damageBoss);
+        }
+
         // Ưu tiên màn Đọ Chưởng Kamehameha nếu đang diễn ra
         if (beamClash.isActive()) {
           const isPushing =
@@ -404,7 +458,7 @@ export function createCombatSystem({
             playerHp,
             playerMaxHp: PLAYER_MAX_HP,
             bossHp,
-            bossMaxHp: BOSS_MAX_HP,
+            bossMaxHp: stage.hp,
             attackCd,
             attackMaxCd: atkMaxCd,
             ultCd,
@@ -477,18 +531,20 @@ export function createCombatSystem({
           if (equipped.attack.id === 'thunder_barrage') {
             playThunderBarrage();
             vfx.spawnThunderBarrage(from, to, () => {
+              if (matchState !== 'PLAYING' || beamClash.isActive()) return;
               cameraFX.triggerHitStop(42);
               cameraFX.triggerShake(0.22, 0.16);
               playHit();
-              damageBoss(isShielded ? 16 : 72, isShielded ? 'player-hit' : 'attack');
+              damageBoss(skills.shot(to,isShielded ? 16 : 72), isShielded ? 'player-hit' : 'attack');
             });
           } else {
             playAttack();
             vfx.spawnAttackBolt(from, to, () => {
+              if (matchState !== 'PLAYING' || beamClash.isActive()) return;
               cameraFX.triggerHitStop(40);
               cameraFX.triggerShake(0.16, 0.14);
               playHit();
-              damageBoss(isShielded ? 10 : 45, isShielded ? 'player-hit' : 'attack');
+              damageBoss(skills.shot(to,isShielded ? 10 : 45), isShielded ? 'player-hit' : 'attack');
             });
           }
         }
@@ -517,6 +573,7 @@ export function createCombatSystem({
             playMeteorStorm();
             hud.showBanner('☄️ METEOR STORM!', 'ultimate', 1050);
             vfx.spawnMeteorStorm(bossRig.getAnchor('chest'), () => {
+              if (matchState !== 'PLAYING' || beamClash.isActive()) return;
               cameraFX.triggerHitStop(58);
               cameraFX.triggerShake(0.62, 0.45);
               playHit();
@@ -541,7 +598,7 @@ export function createCombatSystem({
         bossRig.update(simDt);
         vfx.update(simDt);
         if (matchState === 'PLAYING' && !beamClash.isActive()) {
-          bossAI.update(simDt,enraged,movement.pose);
+          bossAI.update(simDt,enraged,movement.pose,stage.id);
         }
       }
 
@@ -569,7 +626,8 @@ export function createCombatSystem({
         playerHp,
         playerMaxHp: PLAYER_MAX_HP,
         bossHp,
-        bossMaxHp: BOSS_MAX_HP,
+        bossMaxHp: stage.hp,
+        objective:stage.boss,
         attackCd,
         attackMaxCd: atkMaxCd,
         ultCd,

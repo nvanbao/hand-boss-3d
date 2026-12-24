@@ -1,0 +1,37 @@
+.hunt-select {
+  width: 100%;
+  display: flex;
+  gap: .55rem;
+}
+
+.hunt-select select {
+  flex: 1;
+  min-width: 0;
+  border: .08rem solid #7186ab;
+  border-radius: .42rem;
+  padding: .45rem;
+  background: #09162c;
+  color: #eef6ff;
+  font: inherit;
+  font-weight: 700;
+  font-size: clamp(.76rem,1.72vmin,1rem);
+}
+
+.hunt-select option:disabled { color: #91a3bd; }
+.result-actions-row [hidden] { display: none; }
+.battle-hud .boss-label { color: #ffcea2; }
+.battle-hud .hp-meta { gap: .4rem; }
+.battle-hud .hp-meta span:last-child { white-space: nowrap; }
+.result-card-holo { max-height: 92%; overflow-y: auto; }
+.showcase-active .intro-content { gap: clamp(.46rem, 1.65dvh, 1.1rem); }
+
+@media (orientation: portrait) {
+  .showcase-active .intro-content .hunt-select { order: -2; }
+  .showcase-active .intro-content .mode-select { order: -1; }
+  .showcase-active .intro-content .intro-error:not(:empty) { order: -3; }
+  .showcase-active .intro-content .btn-ghost { min-height: 2.35rem; padding: .36rem .59rem; }
+  .showcase-active .intro-content { gap: .46rem; }
+  .showcase-active .intro-content .intro-title { order: 1; }
+  .showcase-active .intro-content .intro-sub { display: block; font-size: .74rem; }
+  .tutorial-screen p { font-size: clamp(.65rem, 3vmin, .92rem); }
+}

@@ -1,8 +1,10 @@
 import '../styles/showcase.css';
+import '../styles/hunt.css';
+import { heroes, stages, quick } from '../core/huntCampaign.js';
 
 // The intro displays the actual combat rigs. Preview controls never call
 // combat, request camera access, spend currency or touch the save file.
-export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX }) {
+export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, campaign, environment }) {
   const shell = el.closest('.app-shell');
   const stage = el.querySelector('.model-stage');
   const controls = el.querySelector('.model-controls');
@@ -15,11 +17,34 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX }) {
   let active = false;
   let transformed = false;
   let drag = null;
+  const menu = el.querySelector('[data-stage]');
+  const enemy = el.querySelector('[data-enemy]');
+  function refreshStages() {
+    menu.replaceChildren();
+    for (const [i,encounter] of [...stages,quick].entries()) {
+      const value = encounter === quick ? -1 : i;
+      const locked = value>campaign.unlocked;
+      const prefix = value<0 ? '' : (locked ? '🔒 ' : '')+'0'+(i+1)+' · ';
+      const option = new Option(prefix+encounter.area+' / '+encounter.boss,String(value));
+      option.disabled = locked;
+      menu.add(option);
+    }
+    menu.value = String(campaign.index);
+    bossRig.setBoss(campaign.stage);
+    environment.setStage(campaign.stage);
+  }
+  menu.onchange = () => {
+    campaign.select(Number(menu.value));
+    refreshStages();
+    select(selected);
+  };
+  enemy.onclick = () => select(1-selected);
 
   function select(index) {
     selected = index;
     transformed = false;
     bossRig.setEnraged(false);
+    playerRig.setHero(campaign.hero);
     const rig = cast[index];
     cast.forEach((actor,i) => {
       actor.group.visible = i === index;
@@ -29,15 +54,19 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX }) {
     cameraFX.focusModel(rig.group);
     name.textContent = rig.group.name;
     el.querySelector('[data-lore]').textContent = index
-      ? 'Dạ Xoa trỗi dậy từ thành cổ, gọi mưa lửa xuống thung lũng.'
-      : 'Giữa biển cát, Bạch Hồ giữ cửa ải cuối cùng trước đội quân Dạ Xoa.';
-    number.textContent = index ? '02 / 02' : '01 / 02';
+      ? campaign.stage.boss+' · '+campaign.stage.hp+' HP · Ra trận với '+campaign.hero.name
+      : campaign.hero.skill+' · '+campaign.hero.hint;
+    number.textContent = index ? 'Boss' : campaign.hero.skill;
+    enemy.textContent = index ? 'Về '+campaign.hero.name : 'Xem Boss';
     action.textContent = index ? 'Biến hình' : 'Vung kiếm';
     el.classList.toggle('show-boss',Boolean(index));
   }
 
-  controls.querySelectorAll('[data-cycle]').forEach(button => {
-    button.addEventListener('click', () => select(1-selected));
+  controls.querySelectorAll('[data-cycle]').forEach((button,i) => {
+    button.addEventListener('click', () => {
+      campaign.pickHero((heroes.indexOf(campaign.hero)+(i ? 1 : -1)+heroes.length)%heroes.length);
+      select(0);
+    });
   });
   action.addEventListener('click', () => {
     if (selected) {
@@ -70,7 +99,8 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX }) {
       if (active) return;
       active = true;
       shell.classList.add('showcase-active');
-      select(selected);
+      refreshStages();
+      select(0);
     },
     hide() {
       if (!active) return;

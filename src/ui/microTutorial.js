@@ -6,7 +6,8 @@ export function createMicroTutorial(containerEl, { onComplete }) {
   el.className = 'overlay-screen tutorial-screen hidden';
   el.innerHTML = `
     <h2 class="tutorial-title" data-move-guide></h2>
-    <p>Xòe để di chuyển · Nắm để dừng · ✌ Chữ V để lướt</p>
+    <p>✌ Giữ V rồi dịch tay theo 8 hướng · Nâng tiến, hạ lùi</p>
+    <p>Hất nhanh từ tâm để lướt · Khép ngón để dừng</p>
     <p data-fight-guide></p>
     <div class="tutorial-grid">
       <div class="tutorial-card" data-card="DOUBLE_PINCH">

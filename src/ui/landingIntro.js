@@ -25,6 +25,10 @@ export function createLandingIntro(containerEl, { onStartCamera, onQuickPlay, on
       <span class="intro-badge">Hand Boss 3D</span>
       <h1 class="intro-title">Cyber <em>Boss Battle</em></h1>
       <p class="intro-sub" data-lore></p>
+      <div class="hunt-select">
+        <select aria-label="Chọn màn săn Boss" data-stage></select>
+        <button type="button" class="btn-ghost" data-enemy>Xem Boss</button>
+      </div>
       <div class="mode-select" role="group" aria-label="Chọn cách chơi">
         <button type="button" data-start-btn><small>01 · CAMERA</small><strong>Hai tay</strong><span data-roles></span></button>
         <button type="button" data-quick><small>02 · KHÔNG CAMERA</small><strong>Phím / cảm ứng</strong><span>Tùy chỉnh phím hoặc kéo cần ảo</span></button>

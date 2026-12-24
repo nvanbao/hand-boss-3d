@@ -18,8 +18,8 @@ function hand(x,state) {
 
 test('walking and firing are independent of detector order, and both hands are required',()=>{
   const input = createHandControls();
-  const move = hand(.91,'open'), hit = hand(.24,'pinch');
-  input.update([move,hit],1000);
+  const move = hand(.88,'v'), hit = hand(.24,'pinch');
+  input.update([hand(.75,'v'),hit],1000);
   const result = input.update([hit,move],1100);
   assert.equal(result.vision.activeGesture,'DOUBLE_PINCH');
   assert.ok(result.spatial.move.x<-.8);
@@ -34,7 +34,7 @@ test('walking and firing are independent of detector order, and both hands are r
 test('swapped hands dash once per V while guarding, with no movement or slash from the guard',()=>{
   const input = createHandControls();
   const pose = [hand(.75,'fist'),hand(.12,'v')];
-  input.update(pose,1000,true);
+  input.update([pose[0],hand(.29,'v')],1000,true);
   input.update(pose,1100,true);
   const frame = input.read(1100);
   assert.ok(frame.spatial.dash);
@@ -43,11 +43,11 @@ test('swapped hands dash once per V while guarding, with no movement or slash fr
   assert.equal(input.read(1116).spatial.dash,false);
   input.update(pose,3000,true);
   assert.equal(input.read(3010).spatial.dash,false);
-  assert.equal(input.read(3010).spatial.move,null);
+  assert.ok(input.read(3010).spatial.move.x>0);
   const closed = [pose[0],hand(.12,'fist')];
   input.update(closed,3100,true);
   input.update(closed,3300,true);
-  input.update(pose,3350,true);
+  input.update([pose[0],hand(.3,'v')],3350,true);
   input.update(pose,3460,true);
   assert.ok(input.read(3470).spatial.dash);
   assert.equal(input.read(3470).slash.seq,0);
@@ -56,9 +56,9 @@ test('swapped hands dash once per V while guarding, with no movement or slash fr
 test('only an attack palm may slash or charge and stale frames stop movement',()=>{
   const input = createHandControls();
   const attack = hand(.15,'open');
-  input.update([hand(.61,'open'),attack],1000);
-  assert.equal(input.update([hand(.89,'open'),attack],1050).slash.seq,0);
-  const charged = input.update([hand(.89,'open'),attack],1310);
+  input.update([hand(.68,'v'),attack],1000);
+  assert.equal(input.update([hand(.79,'v'),attack],1050).slash.seq,0);
+  const charged = input.update([hand(.81,'v'),attack],1310);
   assert.equal(charged.vision.activeGesture,'DOUBLE_OPEN_PALM');
   assert.ok(charged.spatial.move);
   assert.equal(input.read(1600).spatial.move,null);
@@ -67,6 +67,25 @@ test('only an attack palm may slash or charge and stale frames stop movement',()
   assert.equal(swing.slash.seq,1);
   assert.equal(swing.vision.activeGesture,'NONE');
   assert.equal(swing.spatial.move,null);
+});
+
+test('relative V supports eight directions, dead zone, stopping and re-centering',()=>{
+  const right = hand(.2,'fist');
+  for (const dx of [-1,0,1]) for (const dy of [-1,0,1]) {
+    const input = createHandControls();
+    input.update([hand(.75,'v'),right],1000);
+    const left = hand(.75-dx*.09,'v');
+    for (const p of left) p.y += dy*.12;
+    const { spatial } = input.update([left,right],1250);
+    assert.equal(spatial.dash,false);
+    if (!dx && !dy) assert.equal(spatial.move,null);
+    else {
+      assert.equal(Math.sign(spatial.move.x),dx);
+      assert.equal(Math.sign(spatial.move.z),dy);
+    }
+    assert.equal(input.update([hand(.83,'open'),right],1300).spatial.move,null);
+    assert.equal(input.update([left,right],1400).spatial.move,null);
+  }
 });
 
 test('remapped keys swap conflicts and persist separately from camera roles',()=>{

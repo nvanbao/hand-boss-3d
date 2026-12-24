@@ -37,6 +37,7 @@ export function createDangerZones(scene) {
     flight = fade = 0;
     fill.opacity = .21;
     strike.opacity = .76;
+    strike.color.setHex(skill.id === 'shards' ? 0x74ebff : skill.id==='fault' ? 0xb97033 : 0xff602d);
     line.color.setHex(0xff9678);
     group.visible = true;
     slots.forEach(({mark,border,effect},i) => {

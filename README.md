@@ -6,13 +6,30 @@ Game 3D đấu Boss bằng hai tay qua camera, bàn phím hoặc cảm ứng. Tr
 
 **Hai tay** dùng camera lật gương. Giữ mỗi tay ở một nửa khung hình theo nhãn. Khi thiếu một tay, điều khiển tạm dừng cho tới khi nhận đủ cả hai. Trận vẫn tiếp diễn.
 
-* Tay trái điều hướng. Xòe tay, dịch khỏi tâm nửa khung để di chuyển. Đưa lên để tiến, hạ xuống để lùi. Nắm lại để đứng yên.
-* Để né, giơ **✌ chữ V** bằng tay điều hướng ở phía muốn lướt. Giữ chữ V chỉ lướt một lần. Khép ngón rồi giơ lại sau khi hồi. Thời gian miễn sát thương là 0,25 giây, hồi chiêu 1,6 giây.
+* Giơ **✌ chữ V** bằng tay trái ở tư thế thoải mái. Vòng tròn trên camera đánh dấu tâm. Giữ V và dịch tay sang trái, phải, lên để tiến, xuống để lùi hoặc theo hướng chéo. Dịch càng xa càng chạy nhanh. Đưa tay về tâm để dừng. Khép ngón để dừng và đặt lại tâm.
+* Hất nhanh chữ V từ tâm để lướt theo hướng đang hất. Trở về tâm trước lần tiếp theo. Thời gian miễn sát thương là 0,25 giây, hồi chiêu 1,6 giây.
 * Tay phải chiến đấu. Chụm ngón cái và trỏ để bắn, nắm để đỡ, giữ xòe để tung chiêu hoặc đọ chưởng. Xòe và vung nhanh để chém. Có thể vừa di chuyển vừa đánh.
 
 **Phím / cảm ứng** vào trận ngay, không mở camera hoặc tải mô hình. Dùng WASD, phím mũi tên hoặc cần ảo để đi. Shift để lướt, J để bắn, K để đỡ, L để tung chiêu và Space để chém. Khi đọ chưởng, giữ L hoặc nút Ult.
 
 **⚙ Cài đặt** cho phép đảo vai hai tay, chọn bố cục thuận trái hoặc thuận phải và gán phím riêng. Chọn thao tác rồi nhấn phím mới. Nếu phím đã dùng, hai thao tác sẽ hoán đổi. Cài đặt được lưu trên trình duyệt khi bộ nhớ cho phép. Mở Cài đặt trong trận để tạm dừng hoặc rời trận và đổi chế độ.
+
+### Hành trình săn Boss
+
+Dùng hai mũi tên dưới mô hình để chọn nhân vật. **Xem Boss** chỉ đổi mô hình xem trước. Chọn màn trước khi chọn cách điều khiển.
+
+* **Bạch Hồ** dùng Hồ Ảnh, phóng một nhát chém gây 44 sát thương khi lướt trong tầm.
+* **Lôi Ưng** dùng Lôi Kích, mỗi ba phát bắn thường trúng đích gọi sét gây thêm 54 sát thương và hồi tối đa 6 HP.
+
+Đi theo mũi tên để tiếp cận từng lính gác. Khi vòng dưới chân quái đổi từ xanh lam sang xanh lá, hãy bắn hoặc chém. Rời vòng đỏ trước khi nó phát nổ. Hạ hết lính để gọi Boss. HP còn lại được giữ đến khi kết thúc màn.
+
+| Màn | Lính gác | Boss | Cách đối phó |
+| --- | --- | --- | --- |
+| Cồn Tro | 2 | Thạch Vương | Tiến hoặc lùi để tránh hai dải nứt. |
+| Cầu Băng | 3 | Băng Xà | Lách vào khe giữa các cột băng. |
+| Thành Đỏ | 4 | Dạ Xoa | Né chéo và giữ tuyệt chiêu khi đọ chưởng. |
+
+Thắng để mở khóa và lưu màn kế tiếp trên trình duyệt. **Đấu nhanh** vào thẳng trận Dạ Xoa, tiến độ hành trình giữ nguyên.
 
 ### Cửa ải hoàng hôn
 

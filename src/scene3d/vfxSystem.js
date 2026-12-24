@@ -355,7 +355,10 @@ export function createVFXSystem(scene) {
           bossPos.y + (Math.random() - 0.5) * 1.2,
           bossPos.z + (Math.random() - 0.5) * 1.5
         );
-        setTimeout(() => {
+        let wait = delay;
+        effects.push({ update(dt) {
+          wait -= dt;
+          if (wait > 0) return true;
           spawnBolt(
             start,
             target,
@@ -372,7 +375,8 @@ export function createVFXSystem(scene) {
             0.48,
             true
           );
-        }, delay * 1000);
+          return false;
+        }});
       }
     },
     spawnBossExplosion(pos) {
