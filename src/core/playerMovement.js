@@ -1,4 +1,5 @@
-export const ARENA = { left: -3.6, right: 3.6, front: -.6, back: 3.45 };
+// Match the gold tick marks on the valley floor. Keep clear of the boss at z=-5.
+export const ARENA = { radius:6.3, bossFront:-2.65 };
 export const DASH_COOLDOWN = 1.6;
 const DASH_TIME = .18;
 const DASH_DISTANCE = 2.3;
@@ -26,7 +27,7 @@ export function createPlayerMovement(spawn) {
   }
   reset();
 
-  function update(dt, spatial = {}) {
+  function update(dt, spatial = {}, hunting = false) {
     let x = spatial.move?.x || 0;
     let z = spatial.move?.z || 0;
     const length = Math.hypot(x,z);
@@ -49,8 +50,12 @@ export function createPlayerMovement(spawn) {
     dashLeft -= burst;
     const distance = burst * DASH_DISTANCE / DASH_TIME;
     const step = (dt-burst) * STEP_SPEED;
-    const nextX = clamp(pose.x+x*step+dashX*distance, ARENA.left, ARENA.right);
-    const nextZ = clamp(pose.z+z*step+dashZ*distance, ARENA.front, ARENA.back);
+    const radius = ARENA.radius;
+    const x1 = pose.x+x*step+dashX*distance;
+    const z1 = clamp(pose.z+z*step+dashZ*distance,hunting ? -radius : ARENA.bossFront,radius);
+    const scale = radius/Math.max(radius,Math.hypot(x1,z1));
+    const nextX = x1*scale;
+    const nextZ = z1*scale;
     pose.vx = (nextX-pose.x)/Math.max(dt,.001);
     pose.vz = (nextZ-pose.z)/Math.max(dt,.001);
     pose.x = nextX;

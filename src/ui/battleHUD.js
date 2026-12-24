@@ -354,13 +354,15 @@ export function createBattleHUD({
       resultEl.classList.add('hidden');
     },
     update({ combat, fps, vision, visionLatencyMs = 0 }) {
-      if (combat.objective) objective.textContent = combat.objective;
+      objective.textContent = combat.objective || campaign.stage.boss;
+      const pickup = combat.pickupSeconds>0;
       const sign = ({DOUBLE_PINCH:'✌ Kéo',DOUBLE_FIST:'✊ Búa',DOUBLE_OPEN_PALM:'🖐 Bao'})[vision.rawGesture];
-      moveRole.textContent = !vision.handsDetected ? 'Di chuyển' :
+      moveRole.textContent = !vision.moveState ? 'Đưa tay vào đây' :
         !vision.centerReady ? 'Giữ yên để khóa tâm' : vision.moveState==='VICTORY' ? '✌ Điều hướng' : 'Đã khóa tâm';
-      hitRole.textContent = sign || 'Chiến đấu';
+      hitRole.textContent = sign || (vision.attackIndex<0 ? 'Đưa tay vào đây' : '✌ Bắn · ✊ Đỡ');
       if (handMode) {
-        live.textContent = !vision.handsDetected ? 'Mỗi bên một tay' :
+        live.textContent = pickup ? 'Đang thu vật phẩm' : !vision.handsDetected ? 'Mỗi bên một tay' :
+          vision.attackIndex<0 ? 'Thiếu tay chiến đấu' :
           ({DOUBLE_PINCH:'✌ Kéo · Bắn',DOUBLE_FIST:'✊ Búa · Đỡ',DOUBLE_OPEN_PALM:'🖐 Bao · Ult'})[vision.activeGesture] || (vision.chargeProgress ? 'Tụ lực '+Math.round(vision.chargeProgress*100)+'%' : 'Chờ cử chỉ');
         handDash.textContent = '✌ '+(combat.dashCooldown > 0 ? combat.dashCooldown.toFixed(1)+'s' : 'Hất né');
         handUlt.textContent = '🖐 '+(combat.ultCd > 0 ? combat.ultCd.toFixed(1)+'s' : 'Ult');
@@ -371,8 +373,10 @@ export function createBattleHUD({
       const bossPct = Math.max(0, (combat.bossHp / combat.bossMaxHp) * 100);
       const playerPct = Math.max(0, (combat.playerHp / combat.playerMaxHp) * 100);
 
-      bossHpFill.style.width = `${bossPct}%`;
-      bossHpText.textContent = `${Math.ceil(combat.bossHp)} / ${combat.bossMaxHp}`;
+      bossHpFill.style.width = (pickup ? combat.pickupProgress*100 : bossPct)+'%';
+      bossHpFill.style.background = pickup ? '#ffd573' : '';
+      bossHpText.textContent = pickup ? combat.pickupSeconds.toFixed(1)+' s' :
+        Math.ceil(combat.bossHp)+' / '+combat.bossMaxHp;
       playerHpFill.style.width = `${playerPct}%`;
       playerHpText.textContent = `${Math.ceil(combat.playerHp)} / ${combat.playerMaxHp}`;
 

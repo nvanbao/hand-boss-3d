@@ -29,7 +29,7 @@ test('each boss has a separate animated body, live head and heart, and reusable 
   assert.equal(rig.group.getObjectsByProperty('name','crystal-hood').length,2);
 });
 
-test('3/4/5 multi-enemy waves require moving into the drop to advance',()=>{
+test('3/4/5 multi-enemy waves allow early collection by walking into the drop',()=>{
   assert.deepEqual(stages.map(s=>s.count),[3,4,5]);
   const hunt = createScoutHunt();
   for (const stage of stages) {
@@ -45,6 +45,47 @@ test('3/4/5 multi-enemy waves require moving into the drop to advance',()=>{
       assert.equal(pickup.item,drops[i]);
       assert.equal(pickup.boss,i+1===stage.count);
     }
+  }
+});
+
+test('loot homes from across the arena without input, ending at the boss exactly once',()=>{
+  for (const stage of stages) {
+    const hunt = createScoutHunt();
+    hunt.start(stage);
+    const player = {x:0,z:-6.3};
+    for (let i=0;i<stage.count;i++) {
+      while (hunt.remaining) hunt.hit(999);
+      const before = hunt.distance(player);
+      let event;
+      for (let frame=1;frame<=41 && !event;frame++) {
+        event = hunt.update(.05,player);
+        if (frame===22) {
+          assert.ok(hunt.distance(player)<before);
+          assert.ok(hunt.pickupSeconds>0 && hunt.pickupProgress>.5);
+        }
+      }
+      assert.equal(event.item,drops[i]);
+      assert.equal(event.boss,i===stage.count-1);
+      assert.equal(hunt.drop,null);
+    }
+  }
+});
+
+test('surviving scouts pursue and finish a telegraphed shot when their ally falls',()=>{
+  for (const evade of ['none','move','dash']) {
+    const hunt = createScoutHunt();
+    const player = {x:0,z:6};
+    hunt.start(stages[0]);
+    const before = hunt.distance(player);
+    const {warning} = hunt.update(.4,player);
+    assert.ok(hunt.distance(player)<before);
+    assert.equal(hunt.hit(999),'kill');
+    const {launch} = hunt.update(.65,player);
+    assert.equal(launch,warning);
+    if (evade==='move') player.z -= 1.6;
+    player.invulnerable = evade==='dash';
+    assert.equal(hunt.update(launch.flight,player).hit,evade==='none');
+    assert.ok(hunt.update(1.2,player).warning);
   }
 });
 

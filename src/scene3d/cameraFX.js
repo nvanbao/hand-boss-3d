@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ARENA } from '../core/playerMovement.js';
 
 /**
  * Điều khiển Camera Dynamic 3rd-Person, Camera Shake 3D, Hit-stop (~40ms)
@@ -88,25 +89,30 @@ export function createCameraFX(camera) {
         );
         targetLook.set(0.2, 2.4, -4.6);
       } else if (mode === 'HUNT') {
-        // Show both ends of the patrol route, including on tall phones.
-        const back = Math.max(10.3,10/camera.aspect);
-        targetPos.set(0,back*.61,back+1.4);
-        targetLook.set(0,.6,1.4);
+        // Follow the hero part way, keeping the wave and floor markings visible.
+        const back = Math.max(11.8,13.6/camera.aspect);
+        const x = parallaxX*2.4, z = parallaxY*3.2;
+        targetPos.set(x,back*.62,back+z);
+        targetLook.set(x,.6,z);
       } else if (mode === 'CLASH') {
-        // Góc quay ngang điện ảnh cho màn Đọ Chưởng Kamehameha
-        targetPos.set(Math.max(11.3, 11.7/camera.aspect), 3.0, -1.0);
-        targetLook.set(-0.3, 2.55, camera.aspect > 1 ? -2.65 : -1.3);
+        // Look across the beam at its midpoint, including when the player is at the rim.
+        const dx = parallaxX*ARENA.radius-.35, dz = parallaxY*ARENA.radius+5;
+        const length = Math.max(.01,Math.hypot(dx,dz));
+        const arm = Math.max(11.5,(length+2.9)*1.32/camera.aspect);
+        targetLook.set(.35+dx*.5,2.55,-5+dz*.5);
+        targetPos.set(targetLook.x+arm*dz/length,3.8,targetLook.z-arm*dx/length);
       } else if (mode === 'ULTIMATE') {
-        targetPos.set(parallaxX*4-1.15, 5.1, 11.6);
-        targetLook.set(parallaxX*.94, 1.32, -2.2);
+        targetPos.set(parallaxX*4-1.15, 6, Math.max(13,13/camera.aspect)+parallaxY*2.4);
+        targetLook.set(parallaxX*2, 1.32, -1.4+parallaxY*1.8);
       } else if (mode === 'RESULT') {
         targetPos.set(-3.8, 3.8, 9.2);
         targetLook.set(0.2, 2.0, -2.8);
       } else {
         // Keep the floor warnings and both combatants in view at the arena edges.
         const width = THREE.MathUtils.smoothstep(camera.aspect,.58,1.72);
-        targetPos.set(width*1.65 + parallaxX*4.1, 5.1-width*.5, 14.3-width*2.1+parallaxY*.65);
-        targetLook.set(-.2 + parallaxX*1.15, 1.02+width*.72, -1.1-width*.7);
+        targetPos.set(width*1.35 + parallaxX*4.1, 6.1-width*.5,
+          Math.max(14-width,13.6/camera.aspect)+parallaxY*2.4);
+        targetLook.set(parallaxX*2, 1.25+width*.38, -1.2+parallaxY*1.8);
       }
 
       const alpha = Math.min(1, dt * (mode === 'BATTLE' ? 8 : 4.2));
