@@ -77,14 +77,17 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
     const bend = down ? 1.94 : .42 + Math.abs(lean) + .08*wind + .4*swing + (ready ? .36 : 0);
     const waist = poseLegs(legs,.126,.208,bend+(motion?.dashing ? .55 : 0),
       .106+.087*wind,dt,sideStep,-forward,.14*run*Math.cos(cycle));
-    torso.position.y = waist + .022*wind;
-    torso.position.x = lean*.29;
-    torso.position.z = swing*.29-recoil*.104;
+    torso.position.y = approach(torso.position.y, waist + .022*wind - .04*recoil, 18, dt);
+    torso.position.x = approach(torso.position.x, lean*.29, 16, dt);
+    torso.position.z = approach(torso.position.z, swing*.29 - recoil*.104, 18, dt);
     const yaw = slash ? stroke.yaw : strike ? -.38+.24*recoil : ready ? 0 : -.183;
     torso.rotation.y = approach(torso.rotation.y,yaw,16,dt);
-    torso.rotation.z = approach(torso.rotation.z,lean+(style===1 ? -.19 : .19)*swing,13,dt);
-    torso.rotation.x = approach(torso.rotation.x,down ? 1.02 : struck ? -.31 : ready ? .182 : .043+.137*swing,13,dt);
-    head.rotation.set(down ? .46 : -.062+.04*wind,-torso.rotation.y*.73 + strafe*.38,-lean*.57);
+    torso.rotation.z = approach(torso.rotation.z,lean+(style===1 ? -.19 : .19)*swing,14,dt);
+    torso.rotation.x = approach(torso.rotation.x,down ? 1.02 : struck ? -.31 : ready ? .182 : .043+.15*swing,14,dt);
+    // Smooth head damping eliminates snapping between idle, strafe, guard, and slash.
+    head.rotation.x = approach(head.rotation.x, down ? .46 : -.062+.04*wind+.06*swing, 14, dt);
+    head.rotation.y = approach(head.rotation.y, -torso.rotation.y*.73 + strafe*.38, 14, dt);
+    head.rotation.z = approach(head.rotation.z, -lean*.57, 14, dt);
 
     for (const {side,shoulder,elbow,hand} of arms) {
       const blade = side < 0;
@@ -92,6 +95,7 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
       let open = .231 + side*.025*wind;
       let turn = -side*.094;
       let flex = blade ? .49 : .967;
+      let wristTwist = 0;
       if (down) { lift = .65; flex = .28; }
       else if (struck) { lift = .65; open = .83; }
       else if (slash) {
@@ -99,13 +103,16 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
         flex = blade ? .77-.68*swing : 1.15;
         turn = blade ? stroke.turn : -.45*stroke.yaw;
         open = .18+.26*stroke.weight;
+        wristTwist = blade ? (stroke.wrist || 0) : -side*.16*swing;
       } else if (strike) {
         lift=blade ? -.92 : -1.42-pitch+.17*recoil;
         flex=blade ? .88 : .14+.53*recoil;
         turn=blade ? .94 : .19;
         open=.065;
+        wristTwist = blade ? .12 : -.08*recoil;
       } else if (guard) {
         lift = -.594; flex = 1.73; turn = -side*.57; open = -.12;
+        wristTwist = side*.72;
       } else if (casting) {
         lift = ultimate ? -1.49 : -.45;
         flex = ultimate ? .14 : 1.19;
@@ -118,14 +125,16 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
         turn = side*(reach-.45)*1.45;
         open = .112+.492*reach;
       }
-      const speed = slash || strike ? 23 : 14;
+      const armRate = slash || strike ? 22 : 13;
+      const elbowRate = slash || strike ? 19 : 12;
       shoulder.rotation.set(
-        approach(shoulder.rotation.x,lift,speed,dt),
-        approach(shoulder.rotation.y,turn,speed,dt),
-        approach(shoulder.rotation.z,side*open,speed,dt),'YZX'
+        approach(shoulder.rotation.x,lift,armRate,dt),
+        approach(shoulder.rotation.y,turn,armRate,dt),
+        approach(shoulder.rotation.z,side*open,armRate,dt),'YZX'
       );
-      elbow.rotation.x = approach(elbow.rotation.x,-flex,speed,dt);
-      hand.rotation.y = approach(hand.rotation.y,guard ? side*.72 : 0,14,dt);
+      elbow.rotation.x = approach(elbow.rotation.x,-flex,elbowRate,dt);
+      hand.rotation.y = approach(hand.rotation.y,wristTwist,16,dt);
+      hand.rotation.x = approach(hand.rotation.x,slash && blade ? -.22*stroke.cut : 0,16,dt);
     }
     if (hawk) bow.aim(torso,arms[1],strike ? pitch : guard ? .6 : -.29,recoil);
     else animateSword(dt,stroke,guard,casting);

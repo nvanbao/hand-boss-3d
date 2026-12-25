@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { joint } from './armorGeometry.js';
 import { smoothMesh } from './smoothGeometry.js';
+import { approach } from './stance.js';
 
 // Each pair of curved digits bounds a cambered, scalloped sail. The digits,
 // leading spar and web share their control points and animate as one wing.
@@ -32,7 +33,7 @@ export function createFrostWings(chest,material) {
     },'glacier-spars');
     const positions=[],paint=[],energy=[],uv=[],indices=[];
     const a=new THREE.Vector3(),b=new THREE.Vector3(),p=new THREE.Vector3();
-    const blue=new THREE.Color(0x161e55), edge=new THREE.Color(0x62deef);
+    const blue=new THREE.Color(0x2a1f7a), edge=new THREE.Color(0x6df6ff);
     const tint=new THREE.Color();
     for(let panel=0;panel<rays.length-1;panel++){
       for(let i=0;i<=14;i++) for(let j=0;j<=10;j++){
@@ -63,13 +64,18 @@ export function createFrostWings(chest,material) {
     arm.add(sail);
     wings.push({arm,side});
   }
-  return (phase,windup,hit,rage,fallen)=>{
-    const up=Math.sin(phase);
+  return (phase,windup,hit,rage,fallen,dt=0.05)=>{
+    // Asymmetric dragon wingbeat: brisk powerful downstroke, graceful gliding hang-time upstroke.
+    const raw=Math.sin(phase);
+    const up=raw+.24*Math.sin(phase*2-.35);
     for(const {arm,side} of wings) {
-      arm.rotation.z=side*(.248*up-.027+.19*windup-.4*hit-.62*fallen);
-      arm.rotation.y=side*(.058-.098*Math.cos(phase)+.43*hit+.66*fallen);
-      arm.rotation.x=.12*Math.cos(phase)-.16*windup;
-      arm.scale.y=1+.12*rage+.12*windup;
+      const targetZ=side*(.26*up-.027+.22*windup-.44*hit-.62*fallen);
+      const targetY=side*(.058-.11*Math.cos(phase)+.46*hit+.66*fallen);
+      const targetX=.14*Math.cos(phase)-.18*windup+.08*hit;
+      arm.rotation.z=approach(arm.rotation.z,targetZ,12,dt);
+      arm.rotation.y=approach(arm.rotation.y,targetY,12,dt);
+      arm.rotation.x=approach(arm.rotation.x,targetX,12,dt);
+      arm.scale.y=approach(arm.scale.y,1+.15*rage+.14*windup,8,dt);
     }
   };
 }

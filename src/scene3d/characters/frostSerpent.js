@@ -1,12 +1,13 @@
 import * as THREE from 'three';
+import { approach } from './stance.js';
 import { joint } from './armorGeometry.js';
 import { smoothMesh } from './smoothGeometry.js';
 import { createDragonScaleMaterial } from './dragonScaleMaterial.js';
 import { createFrostCrown } from './frostCrown.js';
 import { createFrostWings } from './frostWings.js';
 
-const blue=0x162b51, azure=0x396995, pearl=0xb1d9ec;
-const frost=0x75faff, violet=0x6955c7;
+const blue=0x183d78, azure=0x2ea7c7, pearl=0xcbf2ff;
+const frost=0x78faff, violet=0x9d62ff;
 const sides=[-1,1];
 
 function curve(b,points,radii,color,glow=0,steps=10,radial=9){
@@ -15,7 +16,7 @@ function curve(b,points,radii,color,glow=0,steps=10,radial=9){
 }
 
 // The neck and whip tail use one continuous surface each. Advance a travelling
-// wave along their bind positions and correct the normals for the bend.
+// wave along their bind positions and re-normalize bent normals for silky shading.
 function spineWave(mesh,front){
   const {position,normal}=mesh.geometry.attributes;
   const base=position.array.slice(), normals=normal.array.slice();
@@ -34,8 +35,14 @@ function spineWave(mesh,front){
       const z=base[i+2],x=offset(z,t),y=offset(z,t+1.47);
       position.array[i]=base[i]+x;
       position.array[i+1]=base[i+1]+y;
-      normal.array[i+2]=normals[i+2]-((offset(z+dx,t)-x)*normals[i]+
-        (offset(z+dx,t+1.47)-y)*normals[i+1])/dx;
+      const nx=normals[i];
+      const ny=normals[i+1];
+      const nz=normals[i+2]-((offset(z+dx,t)-x)*nx+
+        (offset(z+dx,t+1.47)-y)*ny)/dx;
+      const inv=1/Math.max(1e-5,Math.hypot(nx,ny,nz));
+      normal.array[i]=nx*inv;
+      normal.array[i+1]=ny*inv;
+      normal.array[i+2]=nz*inv;
     }
     position.needsUpdate=normal.needsUpdate=true;
     if(head) head.position.set(offset(end,t),1.19+offset(end,t+1.47),end);
@@ -143,21 +150,29 @@ export function createFrostSerpent(parent){
       crest.visible=rage>.02;
       crest.scale.setScalar(.12+rage*(.88+.14*windup));
     },
-    update({time,windup,rage,stunned,fallen,action}){
+    update({time,dt=0.05,windup,rage,stunned,fallen,action}){
       const hit=action.hit, down=Number(fallen), phase=time*2.89;
       const sway=Math.sin(time*1.19);
-      chest.position.set(.141*sway,1.973-.173*Math.cos(phase-.38)+.21*windup-.26*hit-1.05*down,
-        .13*Math.cos(time*1.19)+.41*hit-.208*windup);
-      chest.rotation.set(.067*Math.sin(phase)-.13*windup+.22*hit+.24*down,
-        .092*Math.cos(time*1.19)+.128*action.side*windup,-.062*sway);
+      const targetY=1.973-.173*Math.cos(phase-.38)+.24*windup-.26*hit-1.05*down;
+      const targetZ=.13*Math.cos(time*1.19)+.44*hit-.22*windup;
+      chest.position.x=approach(chest.position.x,.141*sway,10,dt);
+      chest.position.y=approach(chest.position.y,targetY,10,dt);
+      chest.position.z=approach(chest.position.z,targetZ,12,dt);
+      chest.rotation.x=approach(chest.rotation.x,.067*Math.sin(phase)-.14*windup+.24*hit+.24*down,10,dt);
+      chest.rotation.y=approach(chest.rotation.y,.092*Math.cos(time*1.19)+.14*action.side*windup,10,dt);
+      chest.rotation.z=approach(chest.rotation.z,-.062*sway,10,dt);
       neck(phase+.49,head);
       tail(phase);
-      flap(phase,windup,hit,rage,down);
+      flap(phase,windup,hit,rage,down,dt);
       face(phase,rage,windup,hit);
-      head.rotation.set(.166+.18*hit-.25*windup+(stunned ? .35 : 0),-.061*sway,.056*sway);
+      head.rotation.x=approach(head.rotation.x,.166+.2*hit-.26*windup+(stunned ? .35 : 0),12,dt);
+      head.rotation.y=approach(head.rotation.y,-.061*sway-.12*action.side*windup,12,dt);
+      head.rotation.z=approach(head.rotation.z,.056*sway,12,dt);
       for(const {leg,fore,side} of limbs) {
-        leg.rotation.x=(fore ? -.212 : .862)+.119*Math.sin(phase+side*.83)-(fore ? .84 : .17)*hit;
-        leg.rotation.z=side*(.046+.22*windup);
+        const gait=.13*Math.sin(phase+(fore ? 0 : 1.9)+side*.75);
+        const reach=fore ? -.22-.18*windup-.92*hit : .86+.12*windup-.24*hit;
+        leg.rotation.x=approach(leg.rotation.x,reach+gait,12,dt);
+        leg.rotation.z=approach(leg.rotation.z,side*(.06+.24*windup+.08*rage),11,dt);
       }
     }
   };

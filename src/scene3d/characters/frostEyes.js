@@ -31,7 +31,7 @@ export function createFrostEyes(head) {
         float r = length(iris);
         float grain = sin(atan(iris.y, iris.x + .0001) * 31. + 5. * r);
         vec3 ink = vec3(.002, .004, .014);
-        vec3 fire = mix(vec3(.036, .86, 1.), vec3(1., .085, .014), fury);
+        vec3 fire = mix(vec3(.08, .96, 1.), vec3(1., .16, .48), fury);
         vec3 color = mix(vec3(.88, 1., 1.), fire, smoothstep(.14, .63, r));
         color *= 1. - .43 * smoothstep(.51, 1.1, r) + .083 * grain;
         color *= 1. - .52 * smoothstep(.28, .89, p.y);

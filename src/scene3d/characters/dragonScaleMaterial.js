@@ -45,35 +45,37 @@ export function createDragonScaleMaterial() {
         col+=pigment*vec3(.08,.21,.33)*max(0.,-N.y);
         col+=vec3(.046,.161,.237)*edgeLight*edgeLight;
         if(light<-.5){
-          // Veins fork out from the finger bones. A thinner membrane
-          // transmits the sky near the scalloped trailing edge.
+          // Luminous aurora veins fork out from finger bones; scalloped edge glows turquoise->violet.
           float u=min(st.x,1.-st.x), v=st.y;
           float rib=sin(3.14159*st.x);
-          float border=smoothstep(.79,1.,v);
-          float line=abs(sin(21.*(v-.36*u)+1.7*sin(5.*u+v*4.)));
-          float vein=(1.-smoothstep(.0,.119+fwidth(line),line))*(1.-smoothstep(.06,.49,u));
-          float sheen=pow(.5+.5*cos(v*12.-uTime*2.9),6.);
-          col*=.49+.71*rib;
-          col+=mix(vec3(.17,.29,.74),accent,v*v)*
-            (.24*border+.074*vein+.32*sheen*awakening+.085*rib*v);
-          col+=vec3(.25,.52,.69)*smoothstep(.978,1.,v);
+          float border=smoothstep(.68,1.,v);
+          float line=abs(sin(22.*(v-.34*u)+1.7*sin(5.*u+v*4.)));
+          float vein=(1.-smoothstep(.0,.13+fwidth(line),line))*(1.-smoothstep(.05,.52,u));
+          float sheen=pow(.5+.5*cos(v*11.-uTime*3.1),5.);
+          vec3 auroraEdge=mix(vec3(.36,.24,.88),accent,smoothstep(.25,.95,v));
+          col*=.52+.78*rib;
+          col+=auroraEdge*(.36*border+.16*vein+.42*sheen*(.35+awakening)+.14*rib*v);
+          col+=vec3(.45,.88,1.)*smoothstep(.96,1.,v)*.55;
         }else{
-          // Overlapping rows of scales with a shadow below each lip. Fade
-          // before the spacing drops below two fragments on a small display.
-          vec2 cells=st*vec2(19.,21.);
+          // Crisp staggered dragon scales with iridescent amethyst-turquoise shift & frosted specular lips.
+          vec2 cells=st*vec2(20.,24.);
           float footprint=max(fwidth(cells.x),fwidth(cells.y));
-          float fade=(1.-smoothstep(.18,.5,footprint))*(1.-smoothstep(.05,.22,light));
+          float fade=(1.-smoothstep(.18,.52,footprint))*(1.-smoothstep(.06,.26,light));
           float row=floor(cells.y);
           float x=fract(cells.x+.5*mod(row,2.))-.5;
-          float arc=fract(cells.y)-.69+1.38*x*x;
-          float lip=1.-smoothstep(.012,.09+footprint*.45,abs(arc));
-          float shade=1.-smoothstep(.02,.25,abs(arc-.11));
-          col*=1.+fade*(.18*lip-.28*shade-.16*x*x);
-          float sheen=pow(max(dot(N,normalize(V+sun)),0.),9.);
-          col+=vec3(.017,.039,.052)*sheen;
-          col+=light*(pigment*.57+accent*.42)*(.79+.29*strength);
+          float arc=fract(cells.y)-.66+1.42*x*x;
+          float lip=1.-smoothstep(.014,.1+footprint*.45,abs(arc));
+          float shade=1.-smoothstep(.02,.26,abs(arc-.12));
+          float irid=clamp(.5+.5*sin(point.y*1.6-point.x*1.1+(1.-clamp(dot(N,V),0.,1.))*2.4),0.,1.);
+          vec3 tint=mix(vec3(.14,.68,.88),vec3(.56,.26,.9),irid);
+          col=mix(col,col*mix(vec3(1.),tint*1.28,.42),fade);
+          col*=1.+fade*(.3*lip-.42*shade-.18*x*x);
+          col+=tint*fade*lip*(.18+.32*awakening);
+          float sheen=pow(max(dot(N,normalize(V+sun)),0.),24.);
+          col+=mix(accent,vec3(.92,.96,1.),.5)*sheen*(.09+.28*lip*fade);
+          col+=light*(pigment*.56+mix(accent,vec3(.68,.38,1.),.28)*.46)*(.84+.3*strength);
         }
-        col+=rim*mix(vec3(.14,.42,.74),accent,awakening*.62)*.27;
+        col+=rim*mix(vec3(.24,.58,.96),mix(vec3(.68,.34,1.),accent,.55),.42+awakening*.52)*.42;
         col+=flash*vec3(.45,.21,.19);
         gl_FragColor=vec4(col,1.);
         #include <tonemapping_fragment>

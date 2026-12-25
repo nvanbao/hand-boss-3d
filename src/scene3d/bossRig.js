@@ -104,7 +104,7 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
     torso.rotation.y = approach(torso.rotation.y,transform * Math.sin(time * 8.5) * 0.45,12,dt);
     torso.rotation.z = approach(torso.rotation.z,stunned ? .19*Math.sin(time*8) : .023*breath,8,dt);
     head.rotation.x = approach(head.rotation.x,stunned || fallen ? .548 : .106 + .29*windup - .36*transform,10,dt);
-    head.rotation.y = Math.sin(time*1.207)*.114;
+    head.rotation.y = approach(head.rotation.y,Math.sin(time*1.207)*.114,9,dt);
     core.rotation.z += dt*(1.317+3*rage+windup*4+transform*6);
 
     for (const {side,shoulder,elbow,hand,mantle} of arms) {
@@ -112,24 +112,25 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       const lift=stunned || fallen ? .503 : -.22-windup*(lead ? 2.33 : 1.29)
         -action.hit*(lead ? 1.43 : .68)-(strike ? .24 : 0)-transform*.35;
       const flex = strike || fallen ? .141 : .537+.064*breath+.287*windup;
-      shoulder.rotation.x = approach(shoulder.rotation.x,lift,14,dt);
-      shoulder.rotation.y = approach(shoulder.rotation.y,side*(.143+windup*.51-action.hit*(lead ? 1.04 : .48)-transform*.65),15,dt);
-      shoulder.rotation.z = side*(.239+.14*rage+windup*.35+transform*.92);
-      elbow.rotation.x = approach(elbow.rotation.x,-flex,14,dt);
-      hand.rotation.y = side*(.29+.14*breath+.73*windup);
-      mantle.rotation.z = side*(.09+rage*.548+windup*.246+transform*.42);
+      shoulder.rotation.x = approach(shoulder.rotation.x,lift,13,dt);
+      shoulder.rotation.y = approach(shoulder.rotation.y,side*(.143+windup*.51-action.hit*(lead ? 1.04 : .48)-transform*.65),13,dt);
+      shoulder.rotation.z = approach(shoulder.rotation.z,side*(.239+.14*rage+windup*.35+transform*.92),12,dt);
+      // Slight follow-through lag on elbow and wrist gives heavy armored weight.
+      elbow.rotation.x = approach(elbow.rotation.x,-flex,11,dt);
+      hand.rotation.y = approach(hand.rotation.y,side*(.29+.14*breath+.73*windup-.28*action.hit),11,dt);
+      mantle.rotation.z = approach(mantle.rotation.z,side*(.09+rage*.548+windup*.246+transform*.42),10,dt);
     }
     // The second phase opens the armor: pauldrons rise, gold horns extend,
     // and the four rear blades unfold into a huge blazing crown.
     for (const {horn,side} of horns) {
-      horn.scale.setScalar(.877+.46*rage+.22*transform);
-      horn.rotation.z = side*(-.16+.36*rage+.16*transform);
+      horn.scale.setScalar(approach(horn.scale.x,.877+.46*rage+.22*transform,10,dt));
+      horn.rotation.z = approach(horn.rotation.z,side*(-.16+.36*rage+.16*transform),10,dt);
     }
     for (const {blade,side,tier} of blades) {
-      blade.rotation.z = -side*(.39+tier*.491+rage*(tier ? .58 : -.12)+transform*.42);
-      blade.position.y = .367-tier*.302+.052*Math.sin(time*3+side+tier)+transform*.18;
-      blade.position.x = side*(.665+tier*.301+.42*rage+.24*transform);
-      blade.scale.y = .866+.62*rage+.14*windup+.28*transform;
+      blade.rotation.z = approach(blade.rotation.z,-side*(.39+tier*.491+rage*(tier ? .58 : -.12)+transform*.42),10,dt);
+      blade.position.y = approach(blade.position.y,.367-tier*.302+.052*Math.sin(time*3+side+tier)+transform*.18,10,dt);
+      blade.position.x = approach(blade.position.x,side*(.665+tier*.301+.42*rage+.24*transform),10,dt);
+      blade.scale.y = approach(blade.scale.y,.866+.62*rage+.14*windup+.28*transform,10,dt);
     }
     accent.value.copy(fire).lerp(molten,rage);
     strength.value = 1.616+.139*breath+.53*rage+windup*pulse*2;
