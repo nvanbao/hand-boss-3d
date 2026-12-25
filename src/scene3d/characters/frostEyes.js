@@ -8,7 +8,7 @@ export function createFrostEyes(head) {
   for (let i = 0; i < position.count; i++) {
     const u = position.getX(i);
     const v = position.getY(i) * (1 - .99 * u * u);
-    position.setXYZ(i, .17 * u, .088 * v, .062 * (1 - u * u - v * v));
+    position.setXYZ(i, .151 * u, .058 * v, .062 * (1 - u * u - v * v));
     uv.setXY(i, u, v);
   }
   geometry.computeVertexNormals();
@@ -31,13 +31,13 @@ export function createFrostEyes(head) {
         float r = length(iris);
         float grain = sin(atan(iris.y, iris.x + .0001) * 31. + 5. * r);
         vec3 ink = vec3(.002, .004, .014);
-        vec3 gold = mix(vec3(1., .57, .035), vec3(1., .066, .012), fury);
-        vec3 color = mix(vec3(1., .89, .42), gold, smoothstep(.14, .63, r));
+        vec3 fire = mix(vec3(.036, .86, 1.), vec3(1., .085, .014), fury);
+        vec3 color = mix(vec3(.88, 1., 1.), fire, smoothstep(.14, .63, r));
         color *= 1. - .43 * smoothstep(.51, 1.1, r) + .083 * grain;
         color *= 1. - .52 * smoothstep(.28, .89, p.y);
         float slit = abs(p.x) + p.y * p.y * .32;
         float aa = clamp(fwidth(slit) * .56, .012, .116);
-        color = mix(ink, color, smoothstep(.171 - aa, .171 + aa, slit));
+        color = mix(ink, color, smoothstep(.128 - aa, .128 + aa, slit));
         color = mix(color, ink, smoothstep(.77, .99, edge));
         float glint = length((p - vec2(-.18, .31)) * vec2(1.72, 1.));
         color = mix(color, vec3(1.), 1. - smoothstep(.09, .172, glint));
@@ -51,7 +51,7 @@ export function createFrostEyes(head) {
     const eye = new THREE.Mesh(geometry, material);
     eye.name = 'frost-iris';
     eye.position.set(side * .302, .061, .392);
-    eye.rotation.set(0, side * .67, side * .34, 'YXZ');
+    eye.rotation.set(0, side * .67, side * .37, 'YXZ');
     head.add(eye);
   }
   return rage => { material.uniforms.fury.value = rage; };
