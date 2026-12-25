@@ -79,7 +79,7 @@ test('all six arts spend only their own cost, time their hits and restore the he
     rageSystem.add(201);
     art.update(.01,{id:hero},tier,{});
     assert.equal(hits.length,0);
-    for(let i=0;i<195;i++){
+    for(let i=0;i<2420;i++){
       art.update(.05,{id:hero},i===2 ? 1 : 0,{});
       if(i===10) assert.equal(playerRig.group.visible,tier!==3);
     }

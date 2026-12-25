@@ -10,14 +10,22 @@ export function createSpiritForms(scene) {
   const models = {};
   let active = null;
   let previewTime = 0;
+  let strikePulse = 0;
+  let strikeTimer = 0;
 
   function hide() {
     if (active) active.root.visible = false;
     active = null;
+    strikePulse = 0;
+    strikeTimer = 0;
   }
 
   return {
     hide,
+    pulseAttack(power = 1) {
+      strikePulse = Math.max(strikePulse, power);
+      strikeTimer = 0.42;
+    },
     start(art, player) {
       hide();
       if (art.tier !== 3) return;
@@ -36,17 +44,27 @@ export function createSpiritForms(scene) {
       active.root.rotation.y = player.rotation.y;
       active.pose(previewTime, 0, false, 0);
     },
-    animate(art, t, player, target) {
+    animate(art, t, player, target, dt = 0) {
       const { root, pose } = active;
       const fullScale = BEAST_SCALE[art.hero] || 1.9;
       const grow = THREE.MathUtils.smoothstep(Math.min(t, art.duration - t), 0, 0.55);
       const nearest = Math.min(...art.hits.map(([at]) => Math.abs(t - at)));
-      const pounce = 1 - THREE.MathUtils.smoothstep(nearest, 0, 0.36);
-      const distance = Math.hypot(target.x - player.position.x, target.z - player.position.z);
+      const introPounce = t <= art.hits.at(-1)[0] + 0.6
+        ? 1 - THREE.MathUtils.smoothstep(nearest, 0, 0.36)
+        : 0;
+      if (strikeTimer > 0) {
+        strikeTimer = Math.max(0, strikeTimer - Math.max(0, dt));
+        strikePulse = Math.max(0, strikeTimer / 0.42);
+      }
+      const pounce = Math.max(introPounce, strikePulse);
+      const distance = target
+        ? Math.hypot(target.x - player.position.x, target.z - player.position.z)
+        : 6;
       root.position.copy(player.position);
       root.rotation.y = player.rotation.y;
       root.scale.setScalar(Math.max(0.001, fullScale * grow));
-      pose(t, pounce, t > art.hits.at(-1)[0] - 0.38, distance);
+      const finisherGlow = t > art.hits.at(-1)[0] - 0.38 && t < art.hits.at(-1)[0] + 0.65;
+      pose(t, pounce, finisherGlow || strikePulse > 0.55, distance);
     },
     origin: () => active.source.getWorldPosition(new THREE.Vector3())
   };

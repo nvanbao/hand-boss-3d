@@ -521,11 +521,11 @@ export function createVFXSystem(scene) {
     spawnBladeContact(point,heavy) {
       spawnSparks(point,heavy ? 0xffc153 : 0x66f5ff,heavy ? 22 : 11);
     },
-    spawnSlashArc(from, to, angle = 0) {
+    spawnSlashArc(from, to, angle = 0, color = 0x67e8f9, radius = 1.15) {
       const mesh = new THREE.Mesh(
-        new THREE.TorusGeometry(1.15, 0.11, 8, 28, Math.PI * 0.92),
+        new THREE.TorusGeometry(radius, radius * 0.095, 10, 32, Math.PI * 0.94),
         new THREE.MeshBasicMaterial({
-          color: 0x67e8f9,
+          color,
           transparent: true,
           opacity: 0.96
         })
@@ -538,22 +538,101 @@ export function createVFXSystem(scene) {
       const start = from.clone();
       const end = to.clone();
       let age = 0;
-      const duration = 0.28;
+      const duration = 0.3;
       effects.push({
         update(dt) {
           age += dt;
           const t = Math.min(1, age / duration);
           mesh.position.lerpVectors(start, end, t);
-          mesh.scale.setScalar(0.85 + t * 0.95);
+          mesh.scale.setScalar(0.85 + t * 1.05);
           mesh.material.opacity = 1 - t;
           if (t >= 1) {
             disposeMesh(mesh);
-            spawnSparks(end, 0x67e8f9, 14);
+            spawnSparks(end, color, 16);
             return false;
           }
           return true;
         }
       });
+    },
+    spawnSpiritBasicAttack(from, to, beast, heavy, chain = 0, onHit) {
+      const start = from.clone();
+      const end = to.clone();
+      const speed = Math.max(24, start.distanceTo(end) / 0.19);
+      if (beast === 'fox') {
+        // Thiên Hồ: Hỏa Hồ Nguyệt Trảm + Cầu Sao Chổi 7 Đuôi
+        const primary = heavy ? 0xff3b5c : 0xff8c2b;
+        const gold = 0xffd166;
+        const baseAngle = chain % 2 ? -2.35 : 0.48;
+        this.spawnSlashArc(start, end, baseAngle, primary, heavy ? 2.15 : 1.72);
+        if (heavy || chain === 2) {
+          this.spawnSlashArc(start, end, baseAngle + Math.PI * 0.65, gold, 1.95);
+        }
+        const orbs = heavy ? 3 : 2;
+        for (let i = 0; i < orbs; i += 1) {
+          const offset = (i - (orbs - 1) * 0.5) * 1.15;
+          const orbFrom = start.clone().add(new THREE.Vector3(offset, 0.35 + Math.abs(offset) * 0.4, 0));
+          spawnBolt(orbFrom, end, i % 2 ? gold : primary, heavy ? 0.3 : 0.23, speed, true,
+            i === 0 ? () => {
+              spawnRing(end, gold, heavy ? 5.2 : 3.4, 0.38);
+              spawnSparks(end, primary, heavy ? 24 : 14);
+              onHit?.();
+            } : undefined);
+        }
+        spawnRing(start, primary, heavy ? 2.8 : 2.0, 0.28);
+        return;
+      }
+
+      // Thiên Ưng: Lôi Trảm Thiên Phạt + Mưa Lông Sấm Sét
+      const violet = 0xc084fc;
+      const cyan = 0x7bfaff;
+      const gold = 0xfef08a;
+      const drawLightning = (p0, p1, color, radius) => {
+        const pts = [];
+        for (let k = 0; k <= 12; k += 1) {
+          const u = k / 12;
+          const p = p0.clone().lerp(p1, u);
+          const amp = Math.sin(Math.PI * u) * (heavy ? 0.72 : 0.46);
+          p.x += Math.sin(k * 9.3 + chain * 3.1) * amp;
+          p.y += Math.cos(k * 7.7 + chain * 2.3) * amp * 0.7;
+          pts.push(p);
+        }
+        const bolt = new THREE.Mesh(
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, radius, 6, false),
+          new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1, depthWrite: false })
+        );
+        scene.add(bolt);
+        let age = 0;
+        effects.push({
+          update(dt) {
+            age += dt;
+            bolt.material.opacity = Math.max(0, 1 - age / 0.26);
+            if (age < 0.26) return true;
+            disposeMesh(bolt);
+            return false;
+          }
+        });
+      };
+
+      drawLightning(start, end, heavy ? gold : cyan, heavy ? 0.14 : 0.085);
+      drawLightning(
+        end.clone().add(new THREE.Vector3((chain % 2 ? 1 : -1) * 0.9, 6.2, 0.4)),
+        end,
+        violet,
+        heavy ? 0.12 : 0.07
+      );
+      const count = heavy ? 3 : 2;
+      for (let i = 0; i < count; i += 1) {
+        const spread = (i - (count - 1) * 0.5) * 0.95;
+        const fromPt = start.clone().add(new THREE.Vector3(spread, 0.55 + Math.abs(spread) * 0.35, 0));
+        spawnBolt(fromPt, end, i === 0 ? gold : cyan, heavy ? 0.24 : 0.18, speed * 1.15, true,
+          i === 0 ? () => {
+            spawnRing(end, cyan, heavy ? 5.6 : 3.5, 0.36);
+            spawnSparks(end, violet, heavy ? 26 : 14);
+            onHit?.();
+          } : undefined);
+      }
+      spawnRing(start, cyan, heavy ? 2.6 : 1.9, 0.24);
     },
     sliceBossProjectiles() {
       let slicedCount = 0;

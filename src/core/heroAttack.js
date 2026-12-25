@@ -23,19 +23,33 @@ export function createHeroAttack({playerRig,vfx,skills}) {
   return {
     reset,
     get cooldown(){ return cooldown; },
-    update(dt,{hero,target,anchor,range,reach,active,heavy,equipped,valid,impact}) {
+    update(dt,{hero,target,anchor,range,reach,active,heavy,equipped,valid,impact,beast=null,onBeastStrike}) {
       cooldown=Math.max(0,cooldown-dt);
       gap+=dt;
       if (gap>1.05) chain=0;
+      const effectiveReach = beast==='fox' ? reach + 1.45 : reach;
       if (pending) {
         const hit=pending;
-        if (hit.target!==target || !valid() || playerRig.state!==hit.state ||
+        if (hit.target!==target || !valid() || (!hit.beast && playerRig.state!==hit.state) ||
             active==='DOUBLE_FIST' || active==='DOUBLE_OPEN_PALM') {
           pending=null;
         } else if ((hit.remaining-=dt)<=0) {
           pending=null;
           const to=anchor();
-          if (hit.state==='slash') {
+          const spiritFrom=hit.beast ? vfx.spirits?.origin?.() : null;
+          if (hit.beast && vfx.spawnSpiritBasicAttack) {
+            const from=spiritFrom || playerRig.getAnchor(hit.beast==='fox' ? 'front' : 'muzzle');
+            const resolve=()=>{
+              if (hit.generation===generation && valid()) impact(skills.shot(to,hit.amount),hit.heavy);
+            };
+            if (hit.beast==='fox') {
+              playSlash();
+              vfx.spawnSpiritBasicAttack(from,to,'fox',hit.heavy || hit.finisher,hit.chain,resolve);
+            } else {
+              playThunderBarrage();
+              vfx.spawnSpiritBasicAttack(from,to,'hawk',hit.heavy || hit.finisher,hit.chain,resolve);
+            }
+          } else if (hit.state==='slash') {
             if (range()<=hit.reach) {
               vfx.spawnBladeContact(to,hit.heavy || hit.finisher);
               impact(hit.amount,hit.heavy);
@@ -58,19 +72,22 @@ export function createHeroAttack({playerRig,vfx,skills}) {
       if (active==='DOUBLE_FIST' || active==='DOUBLE_OPEN_PALM') return;
       if (pending || cooldown>0 || !valid() || (!heavy && active!=='DOUBLE_PINCH')) return;
       const melee=hero.id==='fox';
-      if (melee && range()>reach) return;
+      if (melee && range()>effectiveReach) return;
       const upgraded=equipped.attack.id==='thunder_barrage';
       const finisher=melee && chain===2;
       const state=melee ? 'slash' : 'attack';
       const duration=melee ? (finisher ? .5 : .39) : .34;
-      const amount=Math.round((heavy ? hero.slashDmg : hero.shotDmg)*
-        (finisher ? 1.43 : 1)*(upgraded ? 1.24 : 1));
+      const baseDmg=(heavy ? hero.slashDmg : hero.shotDmg)*
+        (finisher ? 1.43 : 1)*(upgraded ? 1.24 : 1);
+      const amount=Math.round(beast ? baseDmg*1.35 : baseDmg);
       playerRig.aimAt(anchor());
-      playerRig.setState(state,duration,chain);
+      if (beast) onBeastStrike?.(heavy || finisher ? 1 : .75);
+      else playerRig.setState(state,duration,chain);
       if (melee) playSlash();
-      cooldown=hero.shotCd+(finisher ? .08 : 0);
-      pending={state,target,generation,reach,heavy,finisher,amount,barrage:upgraded || heavy,
-        remaining:duration*(melee ? .45 : .31)};
+      cooldown=(hero.shotCd+(finisher ? .08 : 0))*(beast ? .84 : 1);
+      pending={state,target,generation,reach:effectiveReach,heavy,finisher,amount,beast,chain,
+        barrage:upgraded || heavy,
+        remaining:duration*(beast ? .24 : melee ? .45 : .31)};
       chain=(chain+1)%3;
       gap=0;
     }

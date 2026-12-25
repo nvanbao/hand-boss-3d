@@ -561,12 +561,13 @@ export function createCombatSystem({
           return {playerHp,playerMaxHp,bossHp,bossMaxHp:stage.hp,attackCd,attackMaxCd:atkMaxCd,
             ultCd,ultMaxCd,guarding:false,dashCooldown:0,chargeProgress:0,equipped,...powerStatus()};
         }
-        const active = spirit.active ? 'NONE' : visionState.activeGesture;
-        const charge = spirit.active ? 0 : visionState.chargeProgress || 0;
-        if(spirit.active) slashedThisFrame=false;
+        const lockedByIntro = spirit.introActive;
+        const active = lockedByIntro ? 'NONE' : visionState.activeGesture;
+        const charge = lockedByIntro ? 0 : visionState.chargeProgress || 0;
+        if(lockedByIntro) slashedThisFrame=false;
 
         if (hunt.active) {
-          const stats = hunt.update(simDt,movement.pose,active,slashedThisFrame,equipped);
+          const stats = hunt.update(simDt,movement.pose,active,slashedThisFrame,equipped,spirit.beast,p=>spirit.strike(p));
           playerRig.update(simDt);
           vfx.update(simDt);
           return {...stats,playerHp,playerMaxHp,...powerStatus(sealState)};
@@ -661,6 +662,7 @@ export function createCombatSystem({
         weapon.update(simDt,{
           hero,target:bossRig.group,anchor:()=>bossRig.getAnchor('chest'),
           range:bossDistance,reach:bossReach,active,heavy:slashedThisFrame,equipped,
+          beast:spirit.beast,onBeastStrike:p=>spirit.strike(p),
           valid:()=>matchState==='PLAYING' && !hunt.active && !beamClash.isActive(),
           impact(amount,heavy) {
             if (heavy && aiDirector?.breakShield()) {

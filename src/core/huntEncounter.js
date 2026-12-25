@@ -45,7 +45,7 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
         hud.showBanner('Đợt 1/'+stage.count+(hero.id==='fox' ? ' · Giữ đánh để áp sát' : ' · Giữ đánh để bắn nỏ'),'parry',2200);
       }
     },
-    update(dt,pose,gesture,slash,equipped) {
+    update(dt,pose,gesture,slash,equipped,beast=null,onBeastStrike) {
       const event = patrol.update(dt,pose);
       if (event?.item) {
         collect(event.item);
@@ -89,7 +89,7 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
         if (targetBeforeHit === patrol.position && !patrol.drop) {
           weapon.update(dt,{
             hero,target:targetBeforeHit,anchor:()=>scout.anchor(),range:()=>patrol.distance(pose),
-            reach,active:gesture,heavy:slash,equipped,
+            reach,active:gesture,heavy:slash,equipped,beast,onBeastStrike,
             valid:()=>active && !patrol.drop && patrol.position===targetBeforeHit,
             impact:amount=>hit(amount)
           });
