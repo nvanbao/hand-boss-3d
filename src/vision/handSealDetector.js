@@ -7,17 +7,21 @@
  */
 let SEAL_HOLD_MS = 210;
 let SEAL_GRACE_MS = 180;
-let PALM_GAP_MAX = 3.6;
-let TIP_GAP_MAX = 1.85;
+// Strict proximity: real Naruto seals bring both hands RIGHT next to each other,
+// preventing normal move + attack poses from accidentally firing Rage seals!
+let PALM_GAP_MAX = 1.75;
+let TIP_GAP_MAX = 1.35;
+let VERT_GAP_MAX = 1.15;
 const SEAL_COOLDOWN_MS = 3800;
 const SIGN_TIER = { HORSE: 1, RAM: 2, BIRD: 3 };
 
 export function setSealSensitivity(mode = 'normal') {
   const easy = mode === 'easy';
-  SEAL_HOLD_MS = easy ? 165 : 210;
+  SEAL_HOLD_MS = easy ? 175 : 210;
   SEAL_GRACE_MS = easy ? 260 : 180;
-  PALM_GAP_MAX = easy ? 4.3 : 3.6;
-  TIP_GAP_MAX = easy ? 2.3 : 1.85;
+  PALM_GAP_MAX = easy ? 2.15 : 1.75;
+  TIP_GAP_MAX = easy ? 1.65 : 1.35;
+  VERT_GAP_MAX = easy ? 1.4 : 1.15;
 }
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -41,7 +45,8 @@ function classifyNarutoSeal(a, b) {
   const avgPalm = (palmA + palmB) * 0.5;
 
   const palmGap = dist(a[9], b[9]) / avgPalm;
-  if (palmGap > PALM_GAP_MAX) return null;
+  const vertGap = Math.abs(a[9].y - b[9].y) / avgPalm;
+  if (palmGap > PALM_GAP_MAX || vertGap > VERT_GAP_MAX) return null;
 
   const upA = countUpFingers(a, palmA);
   const upB = countUpFingers(b, palmB);
