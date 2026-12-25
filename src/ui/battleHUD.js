@@ -70,7 +70,7 @@ export function createBattleHUD({
   damageLayer.className = 'damage-layer';
   arenaPanelEl.appendChild(damageLayer);
 
-  const sealGuide = createSealGuideHUD(arenaPanelEl);
+
 
   const hudEl = document.createElement('div');
   hudEl.className = 'battle-hud hidden';
@@ -107,7 +107,7 @@ export function createBattleHUD({
             <div class="hp-fill-player" data-player-hp-fill></div>
           </div>
           <div class="hp-meta">
-            <span data-rage-label>Nộ · HORSE/RAM/BIRD</span>
+            <span data-rage-label>Nộ 0/3</span>
             <span data-rage-text>0%</span>
           </div>
           <div class="rage-track" data-rage-track>
@@ -157,6 +157,7 @@ export function createBattleHUD({
     </div>
   `;
   arenaPanelEl.appendChild(hudEl);
+  const sealGuide = createSealGuideHUD(hudEl,campaign,bindings);
 
   const resultEl = document.createElement('div');
   resultEl.className = 'result-overlay hidden';
@@ -277,6 +278,7 @@ export function createBattleHUD({
   });
 
   return {
+    readRage:sealGuide.read,
     setLoot(label) {
       lootStats.hidden = !label;
       lootStats.textContent = label;
@@ -308,6 +310,7 @@ export function createBattleHUD({
       hudEl.classList.remove('hidden');
     },
     hide() {
+      sealGuide.reset();
       hudEl.inert = true;
       hudEl.classList.add('hidden');
     },
@@ -416,12 +419,8 @@ export function createBattleHUD({
 
       const rageVal = combat.rage || 0;
       const rageTier = Math.floor(rageVal / 100);
-      sealGuide.update(rageVal);
-      rageLabel.textContent =
-        rageTier >= 3 ? 'Nộ 3/3 · BIRD MAX!' :
-        rageTier === 2 ? 'Nộ 2/3 · RAM (Mùi)' :
-        rageTier === 1 ? 'Nộ 1/3 · HORSE (Ngọ)' :
-        'Nộ 0/3 · HORSE/RAM/BIRD';
+      sealGuide.update(combat,handMode);
+      rageLabel.textContent = 'Nộ '+rageTier+'/3';
       rageText.textContent = `${Math.round(rageVal / 3)}%`;
       rageSegs.forEach((seg, idx) => {
         const fill = Math.max(0, Math.min(100, rageVal - idx * 100));

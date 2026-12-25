@@ -40,6 +40,7 @@ export function createHandControls() {
       reversed = swapped;
       paired = false;
       soloRole = null;
+      seals.reset();
       tracker.reset();
       gestures.reset();
       slashes.reset();
@@ -62,13 +63,13 @@ export function createHandControls() {
     const attackIndex = attack ? landmarks.indexOf(attack) : -1;
     const attackState = attack && classifySingleHand(attack,world[attackIndex]);
     const moveState = move && classifySingleHand(move,world[landmarks.indexOf(move)]);
-    const slash = slashes.update(attackState === 'VICTORY' ? [attack] : [],now);
-    const seal = seals.update(landmarks, now, world);
-    const vision = gestures.update(attackState,now);
+    const seal = seals.update(move,attack,now);
+    const slash = slashes.update(!seal.active && attackState === 'VICTORY' ? [attack] : [],now);
+    const vision = gestures.update(seal.active ? null : attackState,now);
     vision.attackIndex = attackIndex;
     vision.handsDetected = Number(!!move)+Number(!!attack);
     vision.moveState = moveState;
-    const spatial = tracker.update(move && attack ? landmarks : [],move,moveState,now,Math.min(.1,(now-last)/1000));
+    const spatial = tracker.update(move && attack ? landmarks : [],move,seal.active ? null : moveState,now,Math.min(.1,(now-last)/1000));
     vision.centerReady = !!spatial.origin;
     if (vision.centerReady && move && attack) paired = true;
     if (!spatial.move) pending = null;

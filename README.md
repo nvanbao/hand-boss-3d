@@ -14,6 +14,18 @@ Game 3D đấu Boss bằng hai tay qua camera, bàn phím hoặc cảm ứng. Tr
 
 **⚙ Cài đặt** cho phép đảo vai hai tay, chọn bố cục thuận trái hoặc thuận phải và gán phím riêng. Chọn thao tác rồi nhấn phím mới. Nếu phím đã dùng, hai thao tác sẽ hoán đổi. Cài đặt được lưu trên trình duyệt khi bộ nhớ cho phép. Mở Cài đặt trong trận để tạm dừng hoặc rời trận và đổi chế độ.
 
+### Ba thế ấn linh thú
+
+Mỗi tay ở một bên camera. Giữ **cùng một thế ấn bằng cả hai tay trong 0,26 giây** để ra chiêu trực tiếp. Gập các ngón còn lại, hướng ngón đang giơ lên trên. Thả ấn trước khi dùng lại. Có thể bấm trực tiếp biểu tượng trên thanh nộ hoặc dùng phím trong chế độ bàn phím.
+
+| Nộ | Hai tay cùng giơ | Phím | Bạch Hồ | Lôi Ưng |
+| --- | --- | --- | --- | --- |
+| I | Trỏ | 1 | Song Trảo · 2 nhát chém | Xuyên Vân · 1 phát nỏ |
+| II | Trỏ và út | 2 | Hồ Hỏa · 3 đợt lửa | Lôi Vũ · 5 tia sét |
+| III | Trỏ, giữa và áp út | 3 | Thiên Hồ · hồ ly bảy đuôi, 5 đòn | Thiên Ưng · chim sét, 6 đòn |
+
+Mỗi nấc tốn 100 nộ. Dùng chiêu I khi thanh đầy sẽ còn 200 nộ. Nấc II và III phá giáp, nấc III hồi tối đa 25 HP và giảm 55% sát thương nhận vào trong lúc biến hình. Bạn vẫn điều hướng và lướt được. Combo kéo dài tối đa 4,25 giây và kết thúc khi hết mục tiêu hoặc vào đọ chưởng. Để xem linh thú, bấm **✦ Thiên Hồ** hoặc **✦ Thiên Ưng** trên màn chọn nhân vật rồi kéo xoay.
+
 ### Hành trình săn Boss
 
 Dùng hai mũi tên dưới mô hình để chọn nhân vật. **Xem Boss** mở đồ giám cả năm màn, kể cả các màn chưa mở khóa. Chọn biểu tượng hoặc dùng mũi tên, kéo để xoay, bấm **Biến hình** để xem trạng thái cuồng nộ. **Quay lại** giữ nguyên màn đang chọn. Nút chọn màn chỉ hoạt động khi đã mở khóa.
@@ -48,6 +60,16 @@ Gió cuốn cát ở Cồn Tro, tuyết rơi trên Cầu Băng, dung nham chảy
 | Dạ Xoa | 2.900 (đấu nhanh 2.000) | Hỏa ngục |
 | Lôi Thần | 3.600 | Tam lôi |
 | Hư Vô Đế | 4.500 | Nhật thực |
+
+### Tuyệt kỹ địa hình
+
+Trong trận Boss, cảnh báo hiện trước khoảng 1,4 giây. Các vùng nguy hiểm tồn tại trong 4,65 giây và có thể chồng lên đòn thường. Khi Boss cuồng nộ, thời gian nghỉ giữa các lần triệu hồi ngắn hơn.
+
+* Thạch Vương gọi hai vòi rồng và bãi cát lún. Lướt khỏi bãi cát trước khi né xoáy.
+* Băng Xà làm mặt sân trơn. Đứng trong vòng băng có thể bị đóng băng trong 0,52 giây. Lướt để thoát.
+* Dạ Xoa tạo hai sóng lửa lan rộng. Lướt qua vành lửa vào vùng trống bên trong.
+* Lôi Thần khóa vị trí nhiều lần. Đổi hướng khi thấy các vòng sét thu nhỏ.
+* Hư Vô Đế kéo nhân vật về tâm và phóng hai sao xoay quanh. Giữ hướng ra ngoài, lướt ngang khi sao đến gần.
 
 ### Né đòn của Dạ Xoa
 

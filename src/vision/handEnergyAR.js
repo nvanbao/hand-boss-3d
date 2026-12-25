@@ -161,7 +161,7 @@ export function drawHandEnergyAR(
     landmarksList[0]?.[9] &&
     landmarksList[1]?.[9]
   ) {
-    // Ấn Kết Ấn kiểu Naruto xoay sáng rực giữa 2 lòng bàn tay chập lại
+    // Link the two separate hands while a tier is being selected.
     const ax = landmarksList[0][9].x * w;
     const ay = landmarksList[0][9].y * h;
     const bx = landmarksList[1][9].x * w;
@@ -171,8 +171,8 @@ export function drawHandEnergyAR(
     const p = Math.max(0.25, sealState.progress || 0);
     const sealR = Math.max(26, Math.min(92, 46 + p * 44));
     const sealColor =
-      sealState.sign === 'BIRD' ? '#e879f9' :
-      sealState.sign === 'RAM' ? '#fbbf24' :
+      sealState.tier === 3 ? '#e879f9' :
+      sealState.tier === 2 ? '#fbbf24' :
       '#22d3ee';
     drawMandala(ctx, midX, midY, sealR, spin * 2.2, sealColor);
     drawMandala(ctx, midX, midY, sealR * 0.65, -spin * 3.1, '#ffffff');

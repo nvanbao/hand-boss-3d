@@ -1,0 +1,98 @@
+.spirit-keys {
+  display: flex;
+  gap: .22rem;
+  pointer-events: auto;
+}
+.spirit-keys button {
+  flex: 1;
+  min-width: 0;
+  padding: .28rem .08rem;
+  border: .07rem solid #ffd476;
+  border-radius: .32rem;
+  background: linear-gradient(#49301a,#21192a);
+  color: #ffe099;
+  font: 750 clamp(.58rem,1.34vmin,.76rem)/1.22 system-ui,sans-serif;
+  touch-action: manipulation;
+}
+.spirit-keys svg {
+  display: block;
+  margin: 0 auto .08rem;
+  width: clamp(1.02rem,3.6vmin,1.6rem);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+.spirit-keys button:not(:disabled) {
+  box-shadow: inset 0 -.16rem #feae42;
+}
+.spirit-keys button:nth-child(2):not(:disabled) {
+  background: linear-gradient(#183857,#111932);
+  color: #8decff;
+  border-color: #72d5fb;
+  box-shadow: inset 0 -.16rem #46c6ea;
+}
+.spirit-keys button:nth-child(3):not(:disabled) {
+  background: linear-gradient(#542875,#251938);
+  color: #ffddff;
+  border-color: #f69eff;
+  box-shadow: inset 0 -.16rem #e783ff;
+}
+.spirit-keys button:disabled {
+  color: #98a8be;
+  background: #122138;
+  border-color: #314661;
+}
+.spirit-keys button.focused {
+  color: #071829;
+  background: #70f7ed;
+  border-color: #eeffff;
+}
+.spirit-hint { color: #ffe6ac; font-size: clamp(.61rem,1.28vmin,.72rem); }
+.spirit-status {
+  position: absolute;
+  top: 14%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(80%,29rem);
+  display: grid;
+  gap: .27rem;
+  justify-items: center;
+  text-align: center;
+  font: 750 clamp(.68rem,1.83vmin,1rem)/1.25 system-ui,sans-serif;
+  pointer-events: none;
+}
+.spirit-status > * {
+  background: #0a1224ed;
+  border: .075rem solid currentColor;
+  border-radius: .42rem;
+  padding: .29rem .76rem;
+  color: #73f7f2;
+}
+.spirit-status b { color: #ffc087; }
+.spirit-status span {
+  background: linear-gradient(90deg,#1b6364 var(--progress),#0a1224ed var(--progress));
+  color: #ecfffa;
+  border-color: #82f9db;
+  font-variant-numeric: tabular-nums;
+}
+.intro-content [data-spirit-preview] {
+  border-color: #ccb3ff;
+  color: #ffe2a5;
+  background: linear-gradient(125deg,#241e48,#43236b);
+}
+.intro-content [data-spirit-preview][aria-pressed="true"] {
+  color: #1b1338;
+  background: #d2beff;
+}
+@media (orientation: landscape) and (max-width: 46rem) {
+  .spirit-keys button { font-size: .53rem; }
+  .spirit-hint { font-size: .54rem; }
+}
+.spirit-status > :empty, .spirit-hint:empty { display: none; }
+@media (orientation: landscape) {
+  .hand-mode .spirit-status { left: 42%; width: 46%; }
+}
+@media (max-height: 30rem) {
+  .spirit-status { top: 19%; }
+}

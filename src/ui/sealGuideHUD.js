@@ -1,73 +1,61 @@
-/**
- * Huy hiệu minh họa thế tay Kết Ấn Naruto (HORSE / RAM / BIRD)
- * tự động bật sáng khi Thanh Nộ đạt Nấc 1 / Nấc 2 / Nấc 3 để người chơi nhìn là biết làm ngay!
- */
-const SEAL_SVG = {
-  1: {
-    title: 'NẤC 1 • HORSE (Ngọ)',
-    hint: '2 ngón trỏ chụm đỉnh ▲ • 160 DMG',
-    color: '#22d3ee',
-    svg: `<svg viewBox="0 0 80 56" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M18 48 L24 30 L40 8 L56 30 L62 48" />
-      <path d="M24 38 H56 M28 45 H52" opacity="0.65"/>
-      <circle cx="40" cy="8" r="3" fill="currentColor"/>
-    </svg>`
-  },
-  2: {
-    title: 'NẤC 2 • RAM (Mùi)',
-    hint: '1 tay dựng 2 ngón | 1 tay ôm • 310 DMG',
-    color: '#fbbf24',
-    svg: `<svg viewBox="0 0 80 56" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M36 46 V10 M44 46 V10" />
-      <rect x="24" y="30" width="32" height="18" rx="6" fill="rgba(251,191,36,0.2)"/>
-      <circle cx="40" cy="9" r="3" fill="currentColor"/>
-    </svg>`
-  },
-  3: {
-    title: 'NẤC 3 • BIRD (Dậu MAX)',
-    hint: '2 bàn tay duỗi chụm chóp • 520 DMG',
-    color: '#e879f9',
-    svg: `<svg viewBox="0 0 80 56" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M12 46 L40 8 L68 46" />
-      <path d="M22 46 L40 16 L58 46" opacity="0.78"/>
-      <path d="M30 46 L40 26 L50 46" opacity="0.55"/>
-      <circle cx="40" cy="8" r="3.5" fill="currentColor"/>
-    </svg>`
+import { arts } from '../core/rageSystem.js';
+import '../styles/spirit.css';
+
+export function createSealGuideHUD(hud,campaign,bindings) {
+  const strip=document.createElement('div');
+  strip.className='spirit-keys';
+  const note=document.createElement('small');
+  note.className='spirit-hint';
+  hud.querySelector('.player-hp-wrap').append(strip,note);
+  const status=document.createElement('div');
+  status.className='spirit-status';
+  status.innerHTML='<b></b><span></span>';
+  hud.append(status);
+  const [hazard,cast]=status.children;
+  let tap=0;
+  const buttons=[1,2,3].map(tier=>{
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.onclick=()=>{ tap=tier; btn.blur(); };
+    const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    icon.setAttribute('viewBox','0 0 32 32');
+    icon.setAttribute('aria-hidden','true');
+    const heights=[[5,15,15,16],[5,15,15,7],[5,2,5,16]][tier-1];
+    icon.innerHTML='<path d="M9 15V23L5 19Q1 16 2 21L9 29H23Q28 27 28 20V16" />'+
+      heights.map((h,i)=>'<path d="M'+(9+i*4.75)+' 18V'+h+'q2.3 -4 4.6 0V18"/>').join('');
+    btn.append(icon,document.createElement('span'));
+    btn.title=['Hai tay giơ ngón trỏ','Hai tay giơ trỏ và út','Hai tay giơ trỏ, giữa và áp út'][tier-1];
+    strip.append(btn);
+    return btn;
+  });
+  function label(node,value) {
+    if (node.textContent!==value) node.textContent=value;
   }
-};
-
-export function createSealGuideHUD(containerEl) {
-  const el = document.createElement('div');
-  el.className = 'seal-guide hidden';
-  el.innerHTML = `
-    <div class="seal-guide-icon" data-seal-icon></div>
-    <div class="seal-guide-meta">
-      <strong data-seal-title></strong>
-      <small data-seal-hint></small>
-    </div>
-  `;
-  containerEl.appendChild(el);
-
-  const iconEl = el.querySelector('[data-seal-icon]');
-  const titleEl = el.querySelector('[data-seal-title]');
-  const hintEl = el.querySelector('[data-seal-hint]');
-  let lastTier = 0;
-
   return {
-    update(rage = 0) {
-      const tier = Math.min(3, Math.floor(rage / 100));
-      if (tier === lastTier) return;
-      lastTier = tier;
-      if (tier <= 0) {
-        el.classList.add('hidden');
-        return;
+    read(){ const value=tap; tap=0; return value; },
+    reset(){ tap=0; },
+    update(combat,hands){
+      const list=arts[campaign.hero.id], rage=combat.rage || 0;
+      const {channel,selection,realm}=combat;
+      const tier=selection?.tier;
+      for(const [i,btn] of buttons.entries()) {
+        const key=hands ? i+1 : bindings.name('RAGE'+(i+1));
+        label(btn.lastElementChild,key+' · '+list[i].name);
+        btn.disabled=!combat.canCast || rage<(i+1)*100;
+        btn.classList.toggle('focused',tier===i+1 || channel?.tier===i+1);
       }
-      const meta = SEAL_SVG[tier];
-      el.style.setProperty('--seal-color', meta.color);
-      iconEl.innerHTML = meta.svg;
-      titleEl.textContent = meta.title;
-      hintEl.textContent = meta.hint;
-      el.classList.remove('hidden');
+      label(note,hands && rage>=100 ? 'Hai tay cùng thế ấn · Giữ 0,26 giây' : '');
+      label(hazard,realm || '');
+      let message='';
+      if (channel) {
+        message=channel.name+' · '+channel.hits+'/'+channel.total+' đòn · '+channel.left.toFixed(1)+'s';
+      } else if (tier && combat.canCast) {
+        message=list[tier-1].name+' · '+(rage<100*tier ? 'Thiếu nộ' :
+          selection.latched ? 'Thả ấn' : 'Giữ '+Math.round(selection.progress*100)+'%');
+      }
+      label(cast,message);
+      const progress=channel ? channel.hits/channel.total : selection?.progress || 0;
+      cast.style.setProperty('--progress',Math.round(progress*100)+'%');
     }
   };
 }

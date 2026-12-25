@@ -9,6 +9,7 @@ export function createMicroTutorial(containerEl, { onComplete }) {
     <p>✌ Giữ V rồi dịch tay theo 8 hướng · Nâng tiến, hạ lùi</p>
     <p>Hất nhanh từ tâm để lướt · Khép ngón để dừng</p>
     <p data-fight-guide></p>
+    <p>Nộ · Hai tay cùng giơ trỏ (I), trỏ + út (II) hoặc trỏ + giữa + áp út (III). Giữ 0,26 giây.</p>
     <div class="tutorial-grid">
       <div class="tutorial-card" data-card="DOUBLE_PINCH">
         <span class="tutorial-emoji">✌</span>

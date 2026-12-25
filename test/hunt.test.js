@@ -128,9 +128,11 @@ test('auto-approach and manual hunts survive wave transitions and lead to winnab
     const mantle=bossRig.group.getObjectByName('ascension-'+stages[i].id);
     assert.equal(mantle.visible,false);
     const threshold=Math.floor(stages[i].hp*35/100);
-    let info, reachedRage=false, transformed=false;
+    let info, reachedRage=false, transformed=false, escapeFrames=0;
     for (let frame=0;frame<450 && !result && info?.bossHp !== 0;frame++) {
-      info = tick();
+      // Steer out of the ice field while firing. Standing in it now freezes the hero.
+      if(i===1 && info?.realm) escapeFrames++;
+      info = tick(escapeFrames>0 && escapeFrames<23 ? {x:0,z:-1} : undefined);
       if (!reachedRage && info.bossHp<=threshold) {
         assert.equal(info.bossHp,threshold);
         reachedRage=true;

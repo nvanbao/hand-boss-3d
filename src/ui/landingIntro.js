@@ -36,6 +36,7 @@ export function createLandingIntro(containerEl, { onStartCamera, onQuickPlay, on
       <div class="result-actions-row">
         <button type="button" class="btn-ghost" data-settings>⚙ Cài đặt</button>
         <button type="button" class="btn-ghost" data-intro-armory-btn>Kho Skill</button>
+        <button type="button" class="btn-ghost" data-spirit-preview>✦ Linh thú</button>
       </div>
       <div class="app-actions"></div>
       <p class="intro-error" role="alert" data-intro-error></p>

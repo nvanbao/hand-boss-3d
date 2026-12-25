@@ -1,13 +1,17 @@
 const storageKey = 'handboss.keys.v1';
 export const labels = {
+  RAGE1:'Nộ I', RAGE2:'Nộ II', RAGE3:'Nộ III',
   UP:'Tiến', DOWN:'Lùi', LEFT:'Trái', RIGHT:'Phải', DASH:'Lướt',
   DOUBLE_PINCH:'Tấn công', DOUBLE_FIST:'Đỡ', DOUBLE_OPEN_PALM:'Tuyệt chiêu', SLASH:'Đòn mạnh'
 };
+const rageKeys={RAGE1:'Digit1',RAGE2:'Digit2',RAGE3:'Digit3'};
 export const defaults = {
+  ...rageKeys,
   UP:'KeyW', DOWN:'KeyS', LEFT:'KeyA', RIGHT:'KeyD', DASH:'ShiftLeft',
   DOUBLE_PINCH:'KeyJ', DOUBLE_FIST:'KeyK', DOUBLE_OPEN_PALM:'KeyL', SLASH:'Space'
 };
 export const leftHanded = {
+  ...rageKeys,
   UP:'ArrowUp', DOWN:'ArrowDown', LEFT:'ArrowLeft', RIGHT:'ArrowRight', DASH:'ShiftRight',
   DOUBLE_PINCH:'KeyA', DOUBLE_FIST:'KeyS', DOUBLE_OPEN_PALM:'KeyD', SLASH:'Space'
 };
@@ -23,6 +27,11 @@ export function createKeyBindings(storage) {
     storage ??= globalThis.localStorage;
     const saved = JSON.parse(storage.getItem(storageKey));
     swapped = saved?.swapped === true;
+    // Keep old custom layouts, assigning newly added actions to unused keys.
+    for (const [action,code] of Object.entries(rageKeys)) {
+      saved[action] ??= [code,...Array.from({length:10},(_,i)=>'Digit'+i),'KeyQ','KeyE','KeyR']
+        .find(key=>!Object.values(saved).includes(key));
+    }
     const codes = Object.keys(labels).map(action => saved[action]);
     if (codes.every(allowed) && new Set(codes).size === codes.length) {
       for (const action of Object.keys(labels)) keys[action] = saved[action];
