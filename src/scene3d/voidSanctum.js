@@ -17,8 +17,11 @@ export function createVoidSanctum(scene) {
   for (let i = 0; i < 18; i += 1) {
     const a = (i / 18) * Math.PI * 2;
     const dist = 14 + (i % 3) * 6;
+    const x = Math.cos(a) * dist;
+    const z = Math.sin(a) * dist;
+    if (z > 6 && Math.abs(x) < 12) continue;
     const mesh = new THREE.Mesh(monoGeo, i % 3 === 0 ? goldMat : darkMat);
-    mesh.position.set(Math.cos(a) * dist, 1.5 + (i % 4) * 2.1, Math.sin(a) * dist);
+    mesh.position.set(x, 1.5 + (i % 4) * 2.1, z);
     mesh.scale.set(1.2, 2.6 + (i % 2) * 1.4, 1.2);
     group.add(mesh);
     monoliths.push({ mesh, baseY: mesh.position.y, phase: i * 0.9 });
