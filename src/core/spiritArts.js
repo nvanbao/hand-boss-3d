@@ -15,7 +15,8 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
     launched=false;
   }
   function update(dt,hero,tier,target){
-    if (!target) { reset(); return; }
+    const keepForm = cast?.tier===3 && index>=cast.hits.length;
+    if (!target && !keepForm) { reset(); return; }
     if (tier && !cast) {
       cast=rageSystem.spend(hero.id,tier);
       if (!cast) {
@@ -24,8 +25,8 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
       }
       if (tier>=2) aiDirector?.breakShield();
       if (tier===3) heal(25);
-      playerRig.setState('ultimate',cast.duration);
-      hud.showBanner(cast.name+' · Nộ '+tier,'ultimate',900);
+      playerRig.setState('ultimate',Math.min(cast.duration, 1.8));
+      hud.showBanner(tier===3 ? cast.name+' · Biến hình '+cast.duration+'s!' : cast.name+' · Nộ '+tier,'ultimate',1150);
       playAegisNova();
       vfx.spirits.start(cast,playerRig.group);
     }
@@ -37,9 +38,9 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
     const remaining=hit ? hit[0]-elapsed : Infinity;
     if (cast.tier===3) {
       playerRig.group.visible=elapsed<.17 || elapsed>cast.duration-.19;
-      vfx.spirits.animate(cast,elapsed,playerRig.group,target);
+      vfx.spirits.animate(cast,elapsed,playerRig.group,target,dt);
     }
-    if (hit && !launched && remaining<=.22) {
+    if (hit && target && !launched && remaining<=.22) {
       launched=true;
       if (fox) playSlash();
       else if (index===0 || final) playThunderBarrage();
@@ -52,7 +53,7 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
         vfx.spiritVolley(origin,target,cast,index);
       }
     }
-    if (hit && remaining<=0) {
+    if (hit && target && remaining<=0) {
       const burst=final && cast.tier>=2;
       vfx.spiritImpact(target,fox,burst);
       cameraFX.triggerShake(burst ? .36 : .12,burst ? .26 : .13);
@@ -65,10 +66,18 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
   }
   return {
     reset,update,
+    strike(power=1){ if(cast?.tier===3) vfx.spirits.pulseAttack?.(power); },
     get active(){return !!cast;},
+    get introActive(){return !!cast && index<cast.hits.length;},
     get transformed(){return cast?.tier===3;},
+    get beast(){return cast?.tier===3 ? cast.hero : null;},
+    get origin(){return cast?.tier===3 ? vfx.spirits.origin() : null;},
     get status(){
-      return cast && {name:cast.name,tier:cast.tier,hits:index,total:cast.hits.length,left:cast.duration-elapsed};
+      return cast && {
+        name:cast.name,tier:cast.tier,hits:index,total:cast.hits.length,
+        left:Math.max(0,cast.duration-elapsed),
+        form:cast.tier===3 && index>=cast.hits.length
+      };
     }
   };
 }
