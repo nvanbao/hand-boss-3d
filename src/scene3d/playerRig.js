@@ -49,6 +49,7 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
   function update(dt) {
     time += dt;
     age += dt;
+    if (material.uniforms.uTime) material.uniforms.uTime.value = time;
     if (duration && age >= duration && state !== 'defeat') state = 'idle';
     const wind = Math.sin(time*2.9);
     const dx = position.x + strafe*2.3 - group.position.x;

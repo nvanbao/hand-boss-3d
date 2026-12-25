@@ -76,15 +76,23 @@ function solarCourt(g) {
 
 const shapes={sand:sunPillars,frost:blizzard,oni:hellfire,storm:thunderWings,void:solarCourt};
 
+const haloColors={sand:0xffb84d,frost:0x7af8ff,oni:0xff3b6b,storm:0x8bf6ff,void:0xc084fc};
+
 export function createAwakenedForm(parent,id,material) {
-  const mantle=joint(parent,'ascension-'+id,0,id==='void' ? 1.82 : 1.64,-.91);
-  armor(mantle,material,shapes[id]);
+  const mantle=joint(parent,'ascension-'+id,0,id==='void' ? 1.88 : 1.72,-.96);
+  // Build the expanded galaxy halo ring inside the same draw call (keeps meshes <= 12).
+  armor(mantle,material,g=>{
+    shapes[id](g);
+    const {ring}=regalia(g);
+    ring(ENERGY,0,0,-.06,2.18,.048,48);
+    ring(haloColors[id] || 0xa78bfa,0,0,.06,2.38,.026,48);
+  });
   mantle.visible=false;
   return (time,rage,windup,hit)=>{
     mantle.visible=rage>.018;
-    const scale=.16+.84*rage;
-    mantle.scale.set(scale*(1+.08*windup),scale*(1+.049*Math.sin(time*3)),scale);
-    mantle.rotation.z=id==='void' ? time*.23 : .038*Math.sin(time*2.2);
+    const scale=.22+1.08*rage;
+    mantle.scale.set(scale*(1+.1*windup),scale*(1+.055*Math.sin(time*3)),scale);
+    mantle.rotation.z=id==='void' ? time*.32 : id==='storm' ? time*.18 : .045*Math.sin(time*2.2);
     mantle.rotation.x=.18*windup-.23*hit;
   };
 }
