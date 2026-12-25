@@ -30,6 +30,7 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
   let mantle=null, preview=0;
   let beast = null;
   const warning = addFooting(group,1.041,0xff304a);
+  const footShadows = group.getObjectsByProperty('name','foot-shadow');
   const shield = new THREE.Group();
   shield.name = 'adaptive-shield';
   shield.position.y = 1.37;
@@ -180,6 +181,7 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       transformTimer = 0;
       group.userData.celestial = celestial;
       group.userData.dragon = stage.id==='frost';
+      for(const shadow of footShadows) shadow.visible = !group.userData.dragon;
       baseScale = group.userData.dragon ? 1.72 : celestial ? 2.06 : stage.id==='sand' ? 2.21 : 2.45;
       group.scale.setScalar(baseScale);
       update(0);

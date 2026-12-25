@@ -38,6 +38,7 @@ export function addFooting(root, radius, color) {
       new THREE.CircleGeometry(radius*.47,20),
       new THREE.MeshBasicMaterial({color:0x030516,transparent:true,opacity:.78,depthWrite:false})
     );
+    shadow.name = 'foot-shadow';
     shadow.position.set(side*radius*.44,.006,-side*.12);
     shadow.rotation.x = -Math.PI/2;
     shadow.scale.y = 1.24;
@@ -59,12 +60,16 @@ export function addFooting(root, radius, color) {
         gl_FragColor=vec4(.035,.013,.028,.48*(1.-smoothstep(.54,1.,radius)));
       }`
   }));
+  cast.name = 'cast-shadow';
   cast.rotation.order = 'YXZ';
   cast.rotation.x = -Math.PI/2;
   cast.onBeforeRender = () => {
+    const flying = root.userData.dragon;
     const angle = .34-root.rotation.y;
+    cast.scale.set(flying ? 2.35 : 1, flying ? 1.21 : 1, 1);
     cast.rotation.y = angle;
     cast.position.set(Math.sin(angle)*1.22,.003,Math.cos(angle)*1.22);
+    if (flying) cast.position.set(0,.003,0);
     cast.updateMatrixWorld();
   };
   root.add(cast);

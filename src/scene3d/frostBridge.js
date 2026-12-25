@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /**
- * Bối cảnh riêng cho màn Cầu Băng (Băng Xà):
+ * Bối cảnh riêng cho màn Cầu Băng (Băng Long):
  * Cây cầu đá-băng cổ bắc ngang vực sâu, hàng gai băng pha lê khổng lồ
  * và dải cực quang Aurora Borealis uốn lượn trên bầu trời.
  */
@@ -64,7 +64,7 @@ export function createFrostBridge(scene) {
     triangle(t[2], t[3], t[0], color, 1.45);
   }
 
-  // Nhịp cầu băng cổ vươn dài phía sau Băng Xà
+  // Nhịp cầu băng cổ vươn dài phía sau Băng Long
   for (let i = 0; i < 7; i += 1) {
     const z = -9 - i * 5.2;
     bridgeBlock(0, -0.35, z, 6.2, 4.4, 0.55, 0x3b6380);
@@ -74,12 +74,13 @@ export function createFrostBridge(scene) {
     }
   }
 
-  // Hai cổng băng lớn hai bên đầu cầu
+  // Broken ice buttresses frame the horizon without crossing the dragon's face.
   for (const side of [-1, 1]) {
-    bridgeBlock(side * 7.8, -0.4, -10.5, 1.6, 1.6, 7.6, 0x2a4f6e);
-    crystalSpire(side * 7.8, 7.0, -10.5, 1.1, 3.4, 0x7ee8fa, -side * 0.8, 0);
+    for (let i=0; i<5; i++) {
+      const x=side*(10.8+i*.94);
+      crystalSpire(x,-.9,-14-i*1.8,1.38,4.6+Math.sin(i*.9)*4.1,0x48719d,side*1.2);
+    }
   }
-  bridgeBlock(0, 7.1, -10.5, 16.4, 1.15, 0.9, 0x457b9d);
 
   // Rừng gai pha lê băng nhô nghiêng quanh chân trời
   for (let i = 0; i < 56; i += 1) {
@@ -87,10 +88,10 @@ export function createFrostBridge(scene) {
     const dist = 16 + random() * 30;
     const x = Math.cos(angle) * dist;
     const z = Math.sin(angle) * dist;
-    if (Math.abs(x) < 5.5 && z < -6) continue; // chừa đường cầu phía sau boss
-    const h = 4.2 + random() * 13.5;
+    if (Math.abs(x) < 8.2 && z < -6) continue; // chừa đường cầu phía sau boss
+    const h = 3.25 + random() * 8.5;
     const r = 0.85 + random() * 2.2;
-    const shadeColor = i % 3 === 0 ? 0x67e8f9 : i % 2 === 0 ? 0x3b82a6 : 0x5c9dc4;
+    const shadeColor = i % 3 === 0 ? 0x6497bb : i % 2 === 0 ? 0x42638c : 0x537499;
     crystalSpire(x, -1.6, z, r, h, shadeColor, -Math.cos(angle) * 2.2, -Math.sin(angle) * 2.2);
   }
 

@@ -24,7 +24,8 @@ test('ice dragon flies with moving wings and a travelling tail, with the head fr
   const fx=createCameraFX(camera);
   fx.focusModel(model);
   const point=new THREE.Vector3();
-  for(const ratio of [.48,.85,1.3,1.98,2.32]){
+  const bounds=[...model.getObjectsByProperty('name','aurora-sail'),model.getObjectByName('wave-tail')];
+  for(const ratio of [.45,.82,1,1.04,1.74,1.98,2.2,2.65]){
     camera.aspect=ratio;
     camera.updateProjectionMatrix();
     for(let j=0;j<20;j++){
@@ -34,16 +35,27 @@ test('ice dragon flies with moving wings and a travelling tail, with the head fr
       camera.updateMatrixWorld();
       const head=rig.getAnchor('head').project(camera);
       assert.ok(Math.abs(head.x)<.98 && Math.abs(head.y)<.91);
-      for(const mesh of model.getObjectsByProperty('name','aurora-sail')){
+      for(const mesh of bounds){
         const p=mesh.geometry.attributes.position;
         mesh.updateWorldMatrix(true,false);
         for(let k=0;k<p.count;k+=10){
           point.fromBufferAttribute(p,k).applyMatrix4(mesh.matrixWorld).project(camera);
-          assert.ok(Math.abs(point.x)<1 && Math.abs(point.y)<1,'wing outside viewport '+ratio);
+          assert.ok(Math.abs(point.x)<1 && Math.abs(point.y)<1,mesh.name+' outside viewport '+ratio);
         }
       }
     }
   }
+});
+
+test('airborne dragon hides foot contacts and grounded bosses get them back',()=>{
+  const rig=createBossRig(new THREE.Scene());
+  const shadows=rig.group.getObjectsByProperty('name','foot-shadow');
+  assert.equal(shadows.length,2);
+  rig.setBoss(stages[1]);
+  assert.ok(shadows.every(s=>!s.visible));
+  assert.ok(rig.group.getObjectByName('cast-shadow').visible);
+  rig.setBoss(stages[0]);
+  assert.ok(shadows.every(s=>s.visible));
 });
 
 test('dragon pupils stay visible in front and side views and change with rage',()=>{

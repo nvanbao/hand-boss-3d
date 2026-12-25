@@ -90,27 +90,30 @@ export function createCameraFX(camera) {
         const wingspan = spirit === 'hawk' ? 11.8 : 8.4;
         const dragon=model.userData.dragon;
         const bossWide=model.userData.celestial;
+        // A wingtip swings towards the lens on side views. Leave extra
+        // perspective clearance there while keeping the frontal pose large.
+        const sideView = dragon ? Math.sin(model.rotation.y)**2 : 0;
         const height = detail
           ? Math.max(portrait ? 4.2 : 2.8, (portrait ? 2.95 : 5.1) / aspect)
           : spirit
           ? Math.max(portrait ? 11.4 : 8.5, wingspan * (portrait ? 1.18 : 1.78) / aspect)
           : dragon
-          ? Math.max(portrait ? 11.65 : 8.48, (portrait ? 10.45 : 17.12) / aspect)
+          ? Math.max(portrait ? 11.96 : 7.46 + sideView*2.35, (portrait ? 9.87 : 16.44) / aspect)
           : bossWide
           ? (portrait ? Math.max(9.2, 6.2 / aspect) : Math.max(6.4, 10.6 / aspect))
           : (portrait ? Math.max(6.2, 3.8 / aspect) : Math.max(4.15, 5.65 / aspect));
-        const centerX = portrait ? 0.5 : 0.694;
+        const centerX = portrait ? 0.5 : dragon && !detail ? .682 : .694;
         const centerY = portrait ? 0.319 : 0.458;
         if (detail) {
           detail.getWorldPosition(targetLook);
           targetLook.y += scale * .1;
         } else {
           targetLook.copy(model.position);
-          targetLook.y += scale * (spirit ? (spirit === 'hawk' ? 2.55 : 2.15) : dragon ? 2.35 : bossWide ? 1.62 : 1.35);
+          targetLook.y += scale * (spirit ? (spirit === 'hawk' ? 2.55 : 2.15) : dragon ? 2.565 : bossWide ? 1.62 : 1.35);
         }
         camera.position.copy(targetLook);
         camera.position.z += scale * height / (2 * Math.tan(camera.fov * Math.PI / 360));
-        camera.position.y += scale * (detail ? .15 : dragon ? .93 : .32);
+        camera.position.y += scale * (detail ? .15 : dragon ? .51 : .32);
         currentLook.copy(targetLook);
         camera.lookAt(currentLook);
         const viewKey = `${aspect.toFixed(3)}:${centerX}:${centerY}`;
