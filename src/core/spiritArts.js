@@ -7,6 +7,7 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
   function reset(){
     if (cast) {
       vfx.spirits.hide();
+      cameraFX.clearSpirit?.();
       playerRig.group.visible=true;
       playerRig.setState('idle');
     }
@@ -38,7 +39,8 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
     const remaining=hit ? hit[0]-elapsed : Infinity;
     if (cast.tier===3) {
       playerRig.group.visible=elapsed<.17 || elapsed>cast.duration-.19;
-      vfx.spirits.animate(cast,elapsed,playerRig.group,target,dt);
+      const scale=cameraFX.frameSpirit?.(cast.hero,playerRig.group.position,target);
+      vfx.spirits.animate(cast,elapsed,playerRig.group,target,dt,scale);
     }
     if (hit && target && !launched && remaining<=.22) {
       launched=true;
@@ -66,7 +68,7 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
   }
   return {
     reset,update,
-    strike(power=1){ if(cast?.tier===3) vfx.spirits.pulseAttack?.(power); },
+    strike(power=1,chain=0){ if(cast?.tier===3) vfx.spirits.pulseAttack(power,chain); },
     get active(){return !!cast;},
     get introActive(){return !!cast && index<cast.hits.length;},
     get transformed(){return cast?.tier===3;},

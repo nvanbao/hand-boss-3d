@@ -296,7 +296,8 @@ export function createThunderHawk(scene) {
   return {
     root,
     source,
-    pose(t, hit, final, distance) {
+    strikes:wings.map(({fan})=>fan),
+    pose(t, hit, final, distance, lead=0) {
       const beat = Math.sin(t * 4.8);
       const dive = hit * (final ? 1 : 0.48);
       body.position.set(
@@ -311,7 +312,9 @@ export function createThunderHawk(scene) {
       for (const { wing, fan, side } of wings) {
         wing.rotation.z = side * (0.42 * beat - 0.24 * dive);
         fan.rotation.z = side * (0.28 * Math.sin(t * 4.8 - 0.62) - 0.14);
-        fan.rotation.y = side * (0.12 + 0.68 * dive);
+        const cast=side===lead ? hit : 0;
+        fan.rotation.y = side*(.12+.68*dive-.67*cast);
+        wing.rotation.y = -side*.48*cast;
       }
       mat.uniforms.uTime.value = t;
       mat.uniforms.strength.value = 1.62 + 1.2 * hit;

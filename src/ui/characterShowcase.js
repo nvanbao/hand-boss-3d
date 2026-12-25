@@ -67,7 +67,8 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     const rig = cast[index];
     cast.forEach((actor,i) => {
       actor.group.visible = i === index;
-      actor.group.rotation.y = i === index ? -.32 : headings[i];
+      const yaw = actor.group.userData.dragon ? -.49 : -.32;
+      actor.group.rotation.y = i === index ? yaw : headings[i];
       actor.setState('idle');
     });
     cameraFX.focusModel(rig.group);
