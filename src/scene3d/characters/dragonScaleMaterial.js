@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 
 /**
- * Procedural 3D-shaded overlapping Eastern Dragon Scale shader.
- * Renders crisp staggered diamond/arch scales via UV-space normal perturbation,
- * dark crevice occlusion, iridescent metallic scale rims, and glowing frost veins
- * (zero flat plastic, zero confetti dots!).
+ * Iridescent 3-tone Eastern Ice Dragon Scale shader (Sapphire · Turquoise · Amethyst-Violet).
+ * Renders crisp staggered overlapping shield scales via UV-space normal perturbation,
+ * dark crevice occlusion, view-angle iridescent color shift, and glowing bioluminescent
+ * violet-cyan crystal tips (for antlers, dorsal fins, claws, and mane).
  * Compatible with bossRig uniforms: accent, strength, flash, exposure, awakening, uTime.
  */
-export function createDragonScaleMaterial(accentHex = 0x62e8ff, secondaryHex = 0x1e6f8a, strength = 1.15) {
+export function createDragonScaleMaterial(accentHex = 0x5eeeff, secondaryHex = 0x9b5de5, strength = 1.22) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     transparent: false,
@@ -56,71 +56,77 @@ export function createDragonScaleMaterial(accentHex = 0x62e8ff, secondaryHex = 0
       varying vec3 vWorldPos;
       varying vec2 vUv;
 
-      // Compute staggered overlapping dragon scale tile height, rim & gradient.
+      // Crisp staggered overlapping Oriental dragon shield-scale profile.
       vec3 dragonScale(vec2 uv) {
-        vec2 p = vec2(uv.x * 16.0, uv.y * 42.0);
+        vec2 p = vec2(uv.x * 18.0, uv.y * 46.0);
         float row = floor(p.y);
         p.x += mod(row, 2.0) * 0.5;
         vec2 f = fract(p) - vec2(0.5, 0.5);
-        // Arch/shield profile of an overlapping scale
-        float dist = length(vec2(f.x * 1.15, f.y * 0.92 + 0.08));
-        float edge = 1.0 - smoothstep(0.36, 0.54, dist);
-        // Overlapping bevel lip catching the directional highlight
-        float lip = smoothstep(0.28, 0.44, dist) * (1.0 - smoothstep(0.44, 0.54, dist));
-        // Dark crevice between stacked scale rows
-        float ridge = smoothstep(0.0, 0.35, 0.52 - dist);
-        return vec3(edge, lip, ridge);
+        float dist = length(vec2(f.x * 1.18, f.y * 0.94 + 0.08));
+        float edge = 1.0 - smoothstep(0.34, 0.52, dist);
+        float lip = smoothstep(0.26, 0.43, dist) * (1.0 - smoothstep(0.43, 0.53, dist));
+        float dome = clamp(1.0 - dist * 1.65, 0.0, 1.0);
+        return vec3(edge, lip, dome);
       }
 
       void main() {
         vec3 N = normalize(gl_FrontFacing ? vWorldNormal : -vWorldNormal);
         vec3 V = normalize(cameraPosition - vWorldPos);
-        vec3 L1 = normalize(vec3(0.45, 0.82, 0.52));
-        vec3 L2 = normalize(vec3(-0.7, 0.25, -0.58));
+        vec3 L1 = normalize(vec3(0.48, 0.82, 0.55));
+        vec3 L2 = normalize(vec3(-0.72, 0.28, -0.52));
 
-        // Mask scales gently off high-energy parts (eyes, gold horns, glowing fin tips).
-        float scaleMask = clamp(1.0 - smoothstep(0.42, 0.82, vEnergy), 0.0, 1.0);
+        // Mask scales off luminous crystal parts (antlers, fins, claws, eyes, pearl).
+        float scaleMask = clamp(1.0 - smoothstep(0.38, 0.78, vEnergy), 0.0, 1.0);
         vec3 sc = dragonScale(vUv);
-        // Finite difference normal bump across scale boundaries for real 3D relief!
-        float sx = dragonScale(vUv + vec2(0.004, 0.0)).x - sc.x;
-        float sy = dragonScale(vUv + vec2(0.0, 0.002)).x - sc.x;
+        float sx = dragonScale(vUv + vec2(0.004, 0.0)).z - sc.z;
+        float sy = dragonScale(vUv + vec2(0.0, 0.002)).z - sc.z;
         vec3 upRef = abs(N.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
         vec3 T = normalize(cross(upRef, N));
         vec3 B = normalize(cross(N, T));
-        vec3 bumpN = normalize(N - (T * sx + B * sy) * 3.8 * scaleMask);
+        vec3 bumpN = normalize(N - (T * sx + B * sy) * 4.4 * scaleMask);
 
-        float wrap1 = clamp((dot(bumpN, L1) + 0.36) / 1.36, 0.0, 1.0);
-        float wrap2 = clamp((dot(bumpN, L2) + 0.32) / 1.32, 0.0, 1.0);
+        float wrap1 = clamp((dot(bumpN, L1) + 0.4) / 1.4, 0.0, 1.0);
+        float wrap2 = clamp((dot(bumpN, L2) + 0.35) / 1.35, 0.0, 1.0);
         float ndh = max(dot(bumpN, normalize(L1 + V)), 0.0);
-        float specSharp = pow(ndh, 38.0) * (0.35 + 0.95 * sc.y) * scaleMask;
-        float specBroad = pow(ndh, 12.0) * 0.18;
+        float specSharp = pow(ndh, 42.0) * (0.4 + 1.05 * sc.y) * scaleMask;
+        float specBroad = pow(ndh, 14.0) * 0.2;
 
         float ndv = clamp(dot(bumpN, V), 0.0, 1.0);
-        float rim = pow(1.0 - ndv, 2.6);
-        float sharpRim = pow(1.0 - ndv, 4.4);
+        float rim = pow(1.0 - ndv, 2.35);
+        float sharpRim = pow(1.0 - ndv, 4.2);
 
-        // Crevice occlusion between scales gives dramatic reptilian depth (never smooth sausage!).
-        float ao = mix(1.0, mix(0.42, 1.08, sc.x), scaleMask);
+        // Iridescent 3-tone shift: Turquoise center -> Sapphire mid -> Amethyst-Violet flank!
+        float irid = clamp(0.5 + 0.5 * sin(vWorldPos.y * 1.45 - vWorldPos.x * 0.9 + (1.0 - ndv) * 2.2), 0.0, 1.0);
+        vec3 sapphire = vec3(0.08, 0.24, 0.54);
+        vec3 turquoise = vec3(0.14, 0.72, 0.84);
+        vec3 amethyst = vec3(0.56, 0.28, 0.88);
+        vec3 iridTint = mix(mix(sapphire, turquoise, smoothstep(0.0, 0.6, irid)), amethyst, smoothstep(0.45, 1.0, irid));
 
-        // Subtle flowing frost-energy pulse running along the spine in Phase 2 / attacks.
-        float flow = 0.5 + 0.5 * sin(vUv.y * 14.0 - uTime * 3.4);
-        float vein = smoothstep(0.6, 0.98, flow) * sc.y * scaleMask;
+        // Deep crevice occlusion between overlapping dragon scale rows.
+        float ao = mix(1.0, mix(0.4, 1.12, sc.x), scaleMask);
+        vec3 baseColor = mix(vPaint, iridTint, 0.42 * scaleMask) * ao;
+        vec3 color = baseColor * (0.36 + 0.74 * wrap1 + 0.28 * wrap2);
 
-        vec3 baseColor = vPaint * ao;
-        vec3 color = baseColor * (0.34 + 0.72 * wrap1 + 0.24 * wrap2);
-        // Bright frosted cyan edge along EVERY individual scale lip!
-        vec3 lipColor = mix(secondary, accent, 0.65);
-        color += lipColor * sc.y * scaleMask * (0.24 + 0.26 * wrap1 + 0.36 * awakening);
-        // Metallic reptilian specular sparkle on tilted scale faces.
-        color += mix(accent, vec3(0.95, 0.99, 1.0), 0.6) * (specSharp * 0.62 + specBroad * 0.22);
-        // Crisp atmospheric rim silhouette.
-        color += mix(secondary, accent, 0.55) * (rim * 0.38 + sharpRim * 0.56) * (0.85 + 0.45 * awakening);
-        color += accent * vein * (0.22 + 0.45 * awakening);
+        // Luminous iridescent edge along EVERY individual scale lip.
+        vec3 lipColor = mix(turquoise, amethyst, smoothstep(0.2, 0.85, rim + irid * 0.35));
+        color += lipColor * sc.y * scaleMask * (0.28 + 0.32 * wrap1 + 0.45 * awakening);
 
-        // Glowing tips (eyes, claws, fin edges, blade crests, gold accents).
-        vec3 glowCol = mix(vPaint, mix(accent, vec3(0.96, 1.0, 1.0), 0.38), 0.56);
-        color = mix(color, glowCol * (0.98 + 0.22 * strength), clamp(vEnergy * 0.76, 0.0, 0.94));
-        color += vec3(0.4, 0.16, 0.1) * flash;
+        // Specular sparkle on wet icy dragon scales.
+        color += mix(accent, vec3(0.95, 0.98, 1.0), 0.62) * (specSharp * 0.68 + specBroad * 0.24);
+
+        // Soft pulsing bioluminescent frost veins along spine & flanks.
+        float flow = 0.5 + 0.5 * sin(vUv.y * 13.0 - uTime * 3.1 + vWorldPos.x * 0.8);
+        float vein = smoothstep(0.56, 0.97, flow) * sc.y * scaleMask;
+        color += mix(accent, amethyst, 0.45) * vein * (0.28 + 0.55 * awakening);
+
+        // Aurora violet-cyan translucent rim halo.
+        vec3 rimHue = mix(secondary, accent, 0.5 + 0.5 * sin(vWorldPos.y * 2.0 - uTime * 1.4));
+        color += rimHue * (rim * 0.42 + sharpRim * 0.62) * (0.88 + 0.48 * awakening);
+
+        // Glowing translucent crystal surfaces (antlers, dorsal fins, claws, eyes, dragon pearl).
+        vec3 crystalGlow = mix(vPaint, mix(accent, vec3(0.96, 0.95, 1.0), 0.35), 0.44);
+        color = mix(color, crystalGlow * (1.02 + 0.24 * strength), clamp(vEnergy * 0.78, 0.0, 0.94));
+        color += vec3(0.42, 0.16, 0.12) * flash;
 
         gl_FragColor = vec4(color * exposure, 1.0);
       }

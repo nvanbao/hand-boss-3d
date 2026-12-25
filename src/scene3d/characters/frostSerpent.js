@@ -5,243 +5,277 @@ import { smoothMesh } from './smoothGeometry.js';
 import { createDragonScaleMaterial } from './dragonScaleMaterial.js';
 import { createHaloMaterial } from './spiritMaterial.js';
 
-// Palette sampled directly from the majestic Eastern Ice Dragon reference:
-// Deep stormy teal scales, glowing frost-cyan lips, pearl-silver belly, antique-gold antlers.
-const ABYSS = 0x0c2130;
-const DEEP_TEAL = 0x164a63;
-const OCEAN_CYAN = 0x227f9c;
-const GLACIER = 0x5fd6ec;
-const ICE_EDGE = 0xd2faff;
-const BELLY = 0xdcf7ff;
-const BRONZE = 0x996b2e;
-const GOLD = 0xf2c872;
+// Palette directly matching the Oriental Frost Dragon (Băng Long) concept art:
+// Iridescent sapphire + turquoise + amethyst scales, violet-magenta-cyan crystals, pearl belly.
+const ABYSS = 0x0d2144;
+const SAPPHIRE = 0x16447c;
+const TURQUOISE = 0x22a8bd;
+const ELECTRIC_CYAN = 0x62f2ff;
+const ICE_WHITE = 0xdffbff;
+const AMETHYST = 0x8b4fe8;
+const MAGENTA = 0xd462f5;
+const BELLY = 0xd2f3ff;
 
 /**
- * Articulated Eastern Dragon leg with shoulder muscle, elbow/knee Z-bend,
- * flowing joint ice-mane tuft, and 4 sharp hooked ivory talons.
+ * Powerful Eastern Dragon leg with muscular Z-bent thigh/forearm,
+ * frosted elbow crystal plumes, and FIVE curved translucent ice-crystal claws!
  */
-function buildDragonLeg(parent, material, side, pos, scale = 1, label = 'arm') {
+function buildDragonLeg(parent, material, side, pos, scale = 1, label = 'arm', cradleOrb = false) {
   const limb = joint(parent, `dragon-${label}-${side === 1 ? 'r' : 'l'}`, pos[0], pos[1], pos[2]);
   limb.scale.setScalar(scale);
+  let palmSocket = null;
   smoothMesh(limb, material, ({ tube, orb, feather }) => {
-    orb(side * 0.04, 0.0, 0.0, 0.18, 0.16, 0.17, OCEAN_CYAN, 0.16, 10, 8);
-    // Slender, muscular Z-curved dragon limb
+    orb(side * 0.05, 0.02, 0.0, 0.22, 0.2, 0.2, TURQUOISE, 0.16, 12, 10);
+    const elbowPt = cradleOrb ? [side * 0.56, -0.34, 0.24] : [side * 0.58, -0.44, 0.16];
+    const wristPt = cradleOrb ? [side * 0.72, -0.14, 0.68] : [side * 0.48, -0.62, 0.58];
+    const palmPt = cradleOrb ? [side * 0.74, -0.02, 0.86] : [side * 0.44, -0.72, 0.76];
     tube(
-      [
-        [0, 0.02, 0.0],
-        [side * 0.34, -0.18, -0.06],
-        [side * 0.54, -0.44, 0.18],
-        [side * 0.46, -0.58, 0.56],
-        [side * 0.4, -0.66, 0.72]
-      ],
-      [0.16, 0.125, 0.11, 0.09, 0.078],
+      [[0, 0.02, 0.0], [side * 0.36, -0.18, -0.04], elbowPt, wristPt, palmPt],
+      [0.2, 0.165, 0.145, 0.118, 0.105],
       {
-        radialSegs: 12,
-        tubularSegs: 18,
-        colorFn: (t) => t < 0.35 ? DEEP_TEAL : t < 0.78 ? OCEAN_CYAN : GLACIER,
-        energyFn: (t) => 0.08 + 0.24 * t
+        radialSegs: 14,
+        tubularSegs: 20,
+        colorFn: (t) => t < 0.35 ? SAPPHIRE : t < 0.76 ? TURQUOISE : AMETHYST,
+        energyFn: (t) => 0.08 + 0.26 * t,
+        ridgeAmp: 0.045,
+        ridgeCount: 5
       }
     );
-    // Swept ice-flame tuft at the elbow/knee
-    for (let k = 0; k < 3; k++) {
+
+    // Swept translucent crystal plumes trailing from the elbow.
+    for (let k = 0; k < 4; k++) {
       feather({
-        origin: [side * (0.48 + k * 0.02), -0.34 - k * 0.05, 0.02 - k * 0.04],
-        dir: [side * (0.34 + k * 0.08), 0.22 - k * 0.18, -0.92],
-        normal: [side * 0.2, 0.95, 0.15],
-        length: 0.62 - k * 0.1,
-        width: 0.14,
-        arch: 0.1,
-        colorBase: OCEAN_CYAN,
-        colorTip: ICE_EDGE,
-        energyBase: 0.22,
-        energyTip: 0.85,
-        segL: 7,
+        origin: [elbowPt[0] - side * 0.04, elbowPt[1] + 0.06 - k * 0.06, elbowPt[2] - 0.08],
+        dir: [side * (0.4 + k * 0.06), 0.2 - k * 0.16, -0.9],
+        normal: [side * 0.2, 0.94, 0.16],
+        length: 0.72 - k * 0.09,
+        width: 0.16,
+        arch: 0.12,
+        colorBase: k % 2 ? AMETHYST : TURQUOISE,
+        colorTip: k % 2 ? MAGENTA : ELECTRIC_CYAN,
+        energyBase: 0.36,
+        energyTip: 0.92,
+        segL: 8,
         segW: 2
       });
     }
-    // 4 fiercely curved ivory dragon talons
+
+    // Thick paw palm + FIVE curved translucent ice-crystal talons (4 front + 1 opposing thumb).
+    orb(palmPt[0], palmPt[1], palmPt[2], 0.12, 0.1, 0.12, ELECTRIC_CYAN, 0.34, 10, 8);
     for (let f = 0; f < 4; f++) {
-      const sx = (f - 1.5) * 0.09 * side;
-      tube(
-        [
-          [side * 0.4 + sx * 0.7, -0.64, 0.76],
-          [side * 0.4 + sx * 1.15, -0.7, 0.94],
-          [side * 0.4 + sx * 1.2, -0.92, 0.98],
-          [side * 0.4 + sx * 1.0, -1.04, 0.88]
-        ],
-        [0.042, 0.028, 0.014, 0.004],
-        {
-          radialSegs: 7,
-          tubularSegs: 8,
-          colorFn: (t) => t < 0.45 ? GLACIER : ICE_EDGE,
-          energyFn: (t) => 0.3 + 0.62 * t
-        }
-      );
+      const spread = (f - 1.5) * 0.095 * side;
+      if (cradleOrb) {
+        // Curved UPWARD cradling fingers gripping around the glowing Dragon Pearl!
+        tube(
+          [
+            [palmPt[0] + spread * 0.75, palmPt[1] - 0.02, palmPt[2] + 0.06],
+            [palmPt[0] + spread * 1.45, palmPt[1] + 0.08, palmPt[2] + 0.2],
+            [palmPt[0] + spread * 1.35, palmPt[1] + 0.28, palmPt[2] + 0.24],
+            [palmPt[0] + spread * 0.9, palmPt[1] + 0.38, palmPt[2] + 0.12]
+          ],
+          [0.044, 0.03, 0.017, 0.005],
+          { radialSegs: 8, tubularSegs: 10, colorFn: (t) => t < 0.45 ? ELECTRIC_CYAN : ICE_WHITE, energyFn: (t) => 0.48 + 0.48 * t }
+        );
+      } else {
+        // Fierce DOWNWARD hooked predatory claws.
+        tube(
+          [
+            [palmPt[0] + spread * 0.7, palmPt[1] + 0.02, palmPt[2] + 0.05],
+            [palmPt[0] + spread * 1.2, palmPt[1] - 0.04, palmPt[2] + 0.24],
+            [palmPt[0] + spread * 1.25, palmPt[1] - 0.26, palmPt[2] + 0.28],
+            [palmPt[0] + spread * 1.0, palmPt[1] - 0.38, palmPt[2] + 0.16]
+          ],
+          [0.044, 0.03, 0.016, 0.005],
+          { radialSegs: 8, tubularSegs: 9, colorFn: (t) => t < 0.45 ? AMETHYST : ELECTRIC_CYAN, energyFn: (t) => 0.44 + 0.5 * t }
+        );
+      }
     }
+    // 5th claw: opposing dewclaw thumb!
+    tube(
+      cradleOrb
+        ? [[palmPt[0] - side * 0.08, palmPt[1] + 0.02, palmPt[2] + 0.02],
+           [palmPt[0] - side * 0.22, palmPt[1] + 0.16, palmPt[2] + 0.1],
+           [palmPt[0] - side * 0.18, palmPt[1] + 0.32, palmPt[2] + 0.06]]
+        : [[palmPt[0] - side * 0.08, palmPt[1] - 0.04, palmPt[2] + 0.02],
+           [palmPt[0] - side * 0.22, palmPt[1] - 0.18, palmPt[2] + 0.14],
+           [palmPt[0] - side * 0.2, palmPt[1] - 0.34, palmPt[2] + 0.04]],
+      [0.04, 0.025, 0.005],
+      { radialSegs: 7, tubularSegs: 7, colorFn: () => ICE_WHITE, energyFn: (t) => 0.55 + 0.4 * t }
+    );
   }, `dragon-${label}-mesh-${side === 1 ? 'r' : 'l'}`);
-  return limb;
+
+  if (cradleOrb) {
+    palmSocket = joint(limb, 'pearl-socket', side * 0.74, 0.18, 0.96);
+  }
+  return { limb, palmSocket };
 }
 
 /**
- * Grand branched S-curved antique-gold stag antlers.
+ * Massive branching crystalline antlers glowing amethyst-purple -> magenta -> electric cyan!
  */
-function buildAntler(b, s) {
+function buildCrystalAntler(b, s) {
   b.tube(
     [
-      [s * 0.15, 0.2, -0.05],
-      [s * 0.38, 0.52, -0.32],
-      [s * 0.66, 0.92, -0.58],
-      [s * 0.58, 1.44, -0.82],
-      [s * 0.42, 1.92, -0.96]
+      [s * 0.15, 0.2, -0.06],
+      [s * 0.38, 0.56, -0.32],
+      [s * 0.68, 1.0, -0.58],
+      [s * 0.58, 1.56, -0.82],
+      [s * 0.4, 2.08, -0.98]
     ],
-    [0.105, 0.08, 0.058, 0.036, 0.009],
-    { radialSegs: 10, tubularSegs: 18, colorFn: (t) => t < 0.25 ? BRONZE : GOLD, energyFn: (t) => 0.52 + 0.22 * t }
+    [0.12, 0.09, 0.066, 0.042, 0.01],
+    {
+      radialSegs: 12,
+      tubularSegs: 20,
+      colorFn: (t) => t < 0.35 ? AMETHYST : t < 0.68 ? MAGENTA : ELECTRIC_CYAN,
+      energyFn: (t) => 0.52 + 0.44 * t
+    }
   );
   b.tube(
-    [[s * 0.42, 0.6, -0.36], [s * 0.64, 0.9, -0.14], [s * 0.58, 1.26, -0.02]],
-    [0.056, 0.034, 0.007],
-    { radialSegs: 8, tubularSegs: 10, colorFn: () => GOLD, energyFn: () => 0.58 }
+    [[s * 0.42, 0.64, -0.36], [s * 0.66, 0.98, -0.1], [s * 0.58, 1.4, 0.04]],
+    [0.068, 0.04, 0.008],
+    { radialSegs: 9, tubularSegs: 12, colorFn: (t) => t < 0.5 ? MAGENTA : ELECTRIC_CYAN, energyFn: (t) => 0.58 + 0.38 * t }
   );
   b.tube(
-    [[s * 0.62, 0.98, -0.6], [s * 0.98, 1.22, -0.62], [s * 1.12, 1.58, -0.7]],
-    [0.05, 0.028, 0.006],
-    { radialSegs: 8, tubularSegs: 10, colorFn: () => GOLD, energyFn: () => 0.58 }
+    [[s * 0.64, 1.06, -0.6], [s * 1.04, 1.32, -0.6], [s * 1.18, 1.74, -0.68]],
+    [0.06, 0.034, 0.008],
+    { radialSegs: 9, tubularSegs: 12, colorFn: (t) => t < 0.5 ? AMETHYST : ICE_WHITE, energyFn: (t) => 0.6 + 0.36 * t }
   );
   b.tube(
-    [[s * 0.56, 1.4, -0.8], [s * 0.84, 1.64, -1.04], [s * 0.76, 1.9, -1.18]],
-    [0.04, 0.02, 0.005],
-    { radialSegs: 7, tubularSegs: 8, colorFn: () => GOLD, energyFn: () => 0.62 }
+    [[s * 0.56, 1.5, -0.8], [s * 0.86, 1.76, -1.04], [s * 0.78, 2.06, -1.2]],
+    [0.048, 0.025, 0.006],
+    { radialSegs: 8, tubularSegs: 10, colorFn: () => ELECTRIC_CYAN, energyFn: () => 0.88 }
   );
 }
 
 /**
- * Băng Long Phương Đông (Celestial Scaled Eastern Ice Dragon):
- * - True procedural overlapping 3D-shaded DRAGON SCALES via dragonScaleMaterial.js (NO confetti sausage!).
- * - Long, slender, soaring S-curved serpentine dragon body (1.7× longer, 45% sleeker!) tapering
- *   gracefully into a whip-sharp blade tail.
- * - ALL 4 clawed dragon limbs (2 forelimbs + 2 hind limbs) unmistakably reading as a DRAGON, never a worm!
+ * Thần Long Băng Vực / Băng Long (Oriental Frost Dragon):
+ * - Multi-layered muscular S-curve with iridescent sapphire/turquoise/amethyst 3D scales!
+ * - 4 powerful legs with 5-toed ice-crystal claws; front right claw CRADLES the swirling Frost Pearl!
+ * - Branching amethyst-cyan crystal antlers, dense frosted crystal mane, glowing turquoise eyes,
+ *   sprawling violet/magenta/cyan dorsal crystal fins, ornate 5-plume crystal tail fan,
+ *   orbiting glowing runic ring & anti-gravity floating ice shards!
  * - Preserves contract names: 'glacial-coil', head, core, material, and 2× 'crystal-hood'.
  */
 export function createFrostSerpent(parent) {
   const root = joint(parent, 'glacial-coil');
-  const material = createDragonScaleMaterial(0x69e9ff, 0x1e6f8a, 1.16);
-  const haloMat = createHaloMaterial(0x90f0ff, 0.34);
+  const material = createDragonScaleMaterial(0x5eeeff, 0x9b5de5, 1.24);
+  const haloMat = createHaloMaterial(0x69f2ff, 0.44);
+  const violetHaloMat = createHaloMaterial(0xc07dff, 0.38);
 
-  const chest = joint(root, 'dragon-chest', -0.92, 2.24, 0.2);
-  const head = joint(chest, 'dragon-skull', 0, 0.42, 0.42);
+  const chest = joint(root, 'dragon-chest', -0.96, 2.22, 0.22);
+  const head = joint(chest, 'dragon-skull', 0, 0.44, 0.44);
   const jaw = joint(head, 'fang-jaw', 0, -0.09, 0.06);
 
-  // 1) Fierce sculpted dragon skull with scaled snout, golden antlers, bright eyes & sweeping whiskers.
+  // 1) Regal Oriental dragon head with amethyst-cyan crystal antlers, turquoise eyes & flowing whiskers.
   smoothMesh(head, material, (b) => {
     const { tube, orb, feather, ribbon } = b;
     tube(
-      [[0, -0.02, -0.34], [0, 0.14, -0.06], [0, 0.16, 0.22], [0, 0.08, 0.58], [0, 0.16, 0.88]],
-      [[0.34, 0.28], [0.4, 0.28], [0.3, 0.22], [0.22, 0.14], [0.18, 0.12]],
+      [[0, -0.02, -0.36], [0, 0.14, -0.08], [0, 0.17, 0.22], [0, 0.08, 0.6], [0, 0.16, 0.9]],
+      [[0.38, 0.3], [0.44, 0.3], [0.32, 0.24], [0.23, 0.15], [0.19, 0.13]],
       {
         radialSegs: 16,
         tubularSegs: 20,
-        colorFn: (t) => t < 0.3 ? ABYSS : t < 0.72 ? DEEP_TEAL : OCEAN_CYAN,
-        energyFn: (t) => t > 0.78 ? 0.26 : 0.06
+        colorFn: (t) => t < 0.28 ? ABYSS : t < 0.7 ? SAPPHIRE : TURQUOISE,
+        energyFn: (t) => t > 0.78 ? 0.28 : 0.06
       }
     );
-    orb(0, 0.25, 0.2, 0.12, 0.12, 0.22, GOLD, 0.62, 12, 10);
+    orb(0, 0.26, 0.2, 0.13, 0.14, 0.24, AMETHYST, 0.72, 12, 10);
     tube(
-      [[0, 0.24, 0.24], [0, 0.15, 0.6], [0, 0.22, 0.84]],
-      [0.072, 0.052, 0.066],
-      { radialSegs: 10, tubularSegs: 10, colorFn: () => GLACIER, energyFn: () => 0.36 }
+      [[0, 0.26, 0.22], [0, 0.16, 0.62], [0, 0.23, 0.86]],
+      [0.075, 0.055, 0.07],
+      { radialSegs: 10, tubularSegs: 10, colorFn: () => ELECTRIC_CYAN, energyFn: () => 0.48 }
     );
 
     for (const s of [-1, 1]) {
-      buildAntler(b, s);
-      tube(
-        [[s * 0.11, 0.24, 0.4], [s * 0.3, 0.33, 0.18], [s * 0.44, 0.3, -0.16]],
-        [0.062, 0.082, 0.05],
-        { radialSegs: 10, tubularSegs: 10, colorFn: (t) => t < 0.6 ? GOLD : DEEP_TEAL, energyFn: () => 0.56 }
-      );
-      orb(s * 0.26, 0.2, 0.24, 0.074, 0.036, 0.11, ICE_EDGE, 1.0, 10, 8);
-      orb(s * 0.26, 0.2, 0.27, 0.036, 0.022, 0.06, GOLD, 0.94, 8, 6);
+      buildCrystalAntler(b, s);
 
-      for (let j = 0; j < 2; j++) {
+      tube(
+        [[s * 0.12, 0.25, 0.42], [s * 0.31, 0.35, 0.18], [s * 0.46, 0.31, -0.18]],
+        [0.068, 0.09, 0.055],
+        { radialSegs: 10, tubularSegs: 12, colorFn: (t) => t < 0.5 ? AMETHYST : TURQUOISE, energyFn: () => 0.52 }
+      );
+      orb(s * 0.27, 0.2, 0.25, 0.078, 0.038, 0.12, ELECTRIC_CYAN, 1.0, 10, 8);
+
+      for (let j = 0; j < 3; j++) {
         feather({
-          origin: [s * 0.24, 0.06 - j * 0.12, 0.2 - j * 0.12],
-          dir: [s * 0.72, -0.1 - j * 0.16, -0.68],
+          origin: [s * 0.25, 0.07 - j * 0.11, 0.2 - j * 0.1],
+          dir: [s * (0.74 + j * 0.05), -0.06 - j * 0.18, -0.66],
           normal: [0, 1, 0],
-          length: 0.84 - j * 0.14,
-          width: 0.2,
-          arch: 0.12,
-          colorBase: j === 0 ? BRONZE : OCEAN_CYAN,
-          colorTip: j === 0 ? GOLD : ICE_EDGE,
-          energyBase: 0.28,
-          energyTip: 0.82,
-          segL: 8,
+          length: 0.96 - j * 0.14,
+          width: 0.24,
+          arch: 0.14,
+          colorBase: j === 0 ? AMETHYST : TURQUOISE,
+          colorTip: j === 0 ? MAGENTA : ELECTRIC_CYAN,
+          energyBase: 0.38,
+          energyTip: 0.9,
+          segL: 9,
           segW: 2
         });
       }
       tube(
-        [[s * 0.11, 0.01, 0.74], [s * 0.115, -0.16, 0.76], [s * 0.09, -0.28, 0.7]],
-        [0.032, 0.02, 0.004],
-        { radialSegs: 7, tubularSegs: 6, colorFn: () => ICE_EDGE, energyFn: () => 0.88 }
+        [[s * 0.11, 0.01, 0.76], [s * 0.115, -0.17, 0.78], [s * 0.09, -0.29, 0.72]],
+        [0.034, 0.02, 0.004],
+        { radialSegs: 7, tubularSegs: 6, colorFn: () => ICE_WHITE, energyFn: () => 0.88 }
       );
-      // Long sweeping antique-gold dragon whiskers!
       ribbon(
         [
-          [s * 0.15, 0.1, 0.78],
-          [s * 0.56, 0.02, 0.62],
-          [s * 0.98, 0.18, 0.12],
-          [s * 1.4, -0.04, -0.38],
-          [s * 1.68, 0.22, -0.84]
+          [s * 0.15, 0.1, 0.8],
+          [s * 0.58, 0.02, 0.64],
+          [s * 1.02, 0.2, 0.14],
+          [s * 1.44, -0.04, -0.36],
+          [s * 1.74, 0.24, -0.82]
         ],
-        [0.036, 0.062, 0.05, 0.03, 0.006],
-        { segL: 18, segW: 2, colorBase: GOLD, colorTip: ICE_EDGE, energyBase: 0.6, energyTip: 0.86 }
+        [0.038, 0.062, 0.05, 0.03, 0.006],
+        { segL: 18, segW: 2, colorBase: ELECTRIC_CYAN, colorTip: MAGENTA, energyBase: 0.62, energyTip: 0.9 }
       );
     }
   }, 'dragon-head-mesh');
 
-  // 2) Roaring articulated jaw + chin mane.
+  // 2) Roaring articulated jaw + dense crystalline frost beard.
   smoothMesh(jaw, material, ({ tube, feather, orb }) => {
     tube(
-      [[0, -0.02, -0.22], [0, -0.09, 0.2], [0, -0.07, 0.68]],
-      [[0.26, 0.12], [0.21, 0.1], [0.11, 0.06]],
-      { radialSegs: 12, tubularSegs: 12, colorFn: () => DEEP_TEAL, energyFn: () => 0.08 }
+      [[0, -0.02, -0.22], [0, -0.1, 0.2], [0, -0.08, 0.7]],
+      [[0.28, 0.12], [0.22, 0.1], [0.12, 0.065]],
+      { radialSegs: 12, tubularSegs: 12, colorFn: () => SAPPHIRE, energyFn: () => 0.08 }
     );
-    orb(0, 0.0, 0.22, 0.14, 0.05, 0.24, GLACIER, 0.88, 10, 8);
+    orb(0, 0.0, 0.24, 0.15, 0.055, 0.25, ELECTRIC_CYAN, 0.9, 10, 8);
     feather({
-      origin: [0, -0.1, 0.42],
+      origin: [0, -0.12, 0.44],
       dir: [0, -0.78, -0.62],
       normal: [1, 0, 0],
-      length: 0.8,
-      width: 0.24,
-      arch: 0.12,
-      colorBase: OCEAN_CYAN,
-      colorTip: ICE_EDGE,
-      energyBase: 0.32,
-      energyTip: 0.86,
-      segL: 8,
-      segW: 2
+      length: 0.88,
+      width: 0.28,
+      arch: 0.14,
+      colorBase: AMETHYST,
+      colorTip: ELECTRIC_CYAN,
+      energyBase: 0.42,
+      energyTip: 0.9,
+      segL: 9,
+      segW: 3
     });
   }, 'dragon-jaw-mesh');
 
-  // 3) Sweeping layered ice-flame mane crests (exact 2× 'crystal-hood'!).
+  // 3) Dense sprawling crystalline mane in violet -> magenta -> electric-cyan (exact 2× 'crystal-hood'!).
   const manes = [-1, 1].map((side) => {
-    const hood = joint(head, 'crystal-hood', side * 0.16, 0.06, -0.18);
+    const hood = joint(head, 'crystal-hood', side * 0.18, 0.06, -0.18);
     smoothMesh(hood, material, ({ feather }) => {
-      for (let i = 0; i < 9; i++) {
-        const u = i / 8;
-        const elev = 0.78 - u * 1.24;
-        const len = 1.42 + Math.sin(u * Math.PI) * 0.58;
+      for (let i = 0; i < 11; i++) {
+        const u = i / 10;
+        const elev = 0.86 - u * 1.38;
+        const len = 1.52 + Math.sin(u * Math.PI) * 0.66;
         feather({
-          origin: [side * (0.04 + Math.sin(u * Math.PI) * 0.1), 0.2 - u * 0.4, -u * 0.16],
-          dir: [side * (0.52 + 0.18 * Math.sin(u * Math.PI)), elev, -0.9],
-          normal: [side * 0.35, 0.78, 0.25],
+          origin: [side * (0.04 + Math.sin(u * Math.PI) * 0.12), 0.24 - u * 0.46, -u * 0.18],
+          dir: [side * (0.54 + 0.22 * Math.sin(u * Math.PI)), elev, -0.88],
+          normal: [side * 0.36, 0.76, 0.26],
           length: len,
-          width: 0.32 - u * 0.05,
-          arch: 0.24,
-          sweep: side * 0.2,
-          colorBase: i % 2 ? DEEP_TEAL : OCEAN_CYAN,
-          colorTip: i % 3 === 0 ? ICE_EDGE : GLACIER,
-          energyBase: 0.44,
-          energyTip: 0.92,
-          segL: 10,
+          width: 0.36 - u * 0.05,
+          arch: 0.26,
+          sweep: side * 0.22,
+          colorBase: i % 2 ? AMETHYST : TURQUOISE,
+          colorTip: i % 3 === 0 ? MAGENTA : ELECTRIC_CYAN,
+          energyBase: 0.48,
+          energyTip: 0.94,
+          segL: 12,
           segW: 3
         });
       }
@@ -249,24 +283,36 @@ export function createFrostSerpent(parent) {
     return { hood, side };
   });
 
-  // 4) ALL 4 CLAWED DRAGON LEGS (forelimbs on chest + hindlimbs anchored along lower S-curve!)
-  const frontL = buildDragonLeg(chest, material, -1, [-0.28, -0.06, 0.12], 0.96, 'arm');
-  const frontR = buildDragonLeg(chest, material, 1, [0.28, -0.06, 0.12], 0.96, 'arm');
-  const hindL = buildDragonLeg(root, material, -1, [1.28, 0.86, 0.14], 0.86, 'leg');
-  const hindR = buildDragonLeg(root, material, 1, [1.62, 0.74, -0.18], 0.86, 'leg');
+  // 4) FOUR powerful legs with 5-toed ice-crystal claws!
+  const frontL = buildDragonLeg(chest, material, -1, [-0.32, -0.1, 0.14], 1.0, 'arm', false);
+  const frontR = buildDragonLeg(chest, material, 1, [0.3, -0.06, 0.16], 1.02, 'arm', true);
+  const hindL = buildDragonLeg(root, material, -1, [1.24, 0.98, 0.18], 0.92, 'leg', false);
+  const hindR = buildDragonLeg(root, material, 1, [1.66, 0.84, -0.2], 0.92, 'leg', false);
 
-  // 5) Long, SLENDER, majestic diagonal sweeping S-curve body (true Eastern Dragon proportions!).
+  // Swirling glowing Frost Pearl cradled right inside the front-right 5-toed claw!
+  const core = joint(frontR.palmSocket, 'frost-heart', 0, 0, 0);
+  smoothMesh(core, material, ({ orb }) => {
+    orb(0, 0, 0, 0.22, 0.22, 0.22, ELECTRIC_CYAN, 0.76, 14, 12);
+    orb(0, 0, 0, 0.12, 0.12, 0.12, ICE_WHITE, 1.0, 12, 10);
+  }, 'frost-pearl-mesh');
+  const pearlRing = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.016, 8, 40), haloMat);
+  const pearlRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.012, 8, 40), violetHaloMat);
+  pearlRing.rotation.x = Math.PI * 0.42;
+  pearlRing2.rotation.y = Math.PI * 0.45;
+  core.add(pearlRing, pearlRing2);
+
+  // 5) Majestic heavily textured multi-layered S-curve body (weight, muscle & volume!).
   const bodyPoints = [
-    [-0.92, 2.66, 0.38],   // neck fused cleanly into skull base
-    [-0.86, 2.08, 0.12],   // high soaring arched neck
-    [-0.22, 1.48, -0.12],  // graceful chest plunge
-    [0.58, 1.06, -0.22],   // slender undulating mid-back
-    [1.46, 0.82, 0.04],    // hind-limb sweeping hip
-    [2.16, 0.66, 0.62],    // wide sweeping arch to the right
-    [1.64, 0.46, 1.38],    // foreground sweeping S-return
-    [0.44, 0.34, 1.72],    // long graceful gliding flank
-    [-1.02, 0.28, 1.56],   // razor whip tail sweeping left
-    [-2.48, 0.36, 1.06]    // razor-sharp far tail tip!
+    [-0.96, 2.62, 0.36],
+    [-0.94, 2.02, 0.14],
+    [-0.24, 1.38, -0.14],
+    [0.64, 1.04, -0.26],
+    [1.54, 1.24, -0.02],
+    [2.18, 0.84, 0.56],
+    [1.62, 0.46, 1.34],
+    [0.36, 0.34, 1.68],
+    [-1.08, 0.32, 1.48],
+    [-2.42, 0.56, 0.96]
   ];
   const bodyCurve = new THREE.CatmullRomCurve3(
     bodyPoints.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
@@ -276,89 +322,94 @@ export function createFrostSerpent(parent) {
   );
 
   smoothMesh(root, material, ({ tube, feather }) => {
-    // Slender sinewy dragon body (max radius 0.29 — ZERO fat worm sausage!).
     tube(
       bodyPoints,
-      [0.24, 0.29, 0.27, 0.25, 0.22, 0.18, 0.14, 0.098, 0.052, 0.012],
+      [0.27, 0.36, 0.34, 0.3, 0.27, 0.22, 0.17, 0.12, 0.068, 0.018],
       {
-        radialSegs: 18,
-        tubularSegs: 84,
-        colorFn: (t) => t < 0.28 ? DEEP_TEAL : t < 0.66 ? OCEAN_CYAN : GLACIER,
-        energyFn: (t) => 0.04 + 0.22 * Math.pow(t, 1.7)
+        radialSegs: 20,
+        tubularSegs: 92,
+        colorFn: (t) => t < 0.26 ? SAPPHIRE : t < 0.6 ? TURQUOISE : AMETHYST,
+        energyFn: (t) => 0.04 + 0.22 * Math.pow(t, 1.65)
       }
     );
 
-    // Distinct bright segmented pearl-cyan belly scute armor running underneath the whole spine!
     const bellyPts = bodyPoints.map(([x, y, z], i) => {
-      const drop = [0.15, 0.19, 0.18, 0.16, 0.14, 0.11, 0.085, 0.06, 0.032, 0.008][i];
-      return [x, Math.max(0.08, y - drop), z + 0.09];
+      const drop = [0.17, 0.23, 0.22, 0.19, 0.17, 0.14, 0.1, 0.072, 0.04, 0.01][i];
+      return [x, Math.max(0.08, y - drop), z + 0.11];
     });
     tube(
       bellyPts,
-      [0.11, 0.14, 0.13, 0.115, 0.098, 0.078, 0.058, 0.04, 0.02, 0.006],
+      [0.13, 0.18, 0.17, 0.145, 0.13, 0.105, 0.078, 0.052, 0.028, 0.008],
       {
         radialSegs: 12,
-        tubularSegs: 64,
+        tubularSegs: 68,
         colorFn: () => BELLY,
-        energyFn: (t) => 0.44 + 0.24 * t
+        energyFn: (t) => 0.42 + 0.28 * t
       }
     );
 
-    // Continuous sleek overlapping dorsal ice-blade crest swept sharply backward along the spine!
-    const spineCount = 28;
+    // Sprawling translucent crystalline dorsal fins glowing violet -> magenta -> electric ice-blue!
+    const spineCount = 32;
     for (let i = 1; i < spineCount; i++) {
       const t = i / spineCount;
       const pt = bodyCurve.getPoint(t);
       const tan = bodyCurve.getTangent(t).normalize();
       const up = new THREE.Vector3(0, 1, 0);
-      const dir = up.clone().multiplyScalar(0.38).addScaledVector(tan, -0.92).normalize();
-      const len = (1 - t * 0.56) * (0.9 + 0.14 * Math.sin(i * 1.2));
+      const dir = up.clone().multiplyScalar(0.46).addScaledVector(tan, -0.88).normalize();
+      const len = (1 - t * 0.5) * (1.08 + 0.2 * Math.sin(i * 1.1));
       feather({
-        origin: [pt.x, pt.y + (1 - t) * 0.18, pt.z - 0.04],
+        origin: [pt.x, pt.y + (1 - t) * 0.22, pt.z - 0.04],
         dir: [dir.x, dir.y, dir.z],
         normal: [-tan.z, 0, tan.x],
         length: len,
-        width: 0.26 * (1 - t * 0.54),
-        arch: 0.14,
-        colorBase: DEEP_TEAL,
-        colorTip: t > 0.48 ? ICE_EDGE : GLACIER,
-        energyBase: 0.46,
-        energyTip: 0.92,
+        width: 0.3 * (1 - t * 0.46),
+        arch: 0.16,
+        colorBase: i % 2 ? AMETHYST : MAGENTA,
+        colorTip: i % 3 === 0 ? ICE_WHITE : ELECTRIC_CYAN,
+        energyBase: 0.52,
+        energyTip: 0.96,
         segL: 7,
-        segW: 2
+        segW: 3
       });
     }
 
-    // Flowing razor ice-blade tail fan!
+    // Ornate 5-plume flowing ice-crystal tail fan!
     const tailTip = bodyCurve.getPoint(0.95);
     const tailTan = bodyCurve.getTangent(0.95);
-    for (let f = -1; f <= 1; f++) {
+    for (let f = -2; f <= 2; f++) {
       feather({
         origin: [tailTip.x, tailTip.y, tailTip.z],
-        dir: [tailTan.x * 0.85 + f * 0.26, 0.24 + Math.abs(f) * 0.2, tailTan.z * 0.85],
+        dir: [tailTan.x * 0.8 + f * 0.28, 0.28 + (2 - Math.abs(f)) * 0.14, tailTan.z * 0.8 + f * 0.18],
         normal: [0, 1, 0],
-        length: f === 0 ? 1.18 : 0.78,
-        width: 0.22,
-        arch: 0.1,
-        colorBase: OCEAN_CYAN,
-        colorTip: ICE_EDGE,
-        energyBase: 0.48,
-        energyTip: 0.94,
-        segL: 8,
-        segW: 2
+        length: f === 0 ? 1.48 : Math.abs(f) === 1 ? 1.12 : 0.78,
+        width: f === 0 ? 0.3 : 0.22,
+        arch: 0.16,
+        colorBase: f % 2 ? MAGENTA : AMETHYST,
+        colorTip: f === 0 ? ICE_WHITE : ELECTRIC_CYAN,
+        energyBase: 0.54,
+        energyTip: 0.98,
+        segL: 10,
+        segW: 3
       });
     }
   }, 'dragon-body-mesh');
 
-  // Compact luminous dragon pearl floating near the front chest.
-  const core = joint(root, 'frost-heart', -0.45, 1.72, 0.74);
-  smoothMesh(core, material, ({ orb }) => {
-    orb(0, 0, 0, 0.14, 0.14, 0.14, OCEAN_CYAN, 0.62, 12, 10);
-    orb(0, 0, 0, 0.08, 0.08, 0.08, ICE_EDGE, 0.96, 10, 8);
-  }, 'frost-pearl-mesh');
-  const pearlRing = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.014, 8, 40), haloMat);
-  pearlRing.rotation.x = Math.PI * 0.42;
-  core.add(pearlRing);
+  // Anti-gravity orbiting runic ring + floating crystal shards!
+  const auraGroup = joint(root, 'frost-runic-aura', 0.25, 1.15, 0.3);
+  const runicOuter = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.022, 8, 64), haloMat);
+  const runicInner = new THREE.Mesh(new THREE.TorusGeometry(1.78, 0.016, 8, 56), violetHaloMat);
+  runicOuter.rotation.x = Math.PI * 0.44;
+  runicInner.rotation.set(Math.PI * 0.32, Math.PI * 0.28, 0);
+  auraGroup.add(runicOuter, runicInner);
+
+  smoothMesh(auraGroup, material, ({ orb }) => {
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      const r = 1.9 + (i % 3) * 0.42;
+      const y = (i % 4 - 1.5) * 0.58;
+      orb(Math.cos(a) * r, y, Math.sin(a) * r, 0.06, 0.18, 0.05, i % 2 ? MAGENTA : ELECTRIC_CYAN, 0.92, 6, 4);
+    }
+  }, 'floating-ice-shards');
 
   let lunge = 0;
   return {
@@ -369,17 +420,19 @@ export function createFrostSerpent(parent) {
     update({ time, dt, windup, rage, strike, fallen, stunned, action }) {
       material.uniforms.uTime.value = time;
       haloMat.uniforms.uTime.value = time;
-      haloMat.uniforms.strength.value = 0.7 + 0.55 * rage + 0.4 * windup;
+      violetHaloMat.uniforms.uTime.value = time;
+      haloMat.uniforms.strength.value = 0.78 + 0.65 * rage + 0.45 * windup;
+      violetHaloMat.uniforms.strength.value = 0.72 + 0.6 * rage;
 
       lunge = approach(lunge, action.hit, strike ? 28 : 10, dt);
       const tf = action.transform || 0;
       const breath = Math.sin(time * (1.85 + rage * 0.75));
 
-      root.position.y = fallen ? -0.45 : 0.12 * breath + 0.28 * tf;
+      root.position.y = fallen ? -0.45 : 0.16 * breath + 0.3 * tf;
       chest.position.set(
-        -0.92 + 0.12 * Math.sin(time * 1.3),
-        2.24 + 0.14 * breath + 0.26 * tf - (fallen ? 0.5 : 0),
-        0.2 + 0.52 * lunge - 0.24 * windup
+        -0.96 + 0.12 * Math.sin(time * 1.3),
+        2.22 + 0.14 * breath + 0.26 * tf - (fallen ? 0.5 : 0),
+        0.22 + 0.5 * lunge - 0.24 * windup
       );
       chest.rotation.set(
         stunned ? 0.3 : -0.14 * windup + 0.28 * lunge - 0.22 * tf,
@@ -399,14 +452,17 @@ export function createFrostSerpent(parent) {
         hood.scale.setScalar(0.95 + 0.24 * rage + 0.16 * tf);
       }
 
-      frontL.rotation.set(-0.28 - 0.42 * windup + 0.58 * lunge - 0.32 * tf, 0.28 + 0.16 * tf, -0.18 - 0.14 * breath);
-      frontR.rotation.set(-0.34 - 0.42 * windup + 0.68 * lunge - 0.32 * tf, -0.28 - 0.16 * tf, 0.18 + 0.14 * breath);
-      hindL.rotation.set(-0.22 - 0.2 * breath, 0.24, -0.15);
-      hindR.rotation.set(-0.26 + 0.2 * breath, -0.24, 0.15);
+      frontL.limb.rotation.set(-0.26 - 0.4 * windup + 0.56 * lunge - 0.3 * tf, 0.26 + 0.14 * tf, -0.16 - 0.12 * breath);
+      frontR.limb.rotation.set(-0.22 - 0.2 * windup + 0.34 * lunge - 0.18 * tf, -0.22, 0.14 + 0.1 * breath);
+      hindL.limb.rotation.set(-0.22 - 0.2 * breath, 0.24, -0.14);
+      hindR.limb.rotation.set(-0.26 + 0.2 * breath, -0.24, 0.14);
 
-      core.position.set(chest.position.x + 0.46, chest.position.y - 0.52, chest.position.z + 0.54);
-      pearlRing.rotation.z = time * (1.2 + rage * 2.2);
-      pearlRing.scale.setScalar(1 + 0.24 * rage + 0.2 * tf);
+      pearlRing.rotation.z = time * (1.8 + rage * 2.4);
+      pearlRing2.rotation.x = -time * (1.4 + rage * 1.9);
+      runicOuter.rotation.z = time * (0.45 + rage * 0.9);
+      runicInner.rotation.z = -time * (0.65 + rage * 1.2);
+      auraGroup.position.y = 1.15 + 0.12 * Math.sin(time * 1.6);
+      auraGroup.rotation.y = time * (0.28 + rage * 0.65);
     }
   };
 }

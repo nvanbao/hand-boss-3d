@@ -169,7 +169,7 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       shield.visible = false;
       fire.setHex(stage.color);
       molten.setHex(
-        stage.id === 'frost' ? 0x497ffc :
+        stage.id === 'frost' ? 0xa855f7 :
         stage.id === 'storm' ? 0x67e8f9 :
         stage.id === 'void' ? 0xff72ee :
         0xff890e

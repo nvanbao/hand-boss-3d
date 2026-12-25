@@ -84,7 +84,7 @@ export function createCameraFX(camera) {
         const scale = Math.max(0.01, model.scale.y);
         const spirit = model.userData.spirit;
         const wingspan = spirit === 'hawk' ? 11.8 : 8.4;
-        const bossWide = model.name === 'Băng Xà' || model.userData.celestial;
+        const bossWide = model.name === 'Băng Long' || model.userData.celestial;
         const height = spirit
           ? Math.max(portrait ? 11.4 : 8.5, wingspan * (portrait ? 1.18 : 1.78) / aspect)
           : bossWide
