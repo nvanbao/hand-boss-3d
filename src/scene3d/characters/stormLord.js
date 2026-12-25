@@ -3,8 +3,8 @@ import { createArmorMaterial } from './armorMaterial.js';
 import { regalia } from './regalia.js';
 import { approach } from './stance.js';
 
-const iron=0x182239, indigo=0x304672, jade=0x238187, bronze=0xa05527;
-const gold=0xffc771, silk=0xad2934, ivory=0xfce6bb, mane=0xb8cbd4;
+const iron=0x10172b, indigo=0x1f3159, jade=0x1e8f96, bronze=0x8f491e;
+const gold=0xffca6b, silk=0xb52432, ivory=0xfce6bb, mane=0x9ec4d8;
 
 function thunderMask(g) {
   const {loft,plate,pair,gem,disc}=g;
@@ -52,19 +52,27 @@ function drumWheel(g) {
         return [x+r*Math.cos(t+j*.36),y+r*Math.sin(t+j*.36),.17,.036-j*.0056];
       }));
     }
+    // Crackling lightning-bolt spear rays shooting outward from every Raijin war drum!
+    const bx = 1.56*Math.cos(a), by = 1.56*Math.sin(a);
+    const tx = 1.92*Math.cos(a+.06), ty = 1.92*Math.sin(a+.06);
+    const sx = -Math.sin(a)*.06, sy = Math.cos(a)*.06;
+    g.plate(ENERGY,[[bx-sx,by-sy,.04],[tx,ty,.02],[bx+sx,by+sy,.04]],[(bx+tx)/2,(by+ty)/2,.09]);
+    g.plate(gold,[[1.38*Math.cos(a)-sx*.8,1.38*Math.sin(a)-sy*.8,.01],[bx,by,.02],[1.38*Math.cos(a)+sx*.8,1.38*Math.sin(a)+sy*.8,.01]],[1.46*Math.cos(a),1.46*Math.sin(a),.07]);
     gem(gold,1.28*Math.cos(a+.393),1.28*Math.sin(a+.393),.016,.045,.057);
   }
 }
 
 function halberd({loft,plate,pair,gem}) {
-  loft(iron,[[-1.01,.033,.033],[.73,.044,.044]]);
-  for (const y of [-1,-.3,.17,.56,.68]) loft(gold,[[y,.058,.058],[y+.052,.059,.059]]);
-  loft(indigo,[[.61,.058,.052],[.81,.142,.111],[1.05,.068,.047],[1.39,.002,.002]],6);
-  gem(ENERGY,0,.85,.111,.058,.147);
+  loft(iron,[[-1.08,.035,.035],[.76,.048,.048]]);
+  for (const y of [-1.05,-.32,.17,.56,.7]) loft(gold,[[y,.062,.062],[y+.056,.064,.064]]);
+  loft(indigo,[[.62,.065,.058],[.84,.16,.12],[1.14,.078,.052],[1.56,.002,.002]],6);
+  gem(ENERGY,0,.88,.125,.068,.175);
   pair(()=>{
-    plate(gold,[[.045,.68,.052],[.236,.83,.013],[.304,1.091,-.03],[.164,.912,.035],[.064,.96,.067]],
-      [.158,.835,.092],.075);
-    plate(ENERGY,[[.07,.94,.075],[.205,1.169,0],[.129,.969,.072]],[.125,1.008,.081]);
+    // Twin sweeping storm-trident crescent blades + blazing plasma edge!
+    plate(gold,[[.048,.66,.055],[.31,.86,.01],[.42,1.24,-.04],[.2,1.02,.04],[.068,.98,.07]],
+      [.2,.92,.1],.085);
+    plate(ENERGY,[[.075,.92,.08],[.34,1.32,0],[.15,1.02,.075]],[.18,1.08,.09]);
+    plate(gold,[[.04,.58,.04],[.22,.46,.02],[.14,.7,.05]],[.14,.58,.08],.04);
   });
 }
 

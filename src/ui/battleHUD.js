@@ -10,6 +10,7 @@ import { createSealGuideHUD } from './sealGuideHUD.js';
 import { createStyleMeter } from './styleMeter.js';
 import { createBossIntroCard } from './bossIntroCard.js';
 import { createAchievementToasts } from './achievementToasts.js';
+import { createSkillCutInFX } from './skillCutInFX.js';
 import { exportFlexPoster } from './shareCardGenerator.js';
 
 const GESTURE_CLASS_MAP = {
@@ -59,6 +60,7 @@ export function createBattleHUD({
   const styleMeter = createStyleMeter(arenaPanelEl);
   const bossIntro = createBossIntroCard(arenaPanelEl);
   const toasts = createAchievementToasts(arenaPanelEl);
+  const cutInFX = createSkillCutInFX(arenaPanelEl);
 
   const clashHud = document.createElement('div');
   clashHud.className = 'clash-hud hidden';
@@ -350,6 +352,12 @@ export function createBattleHUD({
     showBossIntro(stage) {
       bossIntro.show(stage);
     },
+    triggerSkillCutIn(opts) {
+      cutInFX.triggerCutIn(opts);
+    },
+    pulseBeastDock() {
+      cutInFX.pulseStrike();
+    },
     pushStyleCallout(label, accent) {
       styleMeter.pushCallout(label, accent);
     },
@@ -363,6 +371,7 @@ export function createBattleHUD({
       styleMeter.reset();
       bossIntro.hide();
       toasts.reset();
+      cutInFX.reset();
       delete arenaPanelEl.dataset.lowHp;
       delete arenaPanelEl.dataset.spirit;
     },
@@ -399,6 +408,7 @@ export function createBattleHUD({
     hide() {
       sealGuide.reset();
       bossIntro.hide();
+      cutInFX.reset();
       delete arenaPanelEl.dataset.lowHp;
       delete arenaPanelEl.dataset.spirit;
       hudEl.inert = true;
@@ -550,6 +560,12 @@ export function createBattleHUD({
       const lowHp = combat.playerHp > 0 && playerPct <= 30;
       arenaPanelEl.dataset.lowHp = lowHp ? 'true' : 'false';
       arenaPanelEl.dataset.spirit = combat.spiritActive ? 'true' : 'false';
+      cutInFX.updateBeastDock({
+        active: Boolean(combat.spiritActive && combat.channel),
+        heroId: campaign?.hero?.id || 'fox',
+        left: combat.channel?.left || 0,
+        duration: 120
+      });
       styleMeter.setDecay(combat.comboRatio || 0);
       if (!rhythmPill.hidden) {
         rhythmPill.dataset.onBeat = combat.beatOn ? 'true' : 'false';

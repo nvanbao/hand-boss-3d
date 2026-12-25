@@ -8,17 +8,19 @@ const amber=0x9a4b26, pearl=0xffe7ad, jade=0x48c9bb, red=0xa23142;
 
 function imperialCrown(g) {
   const {loft,plate,gem,pair,disc}=g, {ribbon}=regalia(g);
-  // White jade mask beneath a flat ceremonial crown and pearl pendants.
+  // Dark cosmic obsidian-jade mask beneath a soaring celestial crescent crown and glowing slit eyes!
   loft(ink,[[-.36,.186,.196,-.074],[-.05,.267,.252],[.23,.234,.227]],10);
-  loft(0xdbcabf,[[-.185,.07,.081,.151],[-.083,.184,.127,.126],[.117,.209,.143,.102],[.21,.164,.129,.083]],10);
+  loft(0x281e3d,[[-.185,.07,.081,.151],[-.083,.184,.127,.126],[.117,.209,.143,.102],[.21,.164,.129,.083]],10);
   pair(()=>{
     plate(ink,[[.007,.019,.254],[.173,.075,.194],[.119,-.031,.238]],[.091,.009,.267]);
-    gem(ENERGY,.086,.012,.268,.053,.009);
-    ribbon(amber,[[.018,.061,.26,.011],[.089,.099,.239,.022],[.227,.134,.154,.001]]);
+    // Fierce blazing slanted celestial slit eye + golden brow visor
+    plate(ENERGY,[[.025,.006,.268],[.158,.052,.222],[.128,-.014,.246],[.03,-.018,.268]],[.09,.014,.276]);
+    ribbon(gold,[[.016,.058,.266,.014],[.1,.108,.244,.026],[.25,.152,.152,.002]],pearl);
     ribbon(ink,[[.008,-.09,.265,.014],[.096,-.089,.24,.021],[.172,-.156,.203,.002]]);
     ribbon(ink,[[.125,-.134,.208,.052],[.091,-.24,.308,.071],[.064,-.39,.328,.049],[.012,-.49,.321,.002]],gold);
-    // Side wings of the crown, swept like a temple roof.
-    ribbon(gold,[[.123,.218,.091,.042],[.37,.21,.025,.062],[.54,.286,-.042,.032],[.63,.423,-.09,.001]],pearl);
+    // Towering golden celestial sun-horns + swept temple-roof crown wings
+    ribbon(gold,[[.123,.218,.091,.045],[.41,.22,.025,.068],[.62,.33,-.045,.038],[.78,.54,-.11,.002]],pearl);
+    loft(gold,[[.38,.055,.055,.04,.16],[.64,.04,.04,-.02,.32],[.96,.008,.008,-.08,.24]],6);
     for (let i=0;i<2;i++) {
       const x=.234+.079*i, y=-.197-.076*i;
       loft(amber,[[y,.008,.008,.233,x],[.318,.008,.008,.233,x]],5);
@@ -26,14 +28,14 @@ function imperialCrown(g) {
       gem(jade,x,y,.249,.043,.079);
     }
   });
-  gem(0xf1d5b5,0,-.033,.25,.035,.073,.054);
-  gem(red,0,.128,.247,.024,.052);
+  gem(0x523b6e,0,-.033,.25,.035,.073,.054);
+  gem(ENERGY,0,.135,.258,.034,.068,.028);
   loft(plum,[[.174,.255,.235],[.372,.198,.169]],10);
   loft(gold,[[.18,.269,.241],[.222,.269,.247]],10);
   loft(ink,[[.322,.463,.443],[.403,.49,.472]],4);
   loft(gold,[[.392,.494,.478],[.421,.496,.48]],4);
-  gem(gold,0,.292,.212,.094,.13);
-  gem(jade,0,.292,.236,.043,.073);
+  gem(gold,0,.3,.22,.108,.15);
+  gem(ENERGY,0,.3,.252,.052,.092);
 }
 
 function robe(g) {
@@ -89,7 +91,10 @@ function heavens(g) {
         g.plate(gold,[xy(l,r),xy(h,r),xy(h,r+.028),xy(l,r+.028)],xy((l+h)/2,r+.014));
       }
     }
-    g.gem(ENERGY,1.33*Math.cos(a),1.33*Math.sin(a),.048,.037,.045);
+    g.gem(ENERGY,1.33*Math.cos(a),1.33*Math.sin(a),.048,.045,.058);
+    // Towering radiant solar-eclipse spear rays protruding from the heavenly wheel!
+    g.plate(gold,[xy(-.065,1.38),xy(0,1.94),xy(.065,1.38)],xy(0,1.56),.035);
+    g.plate(ENERGY,[xy(-.032,1.44),xy(0,2.08),xy(.032,1.44)],xy(0,1.62));
   }
 }
 
@@ -141,10 +146,11 @@ export function createVoidEmperor(parent) {
     });
     const orb=joint(arm,'void-orb',.651,.139,.523);
     armor(orb,material,g=>{
-      g.loft(ink,[[-.147,.01,.01],[-.098,.11,.11],[0,.145,.145],[.098,.11,.11],[.147,.01,.01]],12);
-      regalia(g).ring(ENERGY,0,0,0,.175,.019,24);
-      g.gem(jade,0,0,.144,.023,.063);
-      regalia(g).ring(gold,0,0,.143,.091,.011,16);
+      g.loft(ink,[[-.16,.01,.01],[-.11,.125,.125],[0,.16,.16],[.11,.125,.125],[.16,.01,.01]],12);
+      regalia(g).ring(ENERGY,0,0,0,.21,.024,24);
+      regalia(g).ring(gold,0,0,.02,.27,.014,24);
+      g.gem(ENERGY,0,0,.165,.038,.085);
+      regalia(g).ring(gold,0,0,.155,.105,.012,16);
     });
     const fan=joint(trunk,'phoenix-fan',side*.474,.221,-.326);
     fan.scale.x=side;

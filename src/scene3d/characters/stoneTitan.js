@@ -22,15 +22,29 @@ export function createStoneTitan(parent) {
       plate(clay,[[.02,.29,.44],[.72,.39,.21],[.69,-.04,.28],[.23,-.33,.39]],
         [.46,.17,.55],.15);
       plate(ochre,[[.19,.31,.48],[.64,.35,.33],[.44,.16,.56]],[.49,.28,.56]);
-      for (let i=0;i<3;i++) {
-        const x=.49+.21*i, h=.91-i*.14;
-        loft(basalt,[[.12,.16,.23,-.16,x],[h,.13,.17,-.2,x]],5);
-        loft(ochre,[[h,.15,.2,-.2,x],[h+.16,.01,.01,-.2,x]],5);
+      // Blazing volcanic magma ribcage vents glowing through fractured obsidian armor
+      for (let r=0;r<3;r++) {
+        const ry = .14 - r*.16;
+        plate(ENERGY,[[.22,ry,.48],[.54,ry+.06,.37],[.52,ry+.01,.38],[.22,ry-.04,.48]],[.38,ry+.02,.52]);
       }
+      // Colossal towering jagged volcanic mountain-spire pauldrons & floating basalt monoliths behind shoulders!
+      for (let i=0;i<3;i++) {
+        const x=.49+.23*i, h=1.08-i*.15;
+        loft(basalt,[[.1,.18,.24,-.16,x],[h,.14,.18,-.22,x]],5);
+        loft(ochre,[[h,.16,.21,-.22,x],[h+.22,.01,.01,-.24,x]],5);
+        loft(ENERGY,[[h-.12,.06,.07,-.14,x+.04],[h+.16,.01,.01,-.2,x+.04]],4);
+      }
+      // Floating obsidian volcanic monolith crown arcing behind back
+      loft(basalt,[[.72,.14,.12,-.58,.78],[1.38,.17,.14,-.66,1.02],[1.72,.015,.015,-.7,1.12]],5);
+      gem(ENERGY,.96,1.18,-.56,.06,.16,.04);
+      loft(basalt,[[.12,.12,.1,-.64,1.18],[.68,.15,.12,-.72,1.38],[.96,.015,.015,-.74,1.44]],5);
+      gem(ENERGY,1.32,.56,-.62,.05,.13,.04);
     });
-    gem(gold,0,-.04,.53,.24,.31,.07);
-    gem(basalt,0,-.04,.615,.187,.256);
-    gem(ENERGY,0,-.04,.645,.101,.17,.06);
+    gem(gold,0,-.04,.53,.26,.34,.08);
+    gem(basalt,0,-.04,.62,.195,.265);
+    gem(ENERGY,0,-.04,.655,.118,.195,.07);
+    gem(gold,0,-.46,.46,.16,.13,.05);
+    gem(ENERGY,0,-.46,.52,.08,.07,.04);
   });
   armor(head,material,tools=>{
     const {loft,plate,pair,gem}=tools;
@@ -74,7 +88,13 @@ export function createStoneTitan(parent) {
       }
       for (let k=-1;k<=1;k++) {
         loft(clay,[[-.75,.085,.14,.35,k*.2],[-.44,.105,.154,.36,k*.2]],5);
+        // Serrated glowing volcanic magma knuckle spikes on both gauntlets
+        loft(basalt,[[-.58,.06,.07,.48,k*.19],[-.68,.012,.012,.68,k*.2]],5);
+        gem(ENERGY,k*.19,-.54,.53,.035,.06,.03);
       }
+      // Towering obsidian elbow magma crest
+      loft(basalt,[[.42,.16,.18,-.22,side*.24],[.98,.12,.13,-.36,side*.46],[1.26,.015,.015,-.44,side*.56]],5);
+      gem(ENERGY,side*.36,.84,-.26,.055,.15,.04);
       plate(ENERGY,[[-.22,-.06,.46],[-.065,-.3,.5],[.22,-.16,.46],[0,-.43,.5]],
         [-.04,-.33,.54]);
     });

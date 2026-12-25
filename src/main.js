@@ -6,6 +6,7 @@ import './styles/overlays.css';
 import './styles/controls.css';
 import './styles/finisher.css';
 import './styles/genzUI.css';
+import './styles/skillCutIn.css';
 import './pwa/register.js';
 
 import { createGameLoop } from './core/gameLoop.js';
@@ -107,7 +108,7 @@ function mountApp() {
   attachGlobalUISfx(root);
 
   const landingIntro = createLandingIntro(arenaPanelEl, {
-    playerRig, bossRig, campaign, progression, spirits:vfx.spirits, environment:arena.environment, cameraFX: arena.cameraFX,
+    playerRig, bossRig, campaign, progression, hud, spirits:vfx.spirits, environment:arena.environment, cameraFX: arena.cameraFX,
     onSettings: showSettings,
     onStartCamera: handleToggleCamera,
     onQuickPlay() {

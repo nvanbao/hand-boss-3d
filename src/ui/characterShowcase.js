@@ -8,7 +8,7 @@ import { heroes, stages, quick } from '../core/huntCampaign.js';
 
 // The intro displays the actual combat rigs. Preview controls never call
 // combat, request camera access or unlock encounters.
-export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, campaign, environment, spirits }) {
+export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, campaign, environment, spirits, hud }) {
   const shell = el.closest('.app-shell');
   const stage = el.querySelector('.model-stage');
   const controls = el.querySelector('.model-controls');
@@ -168,6 +168,7 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     const model=spirits.start({tier:3,hero},playerRig.group);
     playerRig.group.visible=false;
     cameraFX.focusModel(model);
+    hud?.triggerSkillCutIn?.({ heroId: hero, tier: 3, skillName: arts[hero][2].name });
     preview.textContent='Hoàn nguyên';
     preview.setAttribute('aria-pressed','true');
     number.textContent='Nộ III · 120 giây';
