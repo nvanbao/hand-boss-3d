@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { joint } from './armorGeometry.js';
 import { smoothMesh } from './smoothGeometry.js';
 import { createDragonScaleMaterial } from './dragonScaleMaterial.js';
+import { createFrostEyes } from './frostEyes.js';
 import { createFrostWings } from './frostWings.js';
 
-const night=0x091c43, blue=0x215ca4, azure=0x3d9cd4, pearl=0xc5edfc;
+const night=0x091c43, blue=0x183d69, azure=0x367f9e, pearl=0xc5edfc;
 const frost=0x75faff, violet=0x6955c7, horn=0x5265a0;
 const sides=[-1,1];
 
@@ -19,14 +20,25 @@ function crown(head,mat){
     curve(b,[[0,.04,.1],[0,.036,.38],[0,-.027,.71]],
       [[.366,.266],[.275,.174],[.207,.121]],azure,0,16,16);
     b.orb(0,-.097,.37,.269,.086,.375,night);
-    b.orb(0,.148,.42,.072,.051,.15,frost,.85);
+    curve(b,[[0,.31,.09],[0,.21,.349],[0,.144,.505],[0,.086,.681]],
+      [.091,.068,.037,.012],pearl,.06,14,10);
+    b.orb(0,-.038,.676,.206,.099,.114,azure,0,20,12);
+    curve(b,[[0,.105,.574],[0,.064,.71],[0,.008,.8],[0,-.093,.822]],
+      [[.072,.044],[.059,.044],[.042,.03],[.003,.003]],pearl,.04,14,10);
     for(const s of sides){
-      // Hooked brow, narrow luminous eyes and two swept horns on each temple.
-      b.orb(s*.269,.078,.322,.12,.074,.139,night,0,14,9);
-      b.orb(s*.287,.083,.366,.084,.041,.115,frost,1.26);
-      b.orb(s*.108,.06,.719,.045,.024,.043,night);
-      curve(b,[[s*.095,.126,.55],[s*.333,.19,.318],[s*.419,.263,.04],
-        [s*.61,.35,-.35]],[.026,.096,.095,.003],pearl,.12);
+      // Set the eye between a swept brow plate and a lower cheek ridge.
+      b.orb(s*.265,.058,.288,.143,.115,.106,night,0,20,14);
+      curve(b,[[s*.135,.094,.515],[s*.263,.177,.392],[s*.4,.236,.224],
+        [s*.536,.27,-.057],[s*.682,.369,-.39]],[.023,.055,.103,.065,.002],pearl,.04,18,12);
+      curve(b,[[s*.177,.005,.486],[s*.31,-.051,.362],[s*.432,.043,.225],
+        [s*.601,.094,-.112]],[.014,.038,.055,.002],azure,.07,14,10);
+      curve(b,[[s*.109,.031,.71],[s*.141,.063,.656],[s*.176,.053,.555]],
+        [.041,.044,.011],blue);
+      b.orb(s*.117,.041,.736,.044,.032,.04,night);
+      curve(b,[[s*.082,.047,.745],[s*.123,.077,.719],[s*.155,.066,.678]],
+        [.006,.014,.007],azure);
+      curve(b,[[s*.181,-.098,.642],[s*.244,-.098,.391],[s*.358,-.08,.207],
+        [s*.565,-.195,-.076]],[.009,.032,.063,.002],pearl,.04);
       curve(b,[[s*.203,.19,.04],[s*.31,.414,-.242],[s*.454,.555,-.51],
         [s*.55,.83,-.87]],[.165,.122,.072,.004],horn,.22,16,12);
       curve(b,[[s*.371,.481,-.36],[s*.455,.553,-.51],[s*.55,.84,-.875]],
@@ -37,9 +49,9 @@ function crown(head,mat){
           [s*(.75-i*.065),y+.095-i*.085,-.42+i*.09]],[.118,.092,.004],
           i===1 ? azure : blue,.14);
       }
-      for(const z of [.29,.43,.58]){
-        curve(b,[[s*.186,-.05,z],[s*.175,-.17,z],[s*.15,z===.58 ? -.325 : -.23,z-.031]],
-          [.041,.025,.002],pearl,.13,6,7);
+      for(const z of [.265,.35,.431,.507,.608]){
+        curve(b,[[s*.194,-.05,z],[s*.19,-.157,z],[s*.16,z===.608 ? -.334 : -.216,z-.039]],
+          [.041,.024,.002],pearl,.13,6,7);
       }
     }
   },'rime-crown');
@@ -49,7 +61,13 @@ function crown(head,mat){
       [[.276,.145],[.237,.087],[.156,.052]],blue,.03,12,14);
     for(const s of sides) curve(b,[[s*.133,0,.49],[s*.145,.069,.535],[s*.152,.143,.511]],
       [.039,.023,.003],pearl,.26,6);
-    b.orb(0,.011,.29,.143,.036,.23,frost,.63);
+    b.orb(0,.011,.29,.143,.036,.23,azure,.16);
+    for(const s of sides) {
+      curve(b,[[s*.182,-.045,.254],[s*.149,-.053,.523],[s*.047,-.072,.671]],
+        [.018,.031,.008],azure);
+      curve(b,[[s*.101,-.075,.451],[s*.065,-.143,.391],[s*.038,-.23,.204]],
+        [.08,.057,.004],pearl,.06);
+    }
   },'ice-breath');
   return jaw;
 }
@@ -88,7 +106,9 @@ export function createFrostSerpent(parent){
   const chest=joint(root,'dragon-chest',0,1.86,0);
   const core=joint(chest,'frost-heart',0,-.07,.69);
   const head=joint(chest,'dragon-skull');
+  head.scale.setScalar(1.16);
   const jaw=crown(head,mat);
+  const setFury=createFrostEyes(head);
   const flap=createFrostWings(chest,mat);
   smoothMesh(chest,mat,b=>{
     curve(b,[[0,-.09,-1.07],[0,-.07,-.64],[0,0,.04],[0,.04,.59]],
@@ -165,8 +185,9 @@ export function createFrostSerpent(parent){
       neck(phase+.49,head);
       tail(phase);
       flap(phase,windup,hit,rage,down);
-      head.rotation.set(.15+.18*hit-.25*windup+(stunned ? .35 : 0),-.123*sway,.056*sway);
-      jaw.rotation.x=.23+.43*windup+.58*hit+.084*Math.sin(phase);
+      setFury(rage);
+      head.rotation.set(.048+.18*hit-.25*windup+(stunned ? .35 : 0),-.123*sway,.056*sway);
+      jaw.rotation.x=.31+.43*windup+.58*hit+.084*Math.sin(phase);
       for(const {leg,fore,side} of limbs) {
         leg.rotation.x=(fore ? -.34 : .67)+.106*Math.sin(phase+side)-(fore ? .84 : .17)*hit;
         leg.rotation.z=side*(.08+.22*windup);

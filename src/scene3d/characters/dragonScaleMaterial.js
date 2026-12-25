@@ -47,17 +47,22 @@ export function createDragonScaleMaterial() {
           col+=mix(vec3(.14,.36,1.),accent,st.y)*
             (.19*border+.07*(1.-smoothstep(.03,.19,vein))+.26*glint*awakening);
         }else{
-          vec2 uv=st*vec2(12.,20.);
-          float fade=1.-smoothstep(.12,.54,max(fwidth(uv.x),fwidth(uv.y)));
-          uv.x+=.5*mod(floor(uv.y),2.);
-          vec2 q=fract(uv)-.5;
-          float lip=1.-smoothstep(.015,.11,abs(length(q*vec2(.94,1.16))-.43));
-          col*=1.+fade*(.12*lip-.15*q.y)*(1.-smoothstep(.05,.41,light));
-          float glint=pow(max(dot(N,normalize(V+sun)),0.),26.);
-          col+=vec3(.12,.20,.26)*glint;
+          // Overlapping rows of scales with a shadow below each lip. Fade
+          // before the spacing drops below two fragments on a small display.
+          vec2 cells=st*vec2(12.,16.);
+          float footprint=max(fwidth(cells.x),fwidth(cells.y));
+          float fade=(1.-smoothstep(.18,.5,footprint))*(1.-smoothstep(.05,.22,light));
+          float row=floor(cells.y);
+          float x=fract(cells.x+.5*mod(row,2.))-.5;
+          float arc=fract(cells.y)-.69+1.38*x*x;
+          float lip=1.-smoothstep(.012,.09+footprint*.45,abs(arc));
+          float shade=1.-smoothstep(.02,.25,abs(arc-.11));
+          col*=1.+fade*(.28*lip-.41*shade-.23*x*x);
+          float sheen=pow(max(dot(N,normalize(V+sun)),0.),9.);
+          col+=vec3(.031,.063,.082)*sheen;
           col+=light*(pigment*.57+accent*.42)*(.79+.29*strength);
         }
-        col+=rim*mix(vec3(.12,.45,.79),accent,awakening*.62)*.41;
+        col+=rim*mix(vec3(.12,.45,.79),accent,awakening*.62)*.27;
         col+=flash*vec3(.45,.21,.19);
         gl_FragColor=vec4(col,1.);
         #include <tonemapping_fragment>

@@ -46,6 +46,47 @@ test('ice dragon flies with moving wings and a travelling tail, with the head fr
   }
 });
 
+test('dragon pupils stay visible in front and side views and change with rage',()=>{
+  const rig=createBossRig(new THREE.Scene());
+  rig.setBoss(stages[1]);
+  const model=rig.group;
+  const head=model.getObjectByName('dragon-skull');
+  const eyes=head.getObjectsByProperty('name','frost-iris');
+  assert.equal(eyes.length,2);
+  const camera=new THREE.PerspectiveCamera(50,1,.1,120);
+  const fx=createCameraFX(camera), ray=new THREE.Raycaster();
+  const parts=[];
+  model.traverseVisible(node=>{ if(node.isMesh) parts.push(node); });
+  assert.equal(eyes[0].material.uniforms.fury.value,0);
+  for(const detail of [true,false]){
+    fx.focusModel(model,detail ? head : null);
+    for(const ratio of [.48,1.98]){
+      camera.aspect=ratio;
+      camera.updateProjectionMatrix();
+      for(const yaw of [-.9,-.1,.9]){
+        model.rotation.y=yaw;
+        for(let i=0;i<8;i++){
+          rig.update(.17);
+          fx.update(.17);
+          camera.updateMatrixWorld();
+          model.updateMatrixWorld(true);
+          for(const eye of eyes){
+            if(Math.sign(eye.position.x)*yaw>.1) continue;
+            const pupil=eye.localToWorld(new THREE.Vector3(0,0,.062));
+            ray.set(camera.position,pupil.clone().sub(camera.position).normalize());
+            assert.ok(ray.intersectObjects(parts,false)[0]?.object===eye,'occluded pupil');
+            pupil.project(camera);
+            assert.ok(Math.abs(pupil.x)<.95 && Math.abs(pupil.y)<.9);
+          }
+        }
+      }
+    }
+  }
+  rig.setEnraged(true);
+  for(let i=0;i<12;i++) rig.update(.1);
+  for(const eye of eyes) assert.ok(eye.material.uniforms.fury.value>.9);
+});
+
 test('compact view adjusts on rotation, exposes distinct attacks and restores the usual camera',()=>{
   const scene=new THREE.Scene(), vfx=createVFXSystem(scene);
   const player=new THREE.Group(), target=new THREE.Vector3(.35,3.36,-5);
