@@ -20,15 +20,12 @@ function sunPillars(g) {
 }
 
 function blizzard(g) {
+  const {ribbon,ring}=regalia(g);
+  ring(0x63dfff,0,.1,-.25,1.9,.028,48);
   g.pair(()=>{
-    for(let i=0;i<8;i++) {
-      const a=1.17-i*.266, x=Math.cos(a), y=Math.sin(a);
-      const length=i%2 ? 1.55 : 1.96;
-      const p=(r,d,z)=>[x*r-d*y,y*r+d*x,z];
-      g.plate(i%2 ? 0x71ceff : 0x4356cf,[p(.42,0,0),p(1.27,.154,.03),
-        p(length,0,.062),p(1.26,-.168,.034)],p(1.22,0,.23),.062);
-      g.plate(ENERGY,[p(.56,0,.09),p(1.25,.049,.22),p(length,0,.079)],p(1.25,0,.256));
-      g.gem(0xb8ffff,x*length,y*length,.05,.042,.071);
+    for(let i=0;i<3;i++) {
+      const y=.45-i*.42;
+      ribbon(0x1e6f8a,[[.35,y,-.22,.05],[1.1,y+.22,-.3,.14],[1.85,y+.08,-.42,.09],[2.45,y+.36,-.5,.004]],0xbef5ff);
     }
   });
 }
