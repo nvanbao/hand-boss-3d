@@ -1,6 +1,6 @@
 export const stages = [
   { id:'sand', area:'Cồn Tro', boss:'Thạch Vương', hp:1650, count:3, color:0xffbf58 },
-  { id:'frost', area:'Cầu Băng', boss:'Băng Xà', hp:2100, count:4, color:0x64faff },
+  { id:'frost', area:'Cầu Băng', boss:'Băng Long', hp:2100, count:4, color:0x64faff },
   { id:'oni', area:'Thành Đỏ', boss:'Dạ Xoa', hp:2900, count:5, color:0xff3958 },
   { id:'storm', area:'Lôi Đài', boss:'Lôi Thần', hp:3600, count:5, color:0x9d7dff },
   { id:'void', area:'Hư Không', boss:'Hư Vô Đế', hp:4500, count:6, color:0xffd166 }

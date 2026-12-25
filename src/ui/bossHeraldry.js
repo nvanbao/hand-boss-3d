@@ -8,7 +8,7 @@ export const heraldry = {
   frost: {
     tint:'#87efff',title:'Linh xà băng vực',
     mark:'M16 2v28M4 9l24 14M4 23 28 9M11 5l5 5 5-5M11 27l5-5 5 5M4 15l6-3-1-6m14 20-1-6 6-3M4 17l6 3-1 6M23 6l-1 6 6 3',
-    tip:'Khi Băng Xà bành mang, lách ngang vào khe giữa các cột băng.'
+    tip:'Khi Băng Long triệu hồi bão tuyết, lách ngang vào khe giữa các cột băng.'
   },
   oni: {
     tint:'#ff9379',title:'Quỷ tướng hỏa thành',
