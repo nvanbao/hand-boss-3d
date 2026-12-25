@@ -125,14 +125,24 @@ export function drawLowLightHint(ctx, w, h, handCount, nowMs) {
   ctx.strokeStyle = `rgba(125, 211, 252, ${pulse})`;
   ctx.lineWidth = Math.max(4, w * 0.012);
   ctx.strokeRect(0, 0, w, h);
-  ctx.fillStyle = 'rgba(9, 17, 36, 0.78)';
-  const bw = w * 0.68;
-  const bh = Math.max(22, h * 0.12);
-  ctx.fillRect((w - bw) * 0.5, h * 0.09, bw, bh);
-  ctx.fillStyle = '#bfefff';
-  ctx.font = `700 ${Math.round(Math.max(11, h * 0.052))}px system-ui, sans-serif`;
+  // .camera-overlay is CSS-mirrored (scaleX(-1)); flip horizontally so text reads left-to-right!
+  ctx.translate(w, 0);
+  ctx.scale(-1, 1);
+  ctx.fillStyle = 'rgba(9, 17, 36, 0.84)';
+  const bw = Math.min(w * 0.86, Math.max(w * 0.62, 180));
+  const bh = Math.max(24, h * 0.12);
+  const bx = (w - bw) * 0.5;
+  const by = h * 0.28;
+  ctx.beginPath();
+  ctx.roundRect(bx, by, bw, bh, bh * 0.45);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(125, 211, 252, 0.72)';
+  ctx.lineWidth = Math.max(1.5, w * 0.004);
+  ctx.stroke();
+  ctx.fillStyle = '#d4f5ff';
+  ctx.font = `700 ${Math.round(Math.max(11, Math.min(18, h * 0.055)))}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('Cần thêm ánh sáng cho tay', w * 0.5, h * 0.09 + bh * 0.5);
+  ctx.fillText('Cần thêm ánh sáng cho tay', w * 0.5, by + bh * 0.52);
   ctx.restore();
 }
