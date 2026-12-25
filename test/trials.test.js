@@ -42,7 +42,11 @@ test('each boss has a separate animated body, live head and heart, and reusable 
     assert.ok(count<9000 && count>0);
   }
   assert.equal(rig.group.getObjectsByProperty('name','stone-hammer').length,2);
-  assert.equal(rig.group.getObjectsByProperty('name','crystal-hood').length,2);
+  const dragon=rig.group.getObjectByName('glacial-coil');
+  const wings=dragon.getObjectsByProperty('name','frost-wing');
+  assert.equal(wings.length,2);
+  for(const wing of wings) assert.equal(wing.getObjectsByProperty('name','aurora-sail').length,1);
+  assert.equal(dragon.getObjectsByProperty('name','frost-claw').length,4);
 });
 
 test('3/4/5 multi-enemy waves allow early collection by walking into the drop',()=>{
