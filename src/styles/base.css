@@ -11,6 +11,8 @@
   --neon-magenta: #e879f9;
   --neon-green: #34d399;
   --neon-danger: #f87171;
+  --font-display: 'Chakra Petch', 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  --font-body: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 
 *,
@@ -25,7 +27,7 @@ html {
   font-size: clamp(0.875rem, 1.8vmin, 1.125rem);
   background: var(--bg-dark);
   color: var(--text-primary);
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
 }
 

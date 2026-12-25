@@ -1,6 +1,9 @@
 import { stages } from '../core/huntCampaign.js';
 import { heraldry,sealIcon } from './bossHeraldry.js';
+import { playUISwitch } from '../audio/uiSFX.js';
 import '../styles/bossGallery.css';
+
+const THREAT_STARS = { sand: '★★☆☆☆', frost: '★★★☆☆', oni: '★★★★☆', storm: '★★★★☆', void: '★★★★★' };
 
 export function createBossGallery(el,campaign,preview,back,focusFace) {
   const pane=document.createElement('section');
@@ -9,7 +12,9 @@ export function createBossGallery(el,campaign,preview,back,focusFace) {
   pane.innerHTML=`
     <div class="seal-row" role="group" aria-label="Xem trước từng Boss"></div>
     <div class="realm-profile" aria-live="polite">
-      <small></small><h2></h2><b></b>
+      <small></small><h2></h2>
+      <div class="realm-threat" data-threat><span>ĐỘ KHÓ</span><i></i></div>
+      <b></b>
       <p></p>
     </div>
     <div class="gallery-actions">
@@ -35,7 +40,7 @@ export function createBossGallery(el,campaign,preview,back,focusFace) {
     button.setAttribute('aria-label',button.title);
     button.style.setProperty('--seal',heraldry[stage.id].tint);
     button.innerHTML=sealIcon(stage.id)+'<span>0'+(i+1)+'</span>';
-    button.onclick=()=>show(i);
+    button.onclick=()=>{ playUISwitch(); show(i); };
     row.appendChild(button);
     return button;
   });
@@ -47,6 +52,7 @@ export function createBossGallery(el,campaign,preview,back,focusFace) {
     buttons.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===current)));
     pane.querySelector('small').textContent='0'+(current+1)+' / 05   ·   '+stage.area;
     pane.querySelector('h2').textContent=stage.boss.normalize('NFC');
+    pane.querySelector('[data-threat] i').textContent=THREAT_STARS[stage.id]||'★★★☆☆';
     phase(false);
     choose.disabled=locked;
     choose.textContent=locked ? 'Hạ '+stages[current-1].boss+' để mở' : 'Chọn '+stage.area;

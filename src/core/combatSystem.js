@@ -64,6 +64,8 @@ export function createCombatSystem({
   let finisherPlayed = false;
   let beatClock = 0;
   let combo = 0;
+  let maxCombo = 0;
+  let rhythmHits = 0;
   const finisherFX = createFinisherFX(typeof document !== 'undefined' ? document.querySelector('.arena-panel') || document.body : null);
   let comboTimer = 0;
   let parryCount = 0;
@@ -87,6 +89,7 @@ export function createCombatSystem({
     },
     onHit(amount) {
       rageSystem.add(amount >= 200 ? 28 : amount >= 65 ? 20 : 12);
+      bumpCombo(1);
     },
     hurt(amount,blocking) {
       guarding = blocking;
@@ -102,6 +105,7 @@ export function createCombatSystem({
       if (movement.pose.z<ARENA.bossFront) movePlayer(movement.reset());
       cameraFX.setMode('BATTLE');
       bossAI.start();
+      hud.showBossIntro?.(stage);
       hud.showBanner(stage.boss+' xuất hiện!','telegraph',1600);
     }
   });
@@ -161,8 +165,12 @@ export function createCombatSystem({
 
   function bumpCombo(amount = 1) {
     combo += amount;
+    if (combo > maxCombo) maxCombo = combo;
     comboTimer = 3.2;
     hud.setCombo(combo);
+    if (combo >= 10) hud.pushToast?.({ id: 'combo10', icon: '🔥', title: '10x COMBO STREAK!', subtitle: 'Nhịp đánh cực mượt', tone: 'gold' });
+    if (combo >= 20) hud.pushToast?.({ id: 'combo20', icon: '⚡', title: '20x UNSTOPPABLE!', subtitle: 'Áp đảo toàn diện', tone: 'magenta' });
+    if (combo >= 30) hud.pushToast?.({ id: 'combo30', icon: '👑', title: 'RANK SSS · CYBER GOD!', subtitle: 'Đỉnh cao chiến đấu', tone: 'gold' });
   }
 
   function finishMatch(resultType) {
@@ -217,6 +225,12 @@ export function createCombatSystem({
       rank,
       durationSec,
       parries: parryCount,
+      maxCombo,
+      rhythmHits,
+      heroName: campaign?.hero?.name,
+      bossName: stage.boss,
+      areaName: stage.area,
+      stageId: stage.id,
       coresEarned: rewards.coresEarned,
       newlyUnlocked: rewards.newlyUnlocked
     });
@@ -250,6 +264,8 @@ export function createCombatSystem({
       aiDirector?.notifyPhase2();
       cameraFX.triggerShake(.32,.29);
       playTelegraph();
+      hud.pushStyleCallout?.('BOSS CUỒNG NỘ!', 'magenta');
+      hud.pushToast?.({ id: 'phase2', icon: '🔥', title: 'PHASE 2 · CUỒNG NỘ!', subtitle: stage.boss + ' tăng 42% sát thương', tone: 'magenta' });
       hud.showBanner(stage.boss+' · Cuồng nộ 35% · Sát thương +42%', 'telegraph', 1550);
     }
 
@@ -348,6 +364,9 @@ export function createCombatSystem({
     cameraFX.triggerHitStop(55);
     cameraFX.triggerShake(isNova ? 0.55 : 0.42, 0.32);
     hud.triggerFlash('parry');
+    hud.pushStyleCallout?.(isNova ? '🛡️ AEGIS NOVA!' : '🛡️ PERFECT PARRY!', 'gold');
+    if (parryCount === 1) hud.pushToast?.({ id: 'parry1', icon: '🛡️', title: 'PERFECT PARRY!', subtitle: 'Phản sát thương chí mạng', tone: 'gold' });
+    if (parryCount === 3) hud.pushToast?.({ id: 'parry3', icon: '⚡', title: 'PARRY MASTER!', subtitle: '3 lần phản đòn chuẩn xác', tone: 'green' });
     aiDirector?.notifyParry();
     bossRig.setState('stunned', 1.6);
 
@@ -406,7 +425,10 @@ export function createCombatSystem({
     finisherPlayed = false;
     beatClock = 0;
     finisherFX.reset();
+    hud.resetMatchFX?.();
     combo = 0;
+    maxCombo = 0;
+    rhythmHits = 0;
     comboTimer = 0;
     parryCount = 0;
     enraged = false;
@@ -433,7 +455,10 @@ export function createCombatSystem({
     vfx.updateChargeParticles(false, 0, playerRig.getAnchor('chest'));
     cameraFX.setMode(hunt.active ? 'HUNT' : 'BATTLE');
     hud.hideResult();
-    if (!hunt.active) bossAI.start();
+    if (!hunt.active) {
+      bossAI.start();
+      hud.showBossIntro?.(stage);
+    }
   }
 
   return {
@@ -603,7 +628,16 @@ export function createCombatSystem({
           const stats = hunt.update(simDt,movement.pose,active,slashedThisFrame,equipped,spirit.beast,spirit.strike);
           playerRig.update(simDt);
           vfx.update(simDt);
-          return {...stats,playerHp,playerMaxHp,...powerStatus(sealState)};
+          const beatPhaseHunt = beatClock % 0.62;
+          return {
+            ...stats,
+            playerHp,
+            playerMaxHp,
+            comboRatio: combo > 0 ? Math.min(1, comboTimer / 3.2) : 0,
+            beatOn: beatPhaseHunt < 0.13 || beatPhaseHunt > 0.49,
+            spiritActive: Boolean(spirit.transformed),
+            ...powerStatus(sealState)
+          };
         }
 
         if (movement.pose.started && bossDistance()<=bossReach && !beamClash.isActive()) {
@@ -708,11 +742,18 @@ export function createCombatSystem({
             const crit=heavy && ['telegraph','stunned'].includes(bossAI.getState());
             const beatPhase = beatClock % 0.62;
             const onBeat = !shielded && (beatPhase < 0.13 || beatPhase > 0.49);
-            if (onBeat) finisherFX.triggerBeat();
+            if (onBeat) {
+              rhythmHits += 1;
+              finisherFX.triggerBeat();
+              hud.pushStyleCallout?.('♪ NHỊP CHUẨN +20%', 'gold');
+              if (rhythmHits === 3) {
+                hud.pushToast?.({ id: 'rhythm3', icon: '🎵', title: 'RHYTHM MASTER!', subtitle: '3 đòn đánh trúng nhịp +20% DMG', tone: 'gold' });
+              }
+            }
             playHit();
             cameraFX.triggerShake(heavy ? .21 : .09,.13);
             damageBoss(Math.round(amount*(shielded ? .23 : crit ? 1.45 : 1)*(onBeat ? 1.2 : 1)),
-              shielded ? 'player-hit' : crit ? 'parry' : 'attack');
+              shielded ? 'player-hit' : crit ? 'parry' : onBeat ? 'rhythm' : 'attack');
           }
         });
         attackCd=weapon.cooldown;
@@ -800,6 +841,7 @@ export function createCombatSystem({
         arReticle?.hide();
       }
 
+      const beatPhaseNow = beatClock % 0.62;
       return {
         playerHp,
         playerMaxHp,
@@ -812,6 +854,9 @@ export function createCombatSystem({
         ultMaxCd: ultMaxCd,
         dashCooldown: movement.pose.cooldown,
         guarding,
+        comboRatio: combo > 0 ? Math.min(1, comboTimer / 3.2) : 0,
+        beatOn: beatPhaseNow < 0.13 || beatPhaseNow > 0.49,
+        spiritActive: Boolean(spirit.transformed),
         ...powerStatus(sealState),
         chargeProgress: ultCd <= 0 ? visionState.chargeProgress || 0 : 0,
         equipped
