@@ -84,15 +84,16 @@ export function createCameraFX(camera) {
         const scale = Math.max(0.01, model.scale.y);
         const spirit = model.userData.spirit;
         const wingspan = spirit === 'hawk' ? 11.8 : 8.4;
+        const bossWide = model.name === 'Băng Xà' || model.userData.celestial;
         const height = spirit
           ? Math.max(portrait ? 11.4 : 8.5, wingspan * (portrait ? 1.18 : 1.78) / aspect)
-          : model.userData.celestial
-          ? (portrait ? Math.max(6.8, 4.55 / aspect) : Math.max(4.55, 7.6 / aspect))
-          : (portrait ? Math.max(5.3, 3.25 / aspect) : Math.max(3.48, 4.95 / aspect));
+          : bossWide
+          ? (portrait ? Math.max(8.2, 5.4 / aspect) : Math.max(5.85, 9.2 / aspect))
+          : (portrait ? Math.max(6.2, 3.8 / aspect) : Math.max(4.15, 5.65 / aspect));
         const centerX = portrait ? 0.5 : 0.694;
         const centerY = portrait ? 0.319 : 0.458;
         targetLook.copy(model.position);
-        targetLook.y += scale * (spirit ? (spirit === 'hawk' ? 2.55 : 2.15) : model.userData.celestial ? 1.76 : 1.32);
+        targetLook.y += scale * (spirit ? (spirit === 'hawk' ? 2.55 : 2.15) : bossWide ? 1.72 : 1.35);
         camera.position.copy(targetLook);
         camera.position.z += scale * height / (2 * Math.tan(camera.fov * Math.PI / 360));
         camera.position.y += scale * 0.32;
