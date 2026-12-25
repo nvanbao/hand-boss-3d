@@ -51,6 +51,15 @@ function breastplate({ loft, pair, plate, gem, disc }) {
     plate(CRIMSON, [[.041,.628,.301],[.49,.778,.182],[.49,.559,.261],[.261,.432,.38]], [.26,.62,.378],.071);
     plate(GOLD, [[.089,.669,.325],[.496,.797,.196],[.302,.672,.375]], [.262,.71,.356]);
     plate(ENERGY, [[.277,.448,.38],[.514,.576,.256],[.341,.43,.346],[.205,.232,.321]], [.328,.46,.364]);
+    // Swept abyssal shogun collar wing-blades + glowing hellfire prayer-orb necklace (juzu)!
+    plate(OBSIDIAN,[[.16,.66,-.04],[.68,1.08,-.28],[.78,.72,-.18],[.42,.58,-.04]],[.48,.78,-.04],.12);
+    plate(GOLD,[[.24,.72,-.04],[.68,1.08,-.28],[.54,.84,-.12]],[.48,.88,-.06]);
+    plate(ENERGY,[[.32,.74,-.04],[.62,.98,-.22],[.5,.78,-.12]],[.46,.82,-.05]);
+    for (let b=0;b<3;b++) {
+      const bx = .15 + b*.135, by = .66 - b*.065, bz = .35 - b*.06;
+      gem(GOLD,bx,by,bz,.062,.062,.05);
+      gem(ENERGY,bx,by,bz+.048,.032,.032,.03);
+    }
     // Segmented thigh tassets and crimson side panels.
     for (let i=0;i<3;i++) {
       const y = .053 - i*.117;
@@ -81,6 +90,10 @@ function arm(torso, material, side) {
     loft(GOLD, [[-.147,.308,.305,0,side*.176],[-.104,.33,.321,0,side*.19]]);
     loft(CRIMSON, [[-.102,.33,.312,0,side*.183],[.117,.269,.265,0,side*.168],[.197,.109,.129,0,side*.082]],7);
     plate(SCARLET, [[side*.139,.14,.243],[side*.59,.324,.017],[side*.419,-.059,.175],[side*.148,-.097,.319]], [side*.308,.071,.284],.19);
+    // Towering swept oni shoulder war-horns + glowing plasma ridge
+    loft(OBSIDIAN,[[.08,.1,.1,.02,side*.32],[.42,.075,.075,-.08,side*.56],[.74,.01,.01,-.18,side*.72]],6);
+    loft(GOLD,[[.18,.09,.09,-.01,side*.39],[.52,.045,.045,-.12,side*.61]],5);
+    plate(ENERGY,[[side*.2,.16,.24],[side*.58,.35,.04],[side*.52,.26,.09],[side*.2,.1,.26]],[side*.38,.22,.22]);
     // Recessed cannon with nested barrel.
     const x = side*.152;
     disc(OBSIDIAN,x,.005,.337,.144,.027);

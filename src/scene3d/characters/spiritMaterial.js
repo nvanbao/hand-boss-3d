@@ -90,32 +90,108 @@ export function createSpiritMaterial(accentHex = 0x3ef4ff, secondaryHex = 0x9c7c
         float twinkle = 0.5 + 0.5 * sin(uTime * 4.5 + starSeed * 31.4);
         float star = smoothstep(0.968, 0.996, starSeed) * twinkle * (0.45 + 0.85 * fresnelSoft + 0.65 * awakening);
 
-        // Deep cosmic recess vs luminous foreground (tạo độ nổi chìm).
-        vec3 voidTint = mix(vec3(0.05, 0.06, 0.18), secondary * 0.32, nebula);
-        vec3 baseShade = mix(voidTint, vPaint, 0.68 + 0.32 * wrap1);
-        vec3 lit = baseShade * (0.46 + 0.58 * wrap1 + 0.24 * hemi);
-        lit += secondary * wrap2 * (0.18 + 0.16 * nebula);
+        // Deep cosmic recess vs luminous foreground (sculpted dark-fantasy spirit contrast).
+        vec3 voidTint = mix(vec3(0.025, 0.035, 0.12), secondary * 0.28, nebula);
+        vec3 baseShade = mix(voidTint, vPaint, 0.56 + 0.44 * wrap1);
+        vec3 lit = baseShade * (0.34 + 0.72 * wrap1 + 0.22 * hemi);
+        lit += secondary * wrap2 * (0.22 + 0.20 * nebula);
 
-        // Ethereal dual-tone galaxy rim aura (gives ghostly half-real fade look).
+        // Ethereal dual-tone galaxy rim aura + razor Fresnel edge highlight.
         vec3 galaxyHue = mix(secondary, accent, 0.5 + 0.5 * sin(vUv.y * 4.2 - uTime * 1.7 + vWorldPos.x * 0.8));
-        float rimBoost = 0.78 + 0.3 * strength + 0.62 * awakening;
-        lit += galaxyHue * (fresnelSoft * 0.48 + fresnelEdge * 0.88 + velvet * 0.24) * rimBoost;
+        float rimBoost = 0.92 + 0.34 * strength + 0.68 * awakening;
+        lit += galaxyHue * (fresnelSoft * 0.54 + fresnelEdge * 1.08 + velvet * 0.28) * rimBoost;
 
         // Inner spirit luminescence driven by vertex energy gradient (tips, eyes, runes, halos).
-        float glowBoost = vEnergy * (0.8 + 0.46 * flow) * (0.76 + 0.36 * strength + 0.3 * awakening);
-        vec3 coreGlow = mix(vPaint, mix(accent, vec3(0.96, 0.99, 1.0), 0.44), 0.7);
-        lit = mix(lit, coreGlow * 1.18, clamp(vEnergy * 0.68, 0.0, 0.92));
-        lit += galaxyHue * glowBoost * 0.56;
+        float glowBoost = vEnergy * (0.86 + 0.52 * flow) * (0.84 + 0.4 * strength + 0.34 * awakening);
+        vec3 coreGlow = mix(vPaint, mix(accent, vec3(0.98, 0.99, 1.0), 0.5), 0.72);
+        lit = mix(lit, coreGlow * 1.24, clamp(vEnergy * 0.74, 0.0, 0.94));
+        lit += galaxyHue * glowBoost * 0.64;
 
         // Twinkling stardust + nebula veil + hit flash.
-        lit += mix(accent, vec3(1.0), 0.65) * star * 1.35;
-        lit += accent * flow * vEnergy * 0.3 * strength;
+        lit += mix(accent, vec3(1.0), 0.68) * star * 1.5;
+        lit += accent * flow * vEnergy * 0.34 * strength;
         lit += vec3(0.42, 0.18, 0.12) * flash;
 
         gl_FragColor = vec4(lit * exposure, 1.0);
       }
     `
   });
+}
+
+/**
+ * Swirling luminous elemental spirit particles orbiting around Thiên Hồ / Thiên Ưng (1 draw call).
+ */
+export function createSpiritAuraParticles(parent, primaryHex = 0x42f6ff, secondaryHex = 0xffc864, count = 64) {
+  const seeds = new Float32Array(count * 4);
+  const positions = new Float32Array(count * 3);
+  for (let i = 0; i < count; i += 1) {
+    seeds[i * 4] = 0.85 + (i % 11) * 0.18;
+    seeds[i * 4 + 1] = (i / count) * Math.PI * 2 + (i % 5) * 0.37;
+    seeds[i * 4 + 2] = (i * 0.43) % 1;
+    seeds[i * 4 + 3] = 0.65 + (i % 6) * 0.24;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 4));
+
+  const uniforms = {
+    uTime: { value: 0 },
+    uPower: { value: 0 },
+    uPrimary: { value: new THREE.Color(primaryHex) },
+    uSecondary: { value: new THREE.Color(secondaryHex) }
+  };
+
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms,
+    vertexShader: /* glsl */ `
+      attribute vec4 aSeed;
+      uniform float uTime, uPower;
+      varying float vMix, vAlpha;
+      void main() {
+        float life = fract(aSeed.z + uTime * (0.28 + 0.32 * uPower) * (0.72 + 0.28 * aSeed.w));
+        float angle = aSeed.y + uTime * (0.85 + 0.9 * uPower) + life * 2.6;
+        float radius = aSeed.x * (0.88 + 0.34 * sin(life * 3.14159));
+        vec3 pos = vec3(
+          cos(angle) * radius,
+          0.35 + life * 3.6,
+          sin(angle) * radius - 0.15
+        );
+        vMix = fract(aSeed.w * 1.9 + life * 0.5);
+        vAlpha = sin(life * 3.14159) * (0.65 + 0.35 * uPower);
+        vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+        gl_PointSize = clamp((22.0 * aSeed.w * (1.0 + 0.35 * uPower)) / max(1.2, -mv.z), 2.5, 22.0);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uPrimary, uSecondary;
+      varying float vMix, vAlpha;
+      void main() {
+        vec2 c = gl_PointCoord * 2.0 - 1.0;
+        float d = length(c);
+        if (d > 1.0) discard;
+        float star = smoothstep(0.6, 0.0, abs(c.x) + abs(c.y));
+        float halo = exp(-d * 2.9);
+        vec3 col = mix(uPrimary, uSecondary, vMix);
+        col = mix(col, vec3(1.0), star * 0.72);
+        gl_FragColor = vec4(col, clamp((halo * 0.65 + star * 0.85) * vAlpha, 0.0, 0.95));
+      }
+    `
+  });
+
+  const pts = new THREE.Points(geo, mat);
+  pts.name = 'spirit-aura-sparks';
+  pts.frustumCulled = false;
+  parent.add(pts);
+  return {
+    update(t, power = 0) {
+      uniforms.uTime.value = t;
+      uniforms.uPower.value = power;
+    }
+  };
 }
 
 /**

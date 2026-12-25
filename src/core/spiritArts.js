@@ -27,6 +27,12 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
       if (tier>=2) aiDirector?.breakShield();
       if (tier===3) heal(25);
       playerRig.setState('ultimate',Math.min(cast.duration, 1.8));
+      hud.triggerSkillCutIn?.({ heroId: hero.id, tier, skillName: cast.name });
+      hud.pushStyleCallout?.(tier === 3 ? `✦ ${cast.name.toUpperCase()} THỨC TỈNH!` : `✦ ${cast.name.toUpperCase()}!`, tier === 3 ? 'magenta' : 'cyan');
+      if (tier === 3) {
+        hud.triggerFlash?.('ultimate');
+        cameraFX.triggerShake?.(0.45, 0.36);
+      }
       hud.showBanner(tier===3 ? cast.name+' · Biến hình '+cast.duration+'s!' : cast.name+' · Nộ '+tier,'ultimate',1150);
       playAegisNova();
       vfx.spirits.start(cast,playerRig.group);
@@ -68,7 +74,12 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
   }
   return {
     reset,update,
-    strike(power=1,chain=0){ if(cast?.tier===3) vfx.spirits.pulseAttack(power,chain); },
+    strike(power=1,chain=0){
+      if(cast?.tier===3) {
+        vfx.spirits.pulseAttack(power,chain);
+        hud.pulseBeastDock?.();
+      }
+    },
     get active(){return !!cast;},
     get introActive(){return !!cast && index<cast.hits.length;},
     get transformed(){return cast?.tier===3;},

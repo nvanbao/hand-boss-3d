@@ -79,6 +79,18 @@ export function playBossSplash() {
   tone({ freq: 1080, endFreq: 760, type: 'sine', gain: 0.045, duration: 0.18, delay: 0.09 });
 }
 
+export function playCutInSlash() {
+  tone({ freq: 980, endFreq: 260, type: 'sawtooth', gain: 0.09, duration: 0.14 });
+  tone({ freq: 520, endFreq: 1320, type: 'triangle', gain: 0.09, duration: 0.16, delay: 0.04 });
+}
+
+export function playTransformAwaken() {
+  tone({ freq: 110, endFreq: 65, type: 'sawtooth', gain: 0.15, duration: 0.52 });
+  tone({ freq: 330, endFreq: 660, type: 'triangle', gain: 0.11, duration: 0.32, delay: 0.06 });
+  tone({ freq: 660, endFreq: 1320, type: 'sine', gain: 0.10, duration: 0.38, delay: 0.16 });
+  tone({ freq: 990, endFreq: 1980, type: 'sine', gain: 0.075, duration: 0.32, delay: 0.24 });
+}
+
 export function attachGlobalUISfx(rootEl) {
   if (!rootEl || typeof window === 'undefined') return;
   let lastTarget = null;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { smoothMesh } from './smoothGeometry.js';
-import { createHaloMaterial, createSpiritMaterial } from './spiritMaterial.js';
+import { createHaloMaterial, createSpiritAuraParticles, createSpiritMaterial } from './spiritMaterial.js';
 
 const INDIGO_DEEP = 0x1c144a;
 const INDIGO_MID = 0x3b2a8c;
@@ -129,42 +129,91 @@ export function createThunderHawk(scene) {
     }
   }, 'hawk-torso');
 
-  // Floating crackling storm halo behind the shoulders.
-  const halo = joint(body, 'hawk-halo', 0, 0.55, -0.28);
-  const haloMesh = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.052, 12, 64), haloMat);
+  // Floating crackling storm halo + 8 radiant golden lightning spear nodes spinning behind shoulders!
+  const halo = joint(body, 'hawk-halo', 0, 0.58, -0.28);
+  const haloMesh = new THREE.Mesh(new THREE.TorusGeometry(1.62, 0.056, 12, 64), haloMat);
   halo.add(haloMesh);
-  const stormRing = new THREE.Mesh(new THREE.TorusGeometry(1.24, 0.026, 10, 56), haloMat);
+  const stormRing = new THREE.Mesh(new THREE.TorusGeometry(1.26, 0.028, 10, 56), haloMat);
   halo.add(stormRing);
+  smoothMesh(halo, mat, b => {
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      b.tube(
+        [[ca * 1.46, sa * 1.46, 0], [ca * 1.98, sa * 1.98, -0.08]],
+        [0.072, 0.006],
+        {
+          radialSegs: 7,
+          tubularSegs: 6,
+          colorFn: t => lerpHex(GOLD, CYAN_BOLT, t),
+          energyFn: t => 0.45 + 0.55 * t
+        }
+      );
+      b.orb(ca * 1.62, sa * 1.62, 0.05, 0.09, 0.09, 0.09, i % 2 ? CYAN_BOLT : VIOLET_LIGHT, 1.0, 10, 8);
+    }
+  }, 'hawk-halo-spikes');
 
-  // Sleek regal raptor head with hooked gilded beak, fierce eyes & sweeping lightning crest plumes.
+  const auraSparks = createSpiritAuraParticles(root, 0x62f4ff, 0xa855f7, 64);
+
+  // Fierce armored Valkyrie Raptor head: obsidian-gold serrated visor, predator eyes & 5 sweeping storm plumes!
   smoothMesh(head, mat, b => {
-    b.orb(0, 0.04, 0.06, 0.38, 0.34, 0.46, SILVER_HEAD, 0.14, 18, 14);
+    b.orb(0, 0.04, 0.06, 0.38, 0.34, 0.46, INDIGO_DEEP, 0.1, 18, 14);
+    b.orb(0, 0.16, 0.02, 0.34, 0.24, 0.42, SILVER_HEAD, 0.16, 16, 12);
 
-    // Sharp curved golden eagle beak.
+    // Sharp curved twin-edged golden eagle beak + blazing plasma throat core!
     b.tube(
-      [[0, 0.05, 0.32], [0, 0.04, 0.68], [0, -0.1, 0.94], [0, -0.24, 0.88]],
-      [[0.19, 0.21], [0.14, 0.16], [0.065, 0.07], [0.012, 0.012]],
+      [[0, 0.06, 0.32], [0, 0.045, 0.72], [0, -0.11, 1.0], [0, -0.28, 0.92]],
+      [[0.2, 0.22], [0.145, 0.165], [0.068, 0.072], [0.01, 0.01]],
       {
         radialSegs: 14,
         tubularSegs: 18,
-        colorFn: t => lerpHex(GOLD, 0xfff0b8, Math.sin(t * Math.PI) * 0.35),
-        energyFn: t => 0.28 + t * 0.38
+        colorFn: t => lerpHex(GOLD, 0xfff5c4, Math.sin(t * Math.PI) * 0.45),
+        energyFn: t => 0.36 + t * 0.52
       }
     );
+    b.orb(0, -0.09, 0.58, 0.09, 0.07, 0.14, CYAN_BOLT, 0.96, 10, 8);
 
-    // Forehead thunder diadem gem.
-    b.orb(0, 0.33, 0.34, 0.085, 0.12, 0.06, GOLD, 0.58, 12, 8);
-    b.orb(0, 0.34, 0.39, 0.048, 0.078, 0.035, CYAN_BOLT, 1.0, 10, 8);
+    // Forehead thunder diadem gem + center crown fin.
+    b.orb(0, 0.34, 0.35, 0.1, 0.14, 0.065, GOLD, 0.65, 12, 8);
+    b.orb(0, 0.35, 0.41, 0.054, 0.088, 0.038, CYAN_BOLT, 1.0, 10, 8);
+    b.feather({
+      origin: [0, 0.34, 0.18],
+      dir: [0, 0.55, -0.84],
+      normal: [0, 0.85, 0.5],
+      length: 1.48,
+      width: 0.24,
+      arch: 0.22,
+      sweep: 0,
+      camber: 0.04,
+      colorBase: GOLD,
+      colorTip: CYAN_BOLT,
+      energyBase: 0.32,
+      energyTip: 1.0,
+      segL: 14,
+      segW: 3
+    });
 
     for (const side of [-1, 1]) {
-      // Glowing electric eagle eyes.
+      // Fierce serrated Valkyrie brow helm plates overhanging the glowing storm eyes!
       b.tube(
         [
-          [side * 0.16, 0.09, 0.41],
-          [side * 0.26, 0.14, 0.34],
-          [side * 0.35, 0.2, 0.2]
+          [side * 0.11, 0.15, 0.42],
+          [side * 0.28, 0.22, 0.34],
+          [side * 0.44, 0.31, 0.12]
         ],
-        [0.02, 0.048, 0.018],
+        [0.036, 0.048, 0.012],
+        { radialSegs: 8, tubularSegs: 10, colorFn: () => GOLD, energyFn: t => 0.28 + 0.45 * t }
+      );
+
+      // Blazing fierce electric eagle slit eyes.
+      b.tube(
+        [
+          [side * 0.15, 0.085, 0.42],
+          [side * 0.26, 0.14, 0.345],
+          [side * 0.37, 0.21, 0.19]
+        ],
+        [0.018, 0.044, 0.014],
         {
           radialSegs: 8,
           tubularSegs: 10,
@@ -173,21 +222,21 @@ export function createThunderHawk(scene) {
         }
       );
 
-      // Sweeping regal storm crest feathers arching back from the crown.
-      for (let i = 0; i < 3; i++) {
+      // 4 Sweeping regal storm crest feathers arching back dramatically from the crown.
+      for (let i = 0; i < 4; i++) {
         b.feather({
-          origin: [side * (0.11 + i * 0.09), 0.26 - i * 0.05, 0.08 - i * 0.08],
-          dir: [side * (0.28 + i * 0.16), 0.38 - i * 0.12, -0.88],
+          origin: [side * (0.11 + i * 0.085), 0.27 - i * 0.055, 0.1 - i * 0.08],
+          dir: [side * (0.3 + i * 0.16), 0.42 - i * 0.12, -0.86],
           normal: [side * 0.3, 0.9, 0.2],
-          length: 1.38 - i * 0.18,
-          width: 0.22 - i * 0.02,
-          arch: 0.18,
-          sweep: side * 0.1,
-          camber: 0.03,
-          colorBase: i === 1 ? GOLD : INDIGO_MID,
-          colorTip: CYAN_BOLT,
-          energyBase: 0.18,
-          energyTip: 0.95,
+          length: 1.56 - i * 0.18,
+          width: 0.24 - i * 0.02,
+          arch: 0.2,
+          sweep: side * 0.12,
+          camber: 0.035,
+          colorBase: i % 2 ? GOLD : INDIGO_MID,
+          colorTip: i === 0 ? CYAN_BOLT : VIOLET_LIGHT,
+          energyBase: 0.24,
+          energyTip: 0.98,
           segL: 14,
           segW: 3
         });
@@ -260,9 +309,14 @@ export function createThunderHawk(scene) {
 
     // Outer wing: massive soaring primary feather fan radiating gracefully skyward & wide.
     smoothMesh(fan, mat, b => {
-      // Shoulder crest orb accent.
-      b.orb(0, 0, 0.08, 0.22, 0.22, 0.16, GOLD, 0.52, 14, 10);
-      b.orb(0, 0, 0.18, 0.11, 0.11, 0.08, CYAN_BOLT, 1.0, 10, 8);
+      // Shoulder crest orb accent + razor golden plasma wing-talon spur!
+      b.orb(0, 0, 0.08, 0.24, 0.24, 0.17, GOLD, 0.62, 14, 10);
+      b.orb(0, 0, 0.19, 0.12, 0.12, 0.09, CYAN_BOLT, 1.0, 10, 8);
+      b.tube(
+        [[0, 0.06, 0.12], [side * 0.42, 0.44, 0.34], [side * 0.86, 0.72, 0.22]],
+        [0.095, 0.064, 0.008],
+        { radialSegs: 8, tubularSegs: 10, colorFn: t => lerpHex(GOLD, CYAN_BOLT, t), energyFn: t => 0.42 + 0.58 * t }
+      );
 
       for (let i = 0; i < 9; i++) {
         const t = i / 8;
@@ -317,9 +371,10 @@ export function createThunderHawk(scene) {
         wing.rotation.y = -side*.48*cast;
       }
       mat.uniforms.uTime.value = t;
-      mat.uniforms.strength.value = 1.62 + 1.2 * hit;
+      mat.uniforms.strength.value = 1.72 + 1.25 * hit;
       haloMat.uniforms.uTime.value = t;
-      haloMat.uniforms.strength.value = 1.0 + hit * (final ? 1.15 : 0.6);
+      haloMat.uniforms.strength.value = 1.15 + hit * (final ? 1.2 : 0.65);
+      auraSparks.update(t, Math.max(hit, final ? 0.85 : 0.3));
     }
   };
 }

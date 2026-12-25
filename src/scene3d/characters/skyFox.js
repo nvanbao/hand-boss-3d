@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { smoothMesh } from './smoothGeometry.js';
-import { createHaloMaterial, createSpiritMaterial } from './spiritMaterial.js';
+import { createHaloMaterial, createSpiritAuraParticles, createSpiritMaterial } from './spiritMaterial.js';
 
 const FUR_LIGHT = 0xf2f7ff;
 const FUR_SOFT = 0xc5daf8;
@@ -117,7 +117,7 @@ export function createSkyFox(scene) {
         }
       );
 
-      // Luminous inner spirit edge accent along back shoulders.
+      // Luminous inner spirit edge accent + sculpted golden celestial shoulder armor & dorsal blades!
       b.tube(
         [
           [side * 0.26, 0.54, 0.58],
@@ -132,18 +132,64 @@ export function createSkyFox(scene) {
           energyFn: t => 0.55 + 0.35 * t
         }
       );
+      // Gilded Kitsune shoulder war-pauldron & swept flame-crest fin
+      b.feather({
+        origin: [side * 0.42, 0.58, 0.72],
+        dir: [side * 0.58, 0.46, -0.68],
+        normal: [side * 0.4, 0.85, 0.25],
+        length: 0.92,
+        width: 0.38,
+        arch: 0.16,
+        sweep: side * 0.14,
+        camber: 0.06,
+        colorBase: GOLD,
+        colorTip: CRIMSON,
+        energyBase: 0.36,
+        energyTip: 0.85,
+        segL: 12,
+        segW: 3
+      });
+    }
+    // Sweeping celestial energy dorsal ridge crests running along the fox's spine
+    for (let i = 0; i < 4; i++) {
+      const z = 0.55 - i * 0.44;
+      b.tube(
+        [[0, 0.52 - i * 0.05, z], [0, 0.86 - i * 0.05, z - 0.18], [0, 1.05 - i * 0.06, z - 0.48]],
+        [0.075, 0.052, 0.008],
+        {
+          radialSegs: 8,
+          tubularSegs: 10,
+          colorFn: t => lerpHex(GOLD, CYAN_CORE, t),
+          energyFn: t => 0.35 + 0.65 * t
+        }
+      );
     }
   }, 'fox-body');
 
-  // Floating celestial moon-spirit halo behind the shoulders.
-  const halo = joint(spine, 'fox-halo', 0, 1.05, -0.35);
-  const haloGeo = new THREE.TorusGeometry(1.38, 0.055, 12, 64);
-  const haloMesh = new THREE.Mesh(haloGeo, haloMat);
+  // Floating celestial moon-spirit halo + 6 orbiting Kitsune Foxfire spirit orbs (Hồ Hỏa)!
+  const halo = joint(spine, 'fox-halo', 0, 1.08, -0.35);
+  const haloMesh = new THREE.Mesh(new THREE.TorusGeometry(1.48, 0.058, 12, 64), haloMat);
   halo.add(haloMesh);
-  const innerHalo = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.028, 10, 56), haloMat);
+  const innerHalo = new THREE.Mesh(new THREE.TorusGeometry(1.16, 0.03, 10, 56), haloMat);
   halo.add(innerHalo);
+  smoothMesh(halo, mat, b => {
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const cx = Math.cos(a) * 1.48;
+      const cy = Math.sin(a) * 1.48;
+      // Blazing floating Kitsune spirit-fire orb + golden ring halo
+      b.orb(cx, cy, 0.06, 0.14, 0.14, 0.14, i % 2 ? CYAN_CORE : GOLD, 0.98, 12, 8);
+      b.tube(
+        [[cx, cy, 0], [cx * 1.24, cy * 1.24, -0.05]],
+        [0.055, 0.006],
+        { radialSegs: 7, tubularSegs: 6, colorFn: () => GOLD, energyFn: t => 0.45 + 0.55 * t }
+      );
+    }
+  }, 'fox-halo-orbs');
 
-  // Refined, graceful sculpted fox head with sweeping ears & glowing almond eyes.
+  const auraSparks = createSpiritAuraParticles(root, 0x38f2ff, 0xff5a7a, 64);
+
+  // Refined, fierce sculpted Kitsune War-Fox head with golden antlers, dark brow & blazing slit eyes.
   const head = joint(spine, 'fox-crown', 0, 1.02, 1.3);
   const source = joint(head, 'fox-muzzle', 0, -0.08, 1.15);
 
@@ -153,8 +199,8 @@ export function createSkyFox(scene) {
 
     // Tapered sleek snout arching cleanly to the nose.
     b.tube(
-      [[0, -0.04, 0.18], [0, -0.08, 0.56], [0, -0.09, 0.96]],
-      [[0.31, 0.27], [0.19, 0.17], [0.085, 0.075]],
+      [[0, -0.04, 0.18], [0, -0.08, 0.56], [0, -0.09, 0.98]],
+      [[0.31, 0.27], [0.19, 0.17], [0.082, 0.072]],
       {
         radialSegs: 16,
         tubularSegs: 18,
@@ -163,10 +209,17 @@ export function createSkyFox(scene) {
       }
     );
 
-    // Delicate dark snout tip & sleek chin/lower jaw.
-    b.orb(0, -0.06, 1.0, 0.072, 0.055, 0.068, INK_NOSE, 0.02, 12, 8);
+    // Sacred crimson-gold nose bridge ridge
     b.tube(
-      [[0, -0.18, 0.26], [0, -0.22, 0.62], [0, -0.2, 0.88]],
+      [[0, 0.22, 0.42], [0, 0.08, 0.72], [0, -0.02, 0.96]],
+      [0.055, 0.038, 0.014],
+      { radialSegs: 8, tubularSegs: 10, colorFn: t => lerpHex(CRIMSON, GOLD, t), energyFn: t => 0.35 + 0.45 * t }
+    );
+
+    // Delicate dark snout tip & sleek chin/lower jaw.
+    b.orb(0, -0.06, 1.02, 0.072, 0.055, 0.068, INK_NOSE, 0.02, 12, 8);
+    b.tube(
+      [[0, -0.18, 0.26], [0, -0.22, 0.62], [0, -0.2, 0.9]],
       [[0.18, 0.11], [0.11, 0.075], [0.05, 0.04]],
       {
         radialSegs: 10,
@@ -176,42 +229,59 @@ export function createSkyFox(scene) {
       }
     );
 
-    // Forehead celestial spirit crest gem.
-    b.orb(0, 0.31, 0.43, 0.08, 0.13, 0.05, GOLD, 0.55, 12, 8);
-    b.orb(0, 0.32, 0.47, 0.042, 0.082, 0.035, CYAN_CORE, 1.0, 10, 8);
+    // Forehead celestial crescent diadem & blazing third-eye gem.
+    b.orb(0, 0.31, 0.43, 0.095, 0.15, 0.055, GOLD, 0.65, 12, 8);
+    b.orb(0, 0.32, 0.48, 0.048, 0.092, 0.038, CYAN_CORE, 1.0, 10, 8);
 
-    // Symmetrical sweeping ears, cheek tufts, glowing almond eyes & kitsune flame marks.
+    // Symmetrical sweeping ears, golden celestial crown horns, fierce brow armor & predator eyes.
     for (const side of [-1, 1]) {
+      // Twin swept gilded celestial antlers/horns curving gracefully behind the ears!
+      b.tube(
+        [
+          [side * 0.16, 0.34, 0.08],
+          [side * 0.34, 0.68, -0.18],
+          [side * 0.54, 1.04, -0.48],
+          [side * 0.44, 1.38, -0.68]
+        ],
+        [0.072, 0.054, 0.032, 0.005],
+        {
+          radialSegs: 10,
+          tubularSegs: 16,
+          colorFn: t => lerpHex(GOLD, CYAN_CORE, Math.pow(t, 1.6)),
+          energyFn: t => 0.35 + 0.65 * t
+        }
+      );
+
       // Lush swept fox ear.
       b.tube(
         [
           [side * 0.26, 0.28, -0.04],
-          [side * 0.42, 0.72, -0.14],
-          [side * 0.52, 1.16, -0.26]
+          [side * 0.45, 0.76, -0.14],
+          [side * 0.58, 1.24, -0.26]
         ],
-        [[0.17, 0.11], [0.13, 0.08], [0.018, 0.015]],
+        [[0.18, 0.12], [0.135, 0.084], [0.018, 0.015]],
         {
           radialSegs: 12,
           tubularSegs: 16,
-          colorFn: t => lerpHex(FUR_LIGHT, t > 0.68 ? FUR_DEEP : FUR_SHADE, Math.min(1, t * 1.15)),
-          energyFn: t => (t > 0.7 ? (t - 0.7) * 1.2 : 0.08)
+          colorFn: t => lerpHex(FUR_LIGHT, t > 0.62 ? FUR_DEEP : FUR_SHADE, Math.min(1, t * 1.15)),
+          energyFn: t => (t > 0.65 ? (t - 0.65) * 1.4 : 0.08)
         }
       );
 
-      // Glowing inner ear aura.
+      // Glowing inner ear crimson-gold aura.
       b.feather({
         origin: [side * 0.27, 0.36, 0.06],
-        dir: [side * 0.24, 0.94, -0.18],
+        dir: [side * 0.26, 0.94, -0.18],
         normal: [0, 0, 1],
-        length: 0.72,
-        width: 0.2,
+        length: 0.78,
+        width: 0.22,
         arch: 0.06,
         sweep: 0,
         camber: 0.025,
-        colorBase: CYAN_CORE,
+        colorBase: CRIMSON,
         colorTip: GOLD,
         energyBase: 0.72,
-        energyTip: 0.95,
+        energyTip: 0.98,
         segL: 10,
         segW: 3
       });
@@ -221,48 +291,58 @@ export function createSkyFox(scene) {
         b.tube(
           [
             [side * (0.34 + k * 0.04), -0.02 - k * 0.07, 0.24],
-            [side * (0.58 + k * 0.05), -0.1 - k * 0.09, 0.0],
-            [side * (0.76 + k * 0.06), -0.22 - k * 0.12, -0.34]
+            [side * (0.62 + k * 0.06), -0.1 - k * 0.09, -0.02],
+            [side * (0.84 + k * 0.07), -0.22 - k * 0.12, -0.38]
           ],
-          [[0.09, 0.07], [0.075, 0.05], [0.01, 0.01]],
+          [[0.095, 0.072], [0.078, 0.052], [0.01, 0.01]],
           {
             radialSegs: 8,
             tubularSegs: 12,
-            colorFn: t => lerpHex(FUR_LIGHT, CYAN_CORE, Math.pow(t, 2.0) * 0.65),
-            energyFn: t => Math.pow(t, 2.0) * 0.68
+            colorFn: t => lerpHex(FUR_LIGHT, CYAN_CORE, Math.pow(t, 1.8) * 0.75),
+            energyFn: t => Math.pow(t, 1.8) * 0.82
           }
         );
       }
 
-      // Luminous crescent almond spirit eye.
+      // Fierce obsidian-gold armored brow overhanging the predator eye!
       b.tube(
         [
-          [side * 0.17, 0.05, 0.43],
-          [side * 0.29, 0.11, 0.37],
-          [side * 0.39, 0.19, 0.24]
+          [side * 0.13, 0.12, 0.45],
+          [side * 0.29, 0.19, 0.39],
+          [side * 0.44, 0.29, 0.22]
         ],
-        [0.024, 0.052, 0.02],
+        [0.028, 0.042, 0.014],
+        { radialSegs: 8, tubularSegs: 10, colorFn: () => INK_NOSE, energyFn: () => 0.05 }
+      );
+      // Blazing fierce amber-cyan slanted Kitsune slit eye.
+      b.tube(
+        [
+          [side * 0.16, 0.045, 0.445],
+          [side * 0.29, 0.115, 0.38],
+          [side * 0.41, 0.205, 0.24]
+        ],
+        [0.018, 0.044, 0.014],
         {
           radialSegs: 8,
           tubularSegs: 10,
-          colorFn: () => CYAN_CORE,
+          colorFn: t => lerpHex(GOLD, CYAN_CORE, t),
           energyFn: () => 1.0
         }
       );
 
-      // Crimson kitsune spirit mark beneath each eye.
+      // Crimson kitsune war-paint beneath each eye.
       b.tube(
         [
           [side * 0.21, -0.08, 0.44],
           [side * 0.36, -0.12, 0.3],
-          [side * 0.47, -0.16, 0.12]
+          [side * 0.49, -0.16, 0.1]
         ],
-        [0.024, 0.036, 0.014],
+        [0.028, 0.042, 0.014],
         {
           radialSegs: 8,
           tubularSegs: 10,
           colorFn: () => CRIMSON,
-          energyFn: () => 0.45
+          energyFn: () => 0.72
         }
       );
     }
@@ -385,9 +465,10 @@ export function createSkyFox(scene) {
         leg.rotation.y=paw ? -side*.44*hit : 0;
       }
       mat.uniforms.uTime.value = t;
-      mat.uniforms.strength.value = 1.48 + hit * (final ? 1.3 : 0.62);
+      mat.uniforms.strength.value = 1.56 + hit * (final ? 1.35 : 0.68);
       haloMat.uniforms.uTime.value = t;
-      haloMat.uniforms.strength.value = 1.0 + hit * (final ? 1.1 : 0.55);
+      haloMat.uniforms.strength.value = 1.12 + hit * (final ? 1.15 : 0.6);
+      auraSparks.update(t, Math.max(hit, final ? 0.85 : 0.25));
     }
   };
 }
