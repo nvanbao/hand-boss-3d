@@ -41,6 +41,29 @@ test('the sword trail uses the blade tip and fades after a slash', () => {
   assert.equal(trail.visible,false);
 });
 
+test('three sword paths, a separate crossbow and a firing socket', () => {
+  const hero = createPlayerRig(new THREE.Scene());
+  const sword = hero.group.getObjectByName('dawnblade');
+  const bow = hero.group.getObjectByName('thunder-crossbow');
+  hero.setHero({id:'fox',name:'Bạch Hồ'});
+  assert.ok(sword.visible && !bow.visible);
+  const tips=[];
+  for (let i=0;i<3;i++) {
+    hero.setState('slash',.39);
+    advance(hero,7);
+    const tip=sword.localToWorld(new THREE.Vector3(0,1.54,0));
+    assert.ok(tips.every(previous=>previous.distanceTo(tip)>.2));
+    tips.push(tip);
+    advance(hero,24);
+  }
+  hero.setHero({id:'hawk',name:'Lôi Ưng'});
+  hero.setState('attack',.34);
+  advance(hero,8);
+  assert.ok(!sword.visible && bow.visible);
+  assert.equal(hero.group.getObjectByName('sword-trail').visible,false);
+  assert.ok(hero.getAnchor('muzzle').distanceTo(bow.getWorldPosition(new THREE.Vector3()))>.6);
+});
+
 test('beam origin stays between the hands, guard holds, armor plates stay batched', () => {
   const hero = createPlayerRig(new THREE.Scene());
   hero.setGuarding(true);

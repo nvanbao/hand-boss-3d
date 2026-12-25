@@ -10,7 +10,7 @@ export const SKILL_CATALOG = [
     slot: 'attack',
     icon: '✌',
     name: 'Plasma Bolt',
-    desc: 'Cầu năng lượng cyan cơ bản (45 DMG • CD 0.5s)',
+    desc: 'Liên kiếm của Bạch Hồ hoặc nỏ sét của Lôi Ưng.',
     cost: 0,
     unlockHint: 'Mặc định',
     cooldown: 0.5
@@ -20,7 +20,7 @@ export const SKILL_CATALOG = [
     slot: 'attack',
     icon: '⚡',
     name: 'Thunder Barrage',
-    desc: 'Bắn 3 tia sét liên hoàn (72 DMG • CD 0.55s)',
+    desc: 'Tăng 24% sát thương vũ khí. Nỏ sét bắn thành chùm ba tia.',
     cost: 100,
     unlockHint: 'Hạ Boss 1 lần hoặc 100 Cores',
     cooldown: 0.55

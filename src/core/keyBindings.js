@@ -1,7 +1,7 @@
 const storageKey = 'handboss.keys.v1';
 export const labels = {
   UP:'Tiến', DOWN:'Lùi', LEFT:'Trái', RIGHT:'Phải', DASH:'Lướt',
-  DOUBLE_PINCH:'Bắn', DOUBLE_FIST:'Đỡ', DOUBLE_OPEN_PALM:'Tuyệt chiêu', SLASH:'Chém'
+  DOUBLE_PINCH:'Tấn công', DOUBLE_FIST:'Đỡ', DOUBLE_OPEN_PALM:'Tuyệt chiêu', SLASH:'Đòn mạnh'
 };
 export const defaults = {
   UP:'KeyW', DOWN:'KeyS', LEFT:'KeyA', RIGHT:'KeyD', DASH:'ShiftLeft',

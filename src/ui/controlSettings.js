@@ -14,7 +14,7 @@ export function createControlSettings(panel, bindings, onChange, onExit, onRecen
         <button type="button" data-center>Đặt lại tâm</button>
         <p>Giữ tay yên đến khi vòng xanh xuất hiện. Giơ ✌ để di chuyển, khép ngón để dừng. Chấm nhỏ bám theo lòng bàn tay.</p>
         <p>Nâng tiến, hạ lùi. Từ tâm, hất nhanh để lướt.</p>
-        <p>✌ Kéo bắn · ✊ Búa đỡ · 🖐 Bao tung chiêu. Vung nhanh tay kéo để chém.</p>
+        <p>✌ Kéo để đánh · ✊ Búa để đỡ · 🖐 Bao tung chiêu. Vung nhanh chữ V để chém mạnh hoặc bắn loạt.</p>
       </div>
       <div class="settings-presets">
         <button type="button" data-right>Thuận phải · Mặc định</button>

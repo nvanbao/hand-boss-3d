@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { createAwakenedForm } from './characters/awakenedForm.js';
+import { createBossMotion } from './characters/bossMotion.js';
 import { createStoneTitan } from './characters/stoneTitan.js';
 import { createFrostSerpent } from './characters/frostSerpent.js';
 import { createStormLord } from './characters/stormLord.js';
@@ -23,6 +25,9 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
   const { accent, strength, flash } = material.uniforms;
   const halo = createEclipseHalo(oni,material);
   const forms = new Map();
+  const awakenings=new Map();
+  const motion=createBossMotion();
+  let mantle=null, preview=0;
   let beast = null;
   const warning = addFooting(group,1.041,0xff304a);
   const shield = new THREE.Group();
@@ -46,6 +51,11 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
 
   function update(dt) {
     time += dt;
+    if(preview>0){
+      preview=Math.max(0,preview-dt);
+      progress=1-preview/.93;
+      if(!preview){ state='attack'; timer=.37; motion.launch(timer); progress=0; }
+    }
     if (timer > 0) {
       timer = Math.max(0,timer-dt);
       if (!timer && state !== 'defeat') state = 'idle';
@@ -58,6 +68,10 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
     windup = approach(windup,tell ? .364+.636*progress : 0,11,dt);
     const breath = Math.sin(time*(2.16+rage));
     const pulse = .5+.5*Math.sin(time*(6+progress*23));
+    const action=motion.update(beast?.root || oni,dt,windup,stunned || fallen);
+    const activeMaterial=beast?.material || material;
+    activeMaterial.uniforms.awakening.value=rage*(.81+.19*pulse);
+    mantle?.(time,rage,windup,action.hit);
     if (shield.visible) {
       shield.rotation.y -= dt*1.1;
       shield.rotation.x += dt*.55;
@@ -66,10 +80,10 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
     warning.material.opacity = .388+windup*pulse*.61;
     if (beast) {
       const uniforms = beast.material.uniforms;
-      uniforms.strength.value = 1.36+windup*pulse*1.64+.62*rage;
+      uniforms.strength.value = 1.36+windup*pulse*1.64+rage*(1.55+.68*pulse);
       uniforms.flash.value = Math.max(0,uniforms.flash.value-dt*4.7);
       uniforms.accent.value.copy(fire).lerp(molten,rage);
-      beast.update({time,dt,windup,rage,strike,fallen,stunned});
+      beast.update({time,dt,windup,rage,strike,fallen,stunned,action});
       return;
     }
     const bend = fallen ? 2.15 : .53+.059*breath+.29*windup+(stunned ? .84 : 0);
@@ -82,10 +96,12 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
     core.rotation.z += dt*(1.317+3*rage+windup*4);
 
     for (const {side,shoulder,elbow,hand,mantle} of arms) {
-      const lift = strike ? -1.48 : stunned || fallen ? .503 : -.22-windup*1.963;
+      const lead=side===action.side;
+      const lift=stunned || fallen ? .503 : -.22-windup*(lead ? 2.33 : 1.29)
+        -action.hit*(lead ? 1.43 : .68)-(strike ? .24 : 0);
       const flex = strike || fallen ? .141 : .537+.064*breath+.287*windup;
       shoulder.rotation.x = approach(shoulder.rotation.x,lift,14,dt);
-      shoulder.rotation.y = approach(shoulder.rotation.y,side*(strike ? -.487 : .143),15,dt);
+      shoulder.rotation.y = approach(shoulder.rotation.y,side*(.143+windup*.51-action.hit*(lead ? 1.04 : .48)),15,dt);
       shoulder.rotation.z = side*(.239+.082*rage+windup*.35);
       elbow.rotation.x = approach(elbow.rotation.x,-flex,14,dt);
       hand.rotation.y = side*(.29+.14*breath+.73*windup);
@@ -114,6 +130,8 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
     group,update,
     setBoss(stage) {
       group.name = stage.boss;
+      motion.reset();
+      preview=0;
       if (beast) beast.root.visible = false;
       oni.visible = stage.id === 'oni';
       if (!oni.visible && !forms.has(stage.id)) {
@@ -130,6 +148,10 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       }
       beast = forms.get(stage.id) || null;
       if (beast) beast.root.visible = true;
+      if(!awakenings.has(stage.id)) {
+        awakenings.set(stage.id,createAwakenedForm(beast?.root || oni,stage.id,beast?.material || material));
+      }
+      mantle=awakenings.get(stage.id);
       state = 'idle';
       enraged = false;
       rage = windup = progress = timer = 0;
@@ -138,7 +160,7 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       molten.setHex(
         stage.id === 'frost' ? 0x497ffc :
         stage.id === 'storm' ? 0x67e8f9 :
-        stage.id === 'void' ? 0xffd166 :
+        stage.id === 'void' ? 0xff72ee :
         0xff890e
       );
       warning.material.color.setHex(stage.color);
@@ -147,7 +169,17 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       group.scale.setScalar(celestial ? 2.06 : stage.id==='sand' ? 2.21 : 2.45);
       update(0);
     },
-    setState(next,seconds=0) {
+    previewAttack(){
+      state='telegraph';
+      timer=progress=0;
+      preview=.93;
+      motion.prepare('laser');
+    },
+    setState(next,seconds=0,kind='') {
+      preview=0;
+      if(next==='telegraph') motion.prepare(kind);
+      if(next==='attack') motion.launch(seconds);
+      if(next==='idle') motion.reset();
       state = next;
       timer = seconds;
       if (next !== 'telegraph') progress = 0;

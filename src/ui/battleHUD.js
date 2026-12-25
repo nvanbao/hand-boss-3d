@@ -287,7 +287,8 @@ export function createBattleHUD({
       roles.classList.toggle('swapped',bindings.swapped);
       clashHud.querySelector('.clash-title').textContent = hands
         ? 'ĐỌ CHƯỞNG · Xòe tay chiến đấu' : 'ĐỌ CHƯỞNG · Giữ Ult hoặc '+bindings.name('DOUBLE_OPEN_PALM');
-      const actions = {DOUBLE_PINCH:'Bắn',DOUBLE_FIST:'Đỡ',DOUBLE_OPEN_PALM:'Ult',SLASH:'Chém',DASH:'Lướt'};
+      const fox=campaign.hero.id==='fox';
+      const actions = {DOUBLE_PINCH:fox ? 'Liên kiếm' : 'Bắn nỏ',DOUBLE_FIST:'Đỡ',DOUBLE_OPEN_PALM:'Ult',SLASH:fox ? 'Trọng kiếm' : 'Bắn loạt',DASH:'Lướt'};
       for (const button of hudEl.querySelectorAll('[data-action]')) {
         const id = button.dataset.action;
         const label = actions[id]+' · '+bindings.name(id);
@@ -391,11 +392,12 @@ export function createBattleHUD({
       const sign = ({DOUBLE_PINCH:'✌ Kéo',DOUBLE_FIST:'✊ Búa',DOUBLE_OPEN_PALM:'🖐 Bao'})[vision.rawGesture];
       moveRole.textContent = !vision.moveState ? 'Đưa tay vào đây' :
         !vision.centerReady ? 'Giữ yên để khóa tâm' : vision.moveState==='VICTORY' ? '✌ Điều hướng' : 'Đã khóa tâm';
-      hitRole.textContent = sign || (vision.attackIndex<0 ? 'Đưa tay vào đây' : '✌ Bắn · ✊ Đỡ');
+      const attackLabel=campaign.hero.id==='fox' ? 'Chém' : 'Bắn nỏ';
+      hitRole.textContent = sign || (vision.attackIndex<0 ? 'Đưa tay vào đây' : '✌ '+attackLabel+' · ✊ Đỡ');
       if (handMode) {
         live.textContent = pickup ? 'Đang thu vật phẩm' : !vision.handsDetected ? 'Mỗi bên một tay' :
           vision.attackIndex<0 ? 'Thiếu tay chiến đấu' :
-          ({DOUBLE_PINCH:'✌ Kéo · Bắn',DOUBLE_FIST:'✊ Búa · Đỡ',DOUBLE_OPEN_PALM:'🖐 Bao · Ult'})[vision.activeGesture] || (vision.chargeProgress ? 'Tụ lực '+Math.round(vision.chargeProgress*100)+'%' : 'Chờ cử chỉ');
+          ({DOUBLE_PINCH:'✌ Kéo · '+attackLabel,DOUBLE_FIST:'✊ Búa · Đỡ',DOUBLE_OPEN_PALM:'🖐 Bao · Ult'})[vision.activeGesture] || (vision.chargeProgress ? 'Tụ lực '+Math.round(vision.chargeProgress*100)+'%' : 'Chờ cử chỉ');
         handDash.textContent = '✌ '+(combat.dashCooldown > 0 ? combat.dashCooldown.toFixed(1)+'s' : 'Hất né');
         handUlt.textContent = '🖐 '+(combat.ultCd > 0 ? combat.ultCd.toFixed(1)+'s' : 'Ult');
       }

@@ -159,7 +159,7 @@ export function createVoidEmperor(parent) {
     });
     return {arm,orb,fan,side};
   });
-  return {root,head,core,material,update({time,dt,windup,rage,strike,fallen,stunned}) {
+  return {root,head,core,material,update({time,dt,windup,rage,strike,fallen,stunned,action}) {
     trunk.position.y=approach(trunk.position.y,fallen ? .54 : stunned ? 1.43 : 1.71+.082*Math.sin(time*2.1),8,dt);
     trunk.rotation.x=approach(trunk.rotation.x,fallen ? 1.19 : strike ? .218 : -.09*windup,9,dt);
     head.rotation.y=Math.sin(time*1.19)*.123;
@@ -167,10 +167,11 @@ export function createVoidEmperor(parent) {
     outer.rotation.z-=dt*(.109+.354*rage+windup*.703);
     inner.rotation.z+=dt*(.205+.592*rage+windup);
     for(const {arm,orb,fan,side} of sleeves) {
-      arm.rotation.z=approach(arm.rotation.z,side*(.08+.064*Math.sin(time*2)+.51*windup),8,dt);
-      arm.rotation.x=approach(arm.rotation.x,strike ? -.966 : 0,12,dt);
+      arm.rotation.z=approach(arm.rotation.z,side*(.08+.064*Math.sin(time*2)+(action.lift ? 1.16 : .68)*windup-.33*action.hit),8,dt);
+      arm.rotation.x=approach(arm.rotation.x,-1.13*action.hit-.26*windup,19,dt);
+      arm.rotation.y=side*(.34*windup-action.hit*.78);
       orb.position.y=.14+.046*Math.sin(time*3+side);
-      orb.scale.setScalar(1+windup*.52);
+      orb.scale.setScalar(1+windup*.98-.43*action.hit);
       fan.rotation.z=side*(.077*Math.sin(time*1.53)+.239*rage+.16*windup);
       fan.scale.y=1+.21*rage;
     }

@@ -55,8 +55,21 @@
 .realm-profile h2 {
   color: #fff7e5;
   margin: 0;
-  font: 700 clamp(2rem,4.68dvw,5rem)/1.15 Georgia,serif;
-  letter-spacing: -.075rem;
+  font-family: "Segoe UI", system-ui, "Noto Sans", Arial, sans-serif;
+  font-size: clamp(2rem,4.2dvw,4.6rem);
+  font-weight: 800;
+  line-height: 1.23;
+  letter-spacing: normal;
+}
+.is-awake .realm-profile b {
+  color: #ffab70;
+  border-left: .2rem solid currentColor;
+  padding-left: .65rem;
+}
+.show-boss [data-preview][aria-pressed="true"] {
+  background: #66261d;
+  border-color: #ffb575;
+  color: #fff1ce;
 }
 .realm-profile p {
   color: #d6def0;

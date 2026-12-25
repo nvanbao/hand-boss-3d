@@ -8,9 +8,9 @@ Game 3D đấu Boss bằng hai tay qua camera, bàn phím hoặc cảm ứng. Tr
 
 * Giữ mỗi tay ở một nửa khung hình. Để tay yên khoảng 0,2 giây để khóa tâm tại lòng bàn tay. Vòng xanh là tâm cố định, chấm nhỏ chỉ vị trí tay hiện tại. Tay trái giơ chữ V rồi dịch theo tám hướng. Nâng để tiến, hạ để lùi. Khép ngón để dừng. Tâm giữ nguyên kể cả khi mất dấu tay. Để đổi tâm, chọn **Cài đặt → Đặt lại tâm** rồi đưa tay về vị trí thoải mái.
 * Hất nhanh chữ V từ tâm để lướt theo hướng đang hất. Trở về tâm trước lần tiếp theo. Thời gian miễn sát thương là 0,25 giây, hồi chiêu 1,6 giây.
-* Tay phải chơi kéo–búa–bao. ✌ Kéo để bắn, ✊ Búa để đỡ, 🖐 Bao để tung chiêu hoặc đọ chưởng. Vung nhanh chữ V của tay chiến đấu để chém. Có thể di chuyển và đánh cùng lúc.
+* Tay phải chơi kéo–búa–bao. ✌ Kéo để đánh, ✊ Búa để đỡ, 🖐 Bao để tung chiêu hoặc đọ chưởng. Vung nhanh chữ V của tay chiến đấu để ra đòn mạnh. Có thể di chuyển và đánh cùng lúc.
 
-**Phím / cảm ứng** vào trận ngay, không mở camera hoặc tải mô hình. Dùng WASD, phím mũi tên hoặc cần ảo để đi. Shift để lướt, J để bắn, K để đỡ, L để tung chiêu và Space để chém. Khi đọ chưởng, giữ L hoặc nút Ult.
+**Phím / cảm ứng** vào trận ngay, không mở camera hoặc tải mô hình. Dùng WASD, phím mũi tên hoặc cần ảo để đi. Shift để lướt, J để đánh, K để đỡ, L để tung chiêu và Space để ra đòn mạnh. Khi đọ chưởng, giữ L hoặc nút Ult.
 
 **⚙ Cài đặt** cho phép đảo vai hai tay, chọn bố cục thuận trái hoặc thuận phải và gán phím riêng. Chọn thao tác rồi nhấn phím mới. Nếu phím đã dùng, hai thao tác sẽ hoán đổi. Cài đặt được lưu trên trình duyệt khi bộ nhớ cho phép. Mở Cài đặt trong trận để tạm dừng hoặc rời trận và đổi chế độ.
 
@@ -18,10 +18,10 @@ Game 3D đấu Boss bằng hai tay qua camera, bàn phím hoặc cảm ứng. Tr
 
 Dùng hai mũi tên dưới mô hình để chọn nhân vật. **Xem Boss** mở đồ giám cả năm màn, kể cả các màn chưa mở khóa. Chọn biểu tượng hoặc dùng mũi tên, kéo để xoay, bấm **Biến hình** để xem trạng thái cuồng nộ. **Quay lại** giữ nguyên màn đang chọn. Nút chọn màn chỉ hoạt động khi đã mở khóa.
 
-* **Bạch Hồ** dùng Hồ Ảnh, phóng một nhát chém gây 44 sát thương khi lướt trong tầm.
-* **Lôi Ưng** dùng Lôi Kích, mỗi ba phát bắn thường trúng đích gọi sét gây thêm 54 sát thương và hồi tối đa 6 HP.
+* **Bạch Hồ · 200 HP** dùng kiếm. Giữ Kéo hoặc J để tự áp sát, chém thuận, chém ngược rồi bổ xuống. Nhát thứ ba tăng 43% sát thương. Đối thủ thoát khỏi tầm kiếm trước lúc chạm sẽ né được đòn. Tự điều hướng hoặc lướt để ngắt áp sát. Hồ Ảnh gây 44 sát thương khi lướt trong tầm.
+* **Lôi Ưng · 125 HP** bắn nỏ từ xa. Mỗi ba phát trúng đích, Lôi Kích gọi sét gây thêm 54 sát thương và hồi tối đa 6 HP.
 
-Đi theo mũi tên để tiếp cận mục tiêu gần nhất. Có thể bắn và tung tuyệt chiêu từ xa. Vòng xanh lá báo đã vào tầm chém và Hồ Ảnh. Mỗi đợt có hai hoặc ba quái gồm bọ giáp, dơi lửa và hộ vệ. Quái đuổi theo và bắn vào vùng đỏ đã đánh dấu. Có thể di chuyển tới vòng vàng bao quanh sân săn (bán kính 6,3 m). Khi Boss xuất hiện, vùng phía sau Boss được giới hạn để tránh đi xuyên qua nhân vật.
+Đi theo mũi tên để tiếp cận mục tiêu gần nhất. Cả hai nhân vật có thể tung tuyệt chiêu từ xa. Vòng xanh lá báo đã vào tầm chém và Hồ Ảnh. Mỗi đợt có hai hoặc ba quái gồm bọ giáp, dơi lửa và hộ vệ. Quái đuổi theo và bắn vào vùng đỏ đã đánh dấu. Có thể di chuyển tới vòng vàng bao quanh sân săn (bán kính 6,3 m). Khi Boss xuất hiện, vùng phía sau Boss được giới hạn để tránh đi xuyên qua nhân vật.
 
 Sau mỗi đợt, đến gần vật phẩm để nhặt sớm hoặc chờ tối đa 2 giây để vật phẩm tự bay về. Thanh vàng báo tiến độ thu vật phẩm. Nhặt món cuối để gọi Boss.
 
@@ -39,7 +39,15 @@ Thắng để mở khóa và lưu màn kế tiếp trên trình duyệt. **Đấ
 
 ### Ngũ cảnh
 
-Gió cuốn cát ở Cồn Tro, tuyết rơi trên Cầu Băng, dung nham chảy quanh Thành Đỏ. Lôi Đài có mưa và sấm sét. Hư Không có nhật thực và tinh tú xoay quanh sân. Các hiệu ứng thời tiết chỉ tạo bối cảnh. Vùng đánh dấu đỏ trên sân báo nơi sắp nhận sát thương. Vạch trên thanh máu Boss đánh dấu lúc chuyển sang cuồng nộ ở mức 35%.
+Gió cuốn cát ở Cồn Tro, tuyết rơi trên Cầu Băng, dung nham chảy quanh Thành Đỏ. Lôi Đài có mưa và sấm sét. Hư Không có nhật thực và tinh tú xoay quanh sân. Các hiệu ứng thời tiết chỉ tạo bối cảnh. Vùng đánh dấu đỏ trên sân báo nơi sắp nhận sát thương. Vạch trên thanh máu Boss đánh dấu lúc chuyển sang cuồng nộ ở mức 35%. Lúc này giáp Boss phát sáng và mở thêm chi tiết riêng. Sát thương tăng 42%, thời gian nghỉ giữa hai chiêu giảm từ 0,96 xuống 0,48 giây. Boss hoàn tất đòn đang báo trước khi mở chuỗi mới.
+
+| Boss | HP | Chiêu mở đầu khi cuồng nộ |
+| --- | --- | --- |
+| Thạch Vương | 1.650 | Sơn băng |
+| Băng Xà | 2.100 | Băng ngục |
+| Dạ Xoa | 2.900 (đấu nhanh 2.000) | Hỏa ngục |
+| Lôi Thần | 3.600 | Tam lôi |
+| Hư Vô Đế | 4.500 | Nhật thực |
 
 ### Né đòn của Dạ Xoa
 
@@ -51,7 +59,8 @@ Boss khóa vị trí khi vùng đỏ xuất hiện. Ra khỏi vùng đó trướ
 | Tia hủy diệt | Né ngang khỏi dải dọc. |
 | Mưa thiên thạch | Tìm khoảng trống giữa ba vòng tròn. |
 | Địa chấn | Tiến hoặc lùi ra khỏi dải ngang. |
-| Thập tự diệt | Khi Boss còn dưới 50% máu, lướt chéo qua cả hai dải. |
+| Hỏa ngục | Lướt dọc khỏi vòng lửa, tránh hai dải ở hai bên. |
+| Thập tự diệt | Lướt chéo qua cả hai dải. |
 
 ## 1. Quy tắc Kiến trúc Dự án (BẮT BUỘC)
 

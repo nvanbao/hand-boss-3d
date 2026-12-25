@@ -41,6 +41,22 @@ test('stone and frost mark different escape routes',()=>{
   assert.ok(!inDanger(shards,{x:1.45,z:1}));
 });
 
+test('each awakening opens with its own move, increases damage and reduces recovery',()=>{
+  const player={x:0,z:1};
+  const specials=['upheaval','glacier','inferno','tempest','eclipse'];
+  for (const [i,stage] of stages.entries()) {
+    const cycle=rage=>Array.from({length:8},(_,j)=>planAttack(j,rage,player,stage.id));
+    const base=cycle(false), fury=cycle(true);
+    assert.equal(fury[0].id,specials[i]);
+    assert.ok(!base.some(a=>a.id===specials[i]));
+    assert.ok(new Set(fury.map(a=>a.id)).size>new Set(base.map(a=>a.id)).size);
+    const common=base.find(a=>fury.some(b=>a.id===b.id));
+    const powered=fury.find(a=>a.id===common.id);
+    assert.ok(powered.damage>common.damage && powered.windup<common.windup);
+    assert.equal(powered.recovery,common.recovery/2);
+  }
+});
+
 test('skills are exclusive and charge resets between hunts',()=>{
   let hp = 0, damage = 0;
   const noop = ()=>{};
@@ -56,7 +72,7 @@ test('skills are exclusive and charge resets between hunts',()=>{
   assert.equal(damage,44+60+54);
 });
 
-test('stationary and moving hunts survive wave transitions and lead to winnable bosses', t=>{
+test('auto-approach and manual hunts survive wave transitions and lead to winnable bosses', t=>{
   globalThis.window = {};
   t.after(()=>{ delete globalThis.window; });
   const scene = new THREE.Scene();
@@ -92,7 +108,7 @@ test('stationary and moving hunts survive wave transitions and lead to winnable 
     let tookHit = false, collecting = false;
     for (let frame=0;frame<500 && scout.root.visible;frame++) {
       if (i===0) {
-        // Keep firing without a steering hand. The first wave must retaliate
+        // Hold the sword combo without a steering hand. The first wave must retaliate
         // and the dropped fang must not leave the match stuck at zero HP.
         const info = tick();
         tookHit ||= info.playerHp<info.playerMaxHp;
@@ -109,11 +125,23 @@ test('stationary and moving hunts survive wave transitions and lead to winnable 
     }
     assert.equal(scout.root.visible,false);
     assert.equal(bossRig.group.visible,true);
-    let info;
-    for (let frame=0;frame<300 && !result && info?.bossHp !== 0;frame++) info = tick();
+    const mantle=bossRig.group.getObjectByName('ascension-'+stages[i].id);
+    assert.equal(mantle.visible,false);
+    const threshold=Math.floor(stages[i].hp*35/100);
+    let info, reachedRage=false, transformed=false;
+    for (let frame=0;frame<450 && !result && info?.bossHp !== 0;frame++) {
+      info = tick();
+      if (!reachedRage && info.bossHp<=threshold) {
+        assert.equal(info.bossHp,threshold);
+        reachedRage=true;
+      }
+      transformed ||= mantle.visible;
+    }
+    assert.ok(reachedRage && transformed);
     if (i<4) {
       info = tick();
-      assert.equal(info?.objective,'🎁 Mở Rương kho báu');
+      // Closing to sword range can leave the hero inside the chest trigger.
+      assert.ok(['🎁 Mở Rương kho báu','🌀 Vào Cổng Truyền Tống'].includes(info?.objective));
       // Walk to the chest, then into the teleport portal (zero clicking!).
       for (let f=0;f<100 && info?.objective==='🎁 Mở Rương kho báu';f++) {
         info = tick({x:-playerRig.group.position.x,z:-1.55-playerRig.group.position.z});

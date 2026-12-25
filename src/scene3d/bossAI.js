@@ -50,6 +50,10 @@ export function createBossAI(handlers = {}) {
     },
     update(dt, enraged, target, boss) {
       if (!running) return;
+      // React quickly to awakening, without cancelling a marked hit or a stun.
+      if (enraged && !phaseTwo && (state === 'idle' || state === 'recover')) {
+        timer = Math.min(timer,.14);
+      }
       timer -= dt;
       if (state === 'telegraph') {
         handlers.onTelegraphTick?.(Math.min(1,1-timer/attack.windup));

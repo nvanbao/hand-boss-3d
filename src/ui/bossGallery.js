@@ -38,12 +38,21 @@ export function createBossGallery(el,campaign,preview,back) {
     el.style.setProperty('--realm',crest.tint);
     buttons.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===current)));
     pane.querySelector('small').textContent='0'+(current+1)+' / 05   ·   '+stage.area;
-    pane.querySelector('h2').textContent=stage.boss;
-    pane.querySelector('b').textContent=crest.title+' · '+stage.hp+' HP · '+stage.count+' đợt';
-    pane.querySelector('p').textContent=crest.tip;
+    pane.querySelector('h2').textContent=stage.boss.normalize('NFC');
+    phase(false);
     choose.disabled=locked;
     choose.textContent=locked ? 'Hạ '+stages[current-1].boss+' để mở' : 'Chọn '+stage.area;
     preview(stage);
+  }
+  function phase(on) {
+    const stage=stages[current], crest=heraldry[stage.id];
+    const special={sand:'Sơn băng',frost:'Băng ngục',oni:'Hỏa ngục',storm:'Tam lôi',void:'Nhật thực'};
+    pane.classList.toggle('is-awake',on);
+    pane.querySelector('b').textContent=on
+      ? 'CUỒNG NỘ · 35% HP · '+special[stage.id]
+      : crest.title+' · '+stage.hp+' HP · '+stage.count+' đợt';
+    pane.querySelector('p').textContent=on
+      ? 'Sát thương tăng 42%, thời gian nghỉ giữa hai chiêu giảm một nửa. '+crest.tip : crest.tip;
   }
   choose.onclick=()=>{
     if(current>campaign.unlocked) return;
@@ -52,6 +61,7 @@ export function createBossGallery(el,campaign,preview,back) {
   };
   pane.querySelector('[data-back]').onclick=back;
   return {
+    phase,
     open:()=>show(stages.findIndex(s=>s.id===campaign.stage.id)),
     cycle:direction=>show(current+direction)
   };

@@ -1,14 +1,14 @@
 export const stages = [
-  { id:'sand', area:'Cồn Tro', boss:'Thạch Vương', hp:1200, count:3, color:0xffbf58 },
-  { id:'frost', area:'Cầu Băng', boss:'Băng Xà', hp:1600, count:4, color:0x64faff },
-  { id:'oni', area:'Thành Đỏ', boss:'Dạ Xoa', hp:2200, count:5, color:0xff3958 },
-  { id:'storm', area:'Lôi Đài', boss:'Lôi Thần', hp:2800, count:5, color:0x9d7dff },
-  { id:'void', area:'Hư Không', boss:'Hư Vô Đế', hp:3600, count:6, color:0xffd166 }
+  { id:'sand', area:'Cồn Tro', boss:'Thạch Vương', hp:1650, count:3, color:0xffbf58 },
+  { id:'frost', area:'Cầu Băng', boss:'Băng Xà', hp:2100, count:4, color:0x64faff },
+  { id:'oni', area:'Thành Đỏ', boss:'Dạ Xoa', hp:2900, count:5, color:0xff3958 },
+  { id:'storm', area:'Lôi Đài', boss:'Lôi Thần', hp:3600, count:5, color:0x9d7dff },
+  { id:'void', area:'Hư Không', boss:'Hư Vô Đế', hp:4500, count:6, color:0xffd166 }
 ];
-export const quick = { ...stages[2], area:'Đấu nhanh', hp:1600, count:0 };
+export const quick = { ...stages[2], area:'Đấu nhanh', hp:2000, count:0 };
 export const heroes = [
-  { id:'fox', name:'Bạch Hồ', skill:'Hồ Ảnh', maxHp:140, shotDmg:38, shotCd:0.55, slashDmg:92, hint:'Cận chiến máu trâu (140 HP) · Lướt chém cực đau.' },
-  { id:'hawk', name:'Lôi Ưng', skill:'Lôi Kích', maxHp:85, shotDmg:58, shotCd:0.42, slashDmg:58, hint:'Xạ thủ sấm sét (85 HP) · Bắn xa nhanh & mạnh.' }
+  { id:'fox', name:'Bạch Hồ', skill:'Hồ Ảnh', maxHp:200, shotDmg:84, shotCd:.46, slashDmg:116, hint:'200 HP · Giữ đánh để áp sát và liên hoàn kiếm.' },
+  { id:'hawk', name:'Lôi Ưng', skill:'Lôi Kích', maxHp:125, shotDmg:58, shotCd:.42, slashDmg:68, hint:'125 HP · Nỏ sét tầm xa, phát thứ ba gọi sét và hồi máu.' }
 ];
 
 const saveKey = 'handboss.hunt.v1';

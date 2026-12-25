@@ -72,7 +72,8 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     controls.querySelectorAll('[data-cycle]').forEach((button,i)=>{
       button.setAttribute('aria-label',(index ? 'Boss' : 'Nhân vật')+(i ? ' tiếp theo' : ' trước'));
     });
-    action.textContent = index ? 'Biến hình' : 'Vung kiếm';
+    action.textContent = index ? 'Biến hình' : campaign.hero.id==='fox' ? 'Vung kiếm' : 'Giương nỏ';
+    action.setAttribute('aria-pressed','false');
     el.classList.toggle('show-boss',Boolean(index));
     el.querySelector('.intro-content').scrollTop=0;
   }
@@ -89,9 +90,13 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
       transformed = !transformed;
       bossRig.setEnraged(transformed);
       environment.setEnraged(transformed);
+      gallery.phase(transformed);
+      if(transformed) bossRig.previewAttack();
+      else bossRig.setState('idle');
+      action.setAttribute('aria-pressed',String(transformed));
       action.textContent = transformed ? 'Hoàn nguyên' : 'Biến hình';
     } else {
-      playerRig.setState('slash',.77);
+      playerRig.setState(campaign.hero.id==='fox' ? 'slash' : 'attack',.64);
     }
   });
 

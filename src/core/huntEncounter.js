@@ -1,9 +1,11 @@
 import { createScoutHunt, reach, pickupRange } from './scoutHunt.js';
-import { playAttack, playSlash, playTelegraph, playUltimateBeam } from '../audio/skillSFX.js';
+import { createHeroAttack } from './heroAttack.js';
+import { playTelegraph, playUltimateBeam } from '../audio/skillSFX.js';
 
 export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,beginBoss,collect,onHit}) {
   const patrol = createScoutHunt();
-  let stage, active = false, attackCd, ultCd, slashCd;
+  const weapon=createHeroAttack({playerRig,vfx,skills});
+  let stage,hero,active=false,ultCd;
 
   function hit(amount) {
     if (!active || patrol.drop) return;
@@ -14,6 +16,7 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
     if (outcome === 'hit') return;
     vfx.spawnDash(pos);
     if (outcome === 'drop') {
+      weapon.reset();
       vfx.danger.clear();
       vfx.sliceBossProjectiles();
       hud.showBanner('Hết quái · '+patrol.drop.name+' · '+patrol.drop.effect,'parry',1250);
@@ -22,21 +25,24 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
 
   return {
     get active() { return active; },
+    get enemy(){ return patrol.drop ? null : patrol.position; },
     get position() { return patrol.position; },
     hitDirect: hit,
     stop() {
       active = false;
       scout?.hide();
     },
-    start(next) {
+    start(next,selected) {
       stage = next;
-      attackCd = ultCd = slashCd = 0;
+      hero = selected;
+      weapon.reset();
+      ultCd=0;
       active = !!stage.count;
       scout?.hide();
       if (active) {
         patrol.start(stage);
         scout.update(0,patrol,playerRig.group.position,false,stage.color);
-        hud.showBanner('Đợt 1/'+stage.count+' · Bắn từ xa · Vào vòng để chém','parry',2200);
+        hud.showBanner('Đợt 1/'+stage.count+(hero.id==='fox' ? ' · Giữ đánh để áp sát' : ' · Giữ đánh để bắn nỏ'),'parry',2200);
       }
     },
     update(dt,pose,gesture,slash,equipped) {
@@ -70,10 +76,8 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
         vfx.danger.impact();
         if (event.hit) hurt(8,blocking);
       }
-      attackCd = Math.max(0,attackCd-dt);
       ultCd = Math.max(0,ultCd-dt);
-      slashCd = Math.max(0,slashCd-dt);
-      const attackMaxCd = equipped.attack.cooldown || .5;
+      const attackMaxCd = hero.shotCd;
       const ultMaxCd = equipped.ultimate.cooldown || 8;
       const targetBeforeHit = patrol.position;
       if (active && !patrol.drop) {
@@ -83,24 +87,13 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
         const from = playerRig.getAnchor('front');
         if (near && pose.started) skills.dash(target,hit);
         if (targetBeforeHit === patrol.position && !patrol.drop) {
-          if (near && slash && !slashCd) {
-            slashCd = .34;
-            playSlash();
-            playerRig.setState('slash',.38);
-            vfx.spawnSlashArc(from,target,0);
-            hit(70);
-          } else if (gesture === 'DOUBLE_PINCH' && !attackCd) {
-            attackCd = attackMaxCd;
-            playerRig.setState('attack',.28);
-            if (equipped.attack.id === 'thunder_barrage') {
-              vfx.spawnThunderBarrage(from,target);
-              hit(skills.shot(target,72));
-            } else {
-              vfx.spawnAttackBolt(from,target);
-              hit(skills.shot(target,45));
-            }
-            playAttack();
-          } else if (gesture === 'DOUBLE_OPEN_PALM' && !ultCd) {
+          weapon.update(dt,{
+            hero,target:targetBeforeHit,anchor:()=>scout.anchor(),range:()=>patrol.distance(pose),
+            reach,active:gesture,heavy:slash,equipped,
+            valid:()=>active && !patrol.drop && patrol.position===targetBeforeHit,
+            impact:hit
+          });
+          if (gesture === 'DOUBLE_OPEN_PALM' && !ultCd) {
             ultCd = ultMaxCd;
             playerRig.setState('ultimate',.65);
             playUltimateBeam();
@@ -117,10 +110,10 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
       const label = patrol.drop ? 'Hút '+patrol.drop.name : patrol.position.name+' ×'+patrol.remaining;
       const hint = patrol.drop
         ? (patrol.wave===stage.count ? 'Sắp gặp Boss' : 'Sắp sang đợt mới')
-        : (distance>range ? direction+' Bắn xa' : 'Cận chiến');
+        : (distance>range ? direction+(hero.id==='fox' ? ' Áp sát' : ' Bắn xa') : 'Cận chiến');
       return {
         pickupSeconds:patrol.pickupSeconds, pickupProgress:patrol.pickupProgress,
-        bossHp:event?.boss ? stage.hp : patrol.position.hp, bossMaxHp:event?.boss ? stage.hp : patrol.position.maxHp, attackCd,attackMaxCd,ultCd,ultMaxCd,
+        bossHp:event?.boss ? stage.hp : patrol.position.hp, bossMaxHp:event?.boss ? stage.hp : patrol.position.maxHp, attackCd:weapon.cooldown,attackMaxCd,ultCd,ultMaxCd,
         guarding:blocking,chargeProgress:0,equipped,dashCooldown:pose.cooldown,
         objective:active ? 'Đợt '+patrol.wave+'/'+stage.count+' · '+label+' · '+hint : stage.boss
       };
