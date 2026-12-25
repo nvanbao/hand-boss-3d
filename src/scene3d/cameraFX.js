@@ -18,6 +18,9 @@ export function createCameraFX(camera) {
   let model = null;
   let detail = null;
   let lastViewKey = '';
+  let finisherTimer = 0;
+  let finisherDuration = 0;
+  const finisherCenter = new THREE.Vector3(0.35, 2.2, -4.5);
   const spiritView=createSpiritFraming(camera);
 
   const targetPos = new THREE.Vector3(0, 4.1, 10.6);
@@ -44,8 +47,17 @@ export function createCameraFX(camera) {
     },
     setMode(nextMode) {
       mode = nextMode;
-      if(['INTRO','RESULT','CLASH'].includes(mode)) spiritView.clear();
+      if(['INTRO','RESULT','CLASH'].includes(mode)) {
+        spiritView.clear();
+        if (mode !== 'RESULT') finisherTimer = 0;
+      }
       if (nextMode !== 'INTRO') clearOffset();
+    },
+    triggerFinisher(duration = 1.2, center = null) {
+      finisherDuration = Math.max(0.4, duration);
+      finisherTimer = finisherDuration;
+      if (center) finisherCenter.copy(center);
+      clearOffset();
     },
     setParallax(nx = 0, ny = 0) {
       parallaxX = Math.max(-1, Math.min(1, nx));
@@ -126,6 +138,23 @@ export function createCameraFX(camera) {
 
       // Guarantee no stale INTRO projection offset survives into battle/hunt/clash.
       clearOffset();
+
+      if (finisherTimer > 0) {
+        finisherTimer = Math.max(0, finisherTimer - safeDt);
+        const u = 1 - finisherTimer / Math.max(0.01, finisherDuration);
+        const angle = u * Math.PI * 2;
+        const radius = 10.6 - Math.sin(u * Math.PI) * 1.8;
+        targetPos.set(
+          finisherCenter.x + Math.sin(angle) * radius,
+          finisherCenter.y + 1.1 + Math.sin(u * Math.PI) * 1.6,
+          finisherCenter.z + Math.cos(angle) * radius
+        );
+        targetLook.copy(finisherCenter);
+        camera.position.lerp(targetPos, 0.35);
+        currentLook.lerp(targetLook, 0.45);
+        camera.lookAt(currentLook);
+        return;
+      }
 
       if (mode === 'INTRO') {
         targetPos.set(

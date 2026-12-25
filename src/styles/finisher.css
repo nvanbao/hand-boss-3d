@@ -1,0 +1,141 @@
+.finisher-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 42;
+  opacity: 0;
+  overflow: hidden;
+}
+.finisher-overlay.active {
+  opacity: 1;
+}
+
+.finisher-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #ffffff 0%, #72f3ff 42%, #1b0a2e 100%);
+  opacity: 0;
+}
+.finisher-overlay.hero-hawk .finisher-flash {
+  background: radial-gradient(circle, #ffffff 0%, #e879f9 42%, #110829 100%);
+}
+.finisher-overlay.hero-fox .finisher-flash {
+  background: radial-gradient(circle, #fff8dc 0%, #ff8c3b 42%, #240914 100%);
+}
+.finisher-overlay.active .finisher-flash {
+  animation: animeImpactFlash 0.34s ease-out forwards;
+}
+
+.finisher-lines {
+  position: absolute;
+  inset: -20%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 255, 255, 0.28) 0deg 2deg,
+    transparent 2deg 9deg
+  );
+  opacity: 0;
+  mix-blend-mode: screen;
+}
+.finisher-overlay.active .finisher-lines {
+  animation: animeSpeedSpin 1.2s ease-out forwards;
+}
+
+.finisher-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 11dvh;
+  background: rgba(5, 8, 20, 0.92);
+  transform: scaleY(0);
+}
+.finisher-bar.top { top: 0; transform-origin: top; }
+.finisher-bar.bottom { bottom: 0; transform-origin: bottom; }
+.finisher-overlay.active .finisher-bar {
+  animation: animeLetterbox 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.finisher-title {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) skewX(-8deg);
+  text-align: center;
+  display: grid;
+  gap: 0.25rem;
+  opacity: 0;
+  width: min(92dvw, 44rem);
+}
+.finisher-title small {
+  font: 800 clamp(0.7rem, 2vmin, 1.05rem)/1.1 system-ui, sans-serif;
+  letter-spacing: 0.28em;
+  color: #ffe8a3;
+  text-shadow: 0 0 0.8rem rgba(255, 196, 80, 0.85);
+}
+.finisher-title strong {
+  font: 900 clamp(2.1rem, 8.8vmin, 5.2rem)/1 system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+  text-shadow:
+    0 0 1.4rem rgba(114, 243, 255, 0.95),
+    0 0.28rem 0 rgba(10, 18, 38, 0.95);
+}
+.finisher-overlay.hero-fox .finisher-title strong {
+  text-shadow:
+    0 0 1.4rem rgba(255, 140, 56, 0.95),
+    0 0.28rem 0 rgba(36, 8, 16, 0.95);
+}
+.finisher-overlay.hero-hawk .finisher-title strong {
+  text-shadow:
+    0 0 1.4rem rgba(224, 121, 249, 0.95),
+    0 0.28rem 0 rgba(20, 8, 42, 0.95);
+}
+.finisher-overlay.active .finisher-title {
+  animation: animeTitleSlam 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.rhythm-beat-cue {
+  position: fixed;
+  top: 22dvh;
+  left: 50%;
+  transform: translateX(-50%) scale(0.8);
+  padding: 0.22rem 0.72rem;
+  border-radius: 99rem;
+  border: 0.08rem solid rgba(255, 224, 120, 0.92);
+  background: rgba(34, 22, 6, 0.82);
+  color: #ffe899;
+  font: 800 clamp(0.62rem, 1.5vmin, 0.86rem)/1.15 system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+  z-index: 30;
+  opacity: 0;
+}
+.rhythm-beat-cue.active {
+  animation: beatPop 0.42s ease-out forwards;
+}
+
+@keyframes animeImpactFlash {
+  0% { opacity: 0.98; }
+  35% { opacity: 0.6; }
+  100% { opacity: 0; }
+}
+@keyframes animeSpeedSpin {
+  0% { opacity: 0.9; transform: rotate(0deg) scale(1.25); }
+  100% { opacity: 0; transform: rotate(38deg) scale(1); }
+}
+@keyframes animeLetterbox {
+  0% { transform: scaleY(0); }
+  14%, 76% { transform: scaleY(1); }
+  100% { transform: scaleY(0); }
+}
+@keyframes animeTitleSlam {
+  0% { opacity: 0; transform: translate(-50%, -50%) skewX(-8deg) scale(1.75); }
+  16% { opacity: 1; transform: translate(-50%, -50%) skewX(-8deg) scale(1); }
+  78% { opacity: 1; transform: translate(-50%, -50%) skewX(-8deg) scale(1.04); }
+  100% { opacity: 0; transform: translate(-50%, -50%) skewX(-8deg) scale(0.96); }
+}
+@keyframes beatPop {
+  0% { opacity: 0; transform: translateX(-50%) scale(0.75); }
+  25% { opacity: 1; transform: translateX(-50%) scale(1.08); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-1.2dvh) scale(0.95); }
+}

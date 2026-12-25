@@ -4,6 +4,7 @@ import './styles/hud.css';
 import './styles/battle.css';
 import './styles/overlays.css';
 import './styles/controls.css';
+import './styles/finisher.css';
 import './pwa/register.js';
 
 import { createGameLoop } from './core/gameLoop.js';

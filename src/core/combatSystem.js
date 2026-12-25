@@ -16,6 +16,8 @@ import {
 import { createBeamClashSystem } from './beamClashSystem.js';
 import { createRealmUltimate } from './realmUltimate.js';
 import { createSpiritArts } from './spiritArts.js';
+import { createFinisherFX } from '../ui/finisherFX.js';
+import { arts } from './rageSystem.js';
 import { createRageSystem } from './rageSystem.js';
 import { createPlayerMovement, ARENA } from './playerMovement.js';
 import { inDanger } from './bossPatterns.js';
@@ -59,7 +61,10 @@ export function createCombatSystem({
   let wasGuarding = false;
   let slowMoTimer = 0;
   let ultCamTimer = 0;
+  let finisherPlayed = false;
+  let beatClock = 0;
   let combo = 0;
+  const finisherFX = createFinisherFX(typeof document !== 'undefined' ? document.querySelector('.arena-panel') || document.body : null);
   let comboTimer = 0;
   let parryCount = 0;
   let matchStartMs = performance.now();
@@ -268,11 +273,34 @@ export function createCombatSystem({
     }
 
     if (bossHp <= 0) {
-      slowMoTimer = 0.45;
+      const heroId = campaign?.hero?.id || 'fox';
+      if (!finisherPlayed && (spirit.transformed || variant === 'ultimate')) {
+        finisherPlayed = true;
+        slowMoTimer = 1.2;
+        cameraFX.triggerFinisher?.(1.2, bossRig.getAnchor('chest'));
+        finisherFX.trigger(arts[heroId]?.[2]?.name || 'KẾT LIỄU', heroId, 1250);
+        playClashBurst();
+      } else {
+        slowMoTimer = 0.45;
+      }
       vfx.spawnBossExplosion(bossRig.getAnchor('chest'));
       cameraFX.triggerShake(0.65, 0.5);
       bossRig.setState('defeat', 0);
       finishMatch('VICTORY');
+    } else if (
+      !finisherPlayed &&
+      spirit.transformed &&
+      bossHp / stage.hp <= 0.05 &&
+      (spiritHit || variant === 'attack' || variant === 'parry')
+    ) {
+      finisherPlayed = true;
+      slowMoTimer = 1.2;
+      const heroId = campaign?.hero?.id || 'fox';
+      cameraFX.triggerFinisher?.(1.2, bossRig.getAnchor('chest'));
+      finisherFX.trigger(arts[heroId]?.[2]?.name || 'KẾT LIỄU', heroId, 1250);
+      playClashBurst();
+      vfx.spawnBossExplosion(bossRig.getAnchor('chest'));
+      cameraFX.triggerShake(0.68, 0.5);
     }
   }
 
@@ -375,6 +403,9 @@ export function createCombatSystem({
     wasGuarding = false;
     slowMoTimer = 0;
     ultCamTimer = 0;
+    finisherPlayed = false;
+    beatClock = 0;
+    finisherFX.reset();
     combo = 0;
     comboTimer = 0;
     parryCount = 0;
@@ -473,6 +504,7 @@ export function createCombatSystem({
     isClashing: () => beamClash.isActive(),
     update(dt, visionState, slashState, spatialState, sealState) {
       if (slowMoTimer > 0) slowMoTimer = Math.max(0, slowMoTimer - dt);
+      beatClock += dt;
       const simDt = slowMoTimer > 0 ? dt * 0.25 : dt;
 
       const canMove = (matchState === 'PLAYING' || matchState === 'LOOTING') && !beamClash.isActive();
@@ -674,9 +706,12 @@ export function createCombatSystem({
             if (!heavy) aiDirector?.recordBasicAttack();
             const shielded=aiDirector?.isShielded();
             const crit=heavy && ['telegraph','stunned'].includes(bossAI.getState());
+            const beatPhase = beatClock % 0.62;
+            const onBeat = !shielded && (beatPhase < 0.13 || beatPhase > 0.49);
+            if (onBeat) finisherFX.triggerBeat();
             playHit();
             cameraFX.triggerShake(heavy ? .21 : .09,.13);
-            damageBoss(Math.round(amount*(shielded ? .23 : crit ? 1.45 : 1)),
+            damageBoss(Math.round(amount*(shielded ? .23 : crit ? 1.45 : 1)*(onBeat ? 1.2 : 1)),
               shielded ? 'player-hit' : crit ? 'parry' : 'attack');
           }
         });
