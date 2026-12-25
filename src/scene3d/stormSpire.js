@@ -36,19 +36,24 @@ export function createStormSpire(scene) {
 
   const rodTips = [];
   for (let i = 0; i < 8; i += 1) {
-    const a = (i / 8) * Math.PI * 2;
-    const x = Math.cos(a) * 14.5;
-    const z = Math.sin(a) * 14.5;
-    const h = 9 + (i % 2) * 3.5;
-    spire(x, -1, z, 1.15, h, 0x262946);
-    spire(x, h - 1.2, z, 0.45, 2.2, 0x818cf8);
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    const x = Math.cos(a) * 23;
+    const z = Math.sin(a) * 23;
+    // Keep the foreground camera corridor completely open so spires never slice across Lôi Thần!
+    if (z > 10 && Math.abs(x) < 14) continue;
+    const h = 11 + (i % 2) * 3.5;
+    spire(x, -1, z, 1.3, h, 0x262946);
+    spire(x, h - 1.2, z, 0.5, 2.4, 0x818cf8);
     rodTips.push(new THREE.Vector3(x, h + 0.8, z));
   }
 
   for (let i = 0; i < 40; i += 1) {
     const a = random() * Math.PI * 2;
-    const d = 22 + random() * 26;
-    spire(Math.cos(a) * d, -2, Math.sin(a) * d, 1.8 + random() * 2.4, 7 + random() * 16, 0x1b1f36);
+    const d = 28 + random() * 26;
+    const x = Math.cos(a) * d;
+    const z = Math.sin(a) * d;
+    if (z > 10 && Math.abs(x) < 18) continue;
+    spire(x, -2, z, 1.8 + random() * 2.4, 7 + random() * 16, 0x1b1f36);
   }
 
   const geo = new THREE.BufferGeometry();
