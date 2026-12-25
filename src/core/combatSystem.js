@@ -1,6 +1,4 @@
 import {
-  playAttack,
-  playThunderBarrage,
   playGuard,
   playParry,
   playAegisNova,
@@ -20,7 +18,9 @@ import { createPlayerMovement, ARENA } from './playerMovement.js';
 import { inDanger } from './bossPatterns.js';
 
 import { createHuntLoot } from './huntLoot.js';
-import { quick } from './huntCampaign.js';
+import { createHeroAttack, approachTarget, bossReach } from './heroAttack.js';
+import { reach } from './scoutHunt.js';
+import { quick, heroes } from './huntCampaign.js';
 import { createHuntEncounter } from './huntEncounter.js';
 import { createHeroSkills } from './heroSkills.js';
 
@@ -68,6 +68,8 @@ export function createCombatSystem({
     playerRig,vfx,show:showWorldDamage,
     heal(amount) { playerHp = Math.min(playerMaxHp,playerHp+amount); }
   });
+  const weapon=createHeroAttack({playerRig,vfx,skills});
+  const bossDistance=()=>Math.hypot(movement.pose.x-bossRig.group.position.x,movement.pose.z-bossRig.group.position.z);
   const loot = createHuntLoot();
   const hunt = createHuntEncounter({
     scout,playerRig,vfx,hud,skills,show:showWorldDamage,
@@ -189,7 +191,10 @@ export function createCombatSystem({
   function damageBoss(amount, variant = 'attack') {
     if (matchState !== 'PLAYING' || hunt.active || beamClash.isActive()) return;
     amount = loot.boost(amount);
-    bossHp = Math.max(0, bossHp - amount);
+    const before=bossHp;
+    const threshold=Math.floor(stage.hp*35/100);
+    // Keep the awakening visible even when an ultimate crosses both thresholds.
+    bossHp=Math.max(enraged ? 0 : threshold,bossHp-amount);
 
     // Đảm bảo mọi trận đấu đều kích hoạt màn Đọ Chưởng Kamehameha (không bị đòn Ulti bỏ qua khi HP tụt thẳng về 0)
     if (stage.id === 'oni' && !beamClash.hasTriggered() && bossHp / stage.hp <= 0.25) {
@@ -198,18 +203,20 @@ export function createCombatSystem({
 
     bossRig.flashHit();
     rageSystem.add(variant === 'parry' ? 35 : variant === 'ultimate' ? 20 : 14);
-    if (variant !== 'parry' && !['telegraph', 'stunned'].includes(bossAI.getState())) {
+    if (variant !== 'parry' && !['telegraph','attack','stunned'].includes(bossAI.getState())) {
       bossRig.setState('hit', 0.2);
     }
     bumpCombo(1);
-    showWorldDamage(bossRig.getAnchor('head'), `-${amount}`, variant);
+    showWorldDamage(bossRig.getAnchor('head'), `-${before-bossHp}`, variant);
 
     if (!enraged && bossHp > 0 && bossHp / stage.hp <= 0.35) {
       enraged = true;
       environment?.setEnraged(true);
       bossRig.setEnraged(true);
       aiDirector?.notifyPhase2();
-      hud.showBanner('🔥 PHASE 2 (35% HP): BOSS CUỒNG NỘ!', 'telegraph', 1450);
+      cameraFX.triggerShake(.32,.29);
+      playTelegraph();
+      hud.showBanner(stage.boss+' · Cuồng nộ 35% · Sát thương +42%', 'telegraph', 1550);
     }
 
     if (stage.id === 'oni' && beamClash.shouldTrigger(bossHp, stage.hp)) {
@@ -289,7 +296,7 @@ export function createCombatSystem({
     if (isNova) {
       playAegisNova();
       vfx.spawnAegisNova(shieldPos, bossPos);
-      playerHp = Math.min(PLAYER_MAX_HP, playerHp + 15);
+      playerHp = Math.min(playerMaxHp, playerHp + 15);
       showWorldDamage(playerRig.getAnchor('head'), '+15 HP', 'attack');
       hud.showBanner('⚡ AEGIS NOVA PARRY!', 'parry', 1100);
       damageBoss(200, 'parry');
@@ -315,11 +322,14 @@ export function createCombatSystem({
     stage = campaign?.stage || quick;
     loot.reset();
     hud.setLoot?.('');
-    skills.reset(campaign?.hero);
+    const hero=campaign?.hero || heroes[0];
+    skills.reset(hero);
+    weapon.reset();
+    playerRig.setHero(hero);
     bossRig.setBoss?.(stage);
     environment?.setStage?.(stage);
     environment?.closePortal?.();
-    hunt.start(stage);
+    hunt.start(stage,hero);
     bossRig.group.visible = !hunt.active;
     if (hunt.active) arReticle?.hide();
     playerMaxHp = campaign?.hero?.maxHp || PLAYER_MAX_HP;
@@ -365,7 +375,7 @@ export function createCombatSystem({
   return {
     handlers: {
       onTelegraphStart(attack) {
-        bossRig.setState('telegraph',0);
+        bossRig.setState('telegraph',0,attack.id);
         vfx.danger.warn(attack);
         playTelegraph();
         aiDirector?.notifyTelegraph(attack);
@@ -433,7 +443,11 @@ export function createCombatSystem({
 
       const canMove = (matchState === 'PLAYING' || matchState === 'LOOTING') && !beamClash.isActive();
       playerRig.setArmPose(canMove ? spatialState?.arms : null);
-      if (canMove) movePlayer(movement.update(simDt,spatialState,hunt.active || matchState === 'LOOTING'));
+      const hero=campaign?.hero || heroes[0];
+      const chase=matchState==='PLAYING' && hero.id==='fox' && visionState.activeGesture==='DOUBLE_PINCH';
+      const input=chase ? approachTarget(spatialState,movement.pose,
+        hunt.active ? hunt.enemy : bossRig.group.position,hunt.active ? reach : bossReach) : spatialState;
+      if (canMove) movePlayer(movement.update(simDt,input,hunt.active || matchState === 'LOOTING'));
 
       // Luồng qua màn không cần click: Lại gần Rương -> Bật nắp -> Mở Cổng -> Bước vào Cổng -> Qua map mới!
       if (matchState === 'LOOTING') {
@@ -490,7 +504,6 @@ export function createCombatSystem({
       }
 
       const equipped = progression.getEquippedSkills();
-      const hero = campaign?.hero;
       const atkMaxCd = hero?.shotCd || equipped.attack.cooldown || 0.5;
       const ultMaxCd = equipped.ultimate.cooldown || 8.0;
 
@@ -555,7 +568,7 @@ export function createCombatSystem({
           return {...stats,playerHp,playerMaxHp,rage:rageSystem.getValue()};
         }
 
-        if (movement.pose.started && !beamClash.isActive()) {
+        if (movement.pose.started && bossDistance()<=bossReach && !beamClash.isActive()) {
           skills.dash(bossRig.getAnchor('chest'),damageBoss);
         }
 
@@ -600,7 +613,7 @@ export function createCombatSystem({
 
           return {
             playerHp,
-            playerMaxHp: PLAYER_MAX_HP,
+            playerMaxHp,
             bossHp,
             bossMaxHp: stage.hp,
             attackCd,
@@ -614,38 +627,15 @@ export function createCombatSystem({
           };
         }
 
-        // Xử lý vung tay chém gió (Velocity Cyber-Slash + chém đôi đạn Boss)
-        if (slashedThisFrame) {
-          playSlash();
-          playerRig.setState('slash', 0.38);
-          vfx.spawnSlashArc(
-            playerRig.getAnchor('front'),
-            bossRig.getAnchor('chest'),
-            slashState?.angle || 0
-          );
-          const sliced = vfx.sliceBossProjectiles();
-          if (sliced && bossAI.sliceBolt()) vfx.danger.clear();
-          const brokeShield = aiDirector?.breakShield();
-          if (brokeShield) {
-            bumpCombo(2);
-            hud.triggerFlash('parry');
-            hud.showBanner('💥 PHÁ GIÁP AI! CRIT!', 'parry', 1000);
-            bossRig.setState('stunned', 1.3);
-            damageBoss(180, 'parry');
-          } else if (sliced > 0) {
-            bumpCombo(2);
-            hud.triggerFlash('parry');
-            hud.showBanner('⚔️ CHÉM ĐÔI ĐẠN BOSS!', 'parry', 900);
-            damageBoss(95 * sliced, 'parry');
-          } else {
-            const isCrit =
-              bossAI.getState() === 'telegraph' ||
-              bossAI.getState() === 'stunned';
-            damageBoss(isCrit ? 110 : 55, isCrit ? 'parry' : 'attack');
-          }
+        // A timed counter still intercepts an incoming projectile at any range.
+        if (slashedThisFrame && bossAI.isInParryWindow() && vfx.sliceBossProjectiles() && bossAI.sliceBolt()) {
+          vfx.danger.clear();
+          bumpCombo(2);
+          hud.triggerFlash('parry');
+          hud.showBanner('Phản đạn!', 'parry', 850);
+          damageBoss(95,'parry');
         }
 
-        attackCd = Math.max(0, attackCd - dt);
         ultCd = Math.max(0, ultCd - dt);
 
         if (ultCamTimer > 0) {
@@ -664,34 +654,26 @@ export function createCombatSystem({
         }
         wasGuarding = guarding;
 
-        // Skill 1: Attack (Plasma Bolt / Thunder Barrage)
-        if (active === 'DOUBLE_PINCH' && attackCd <= 0) {
-          attackCd = atkMaxCd;
-          playerRig.setState('attack', 0.28);
-          aiDirector?.recordBasicAttack();
-          const from = playerRig.getAnchor('front');
-          const to = bossRig.getAnchor('chest');
-          const isShielded = aiDirector?.isShielded();
-          if (equipped.attack.id === 'thunder_barrage') {
-            playThunderBarrage();
-            vfx.spawnThunderBarrage(from, to, () => {
-              if (matchState !== 'PLAYING' || beamClash.isActive()) return;
-              cameraFX.triggerHitStop(42);
-              cameraFX.triggerShake(0.22, 0.16);
-              playHit();
-              damageBoss(skills.shot(to,isShielded ? 16 : 72), isShielded ? 'player-hit' : 'attack');
-            });
-          } else {
-            playAttack();
-            vfx.spawnAttackBolt(from, to, () => {
-              if (matchState !== 'PLAYING' || beamClash.isActive()) return;
-              cameraFX.triggerHitStop(40);
-              cameraFX.triggerShake(0.16, 0.14);
-              playHit();
-              damageBoss(skills.shot(to,isShielded ? 10 : 45), isShielded ? 'player-hit' : 'attack');
-            });
+        weapon.update(simDt,{
+          hero,target:bossRig.group,anchor:()=>bossRig.getAnchor('chest'),
+          range:bossDistance,reach:bossReach,active,heavy:slashedThisFrame,equipped,
+          valid:()=>matchState==='PLAYING' && !hunt.active && !beamClash.isActive(),
+          impact(amount,heavy) {
+            if (heavy && aiDirector?.breakShield()) {
+              hud.showBanner('Phá giáp!', 'parry', 850);
+              damageBoss(180,'parry');
+              return;
+            }
+            if (!heavy) aiDirector?.recordBasicAttack();
+            const shielded=aiDirector?.isShielded();
+            const crit=heavy && ['telegraph','stunned'].includes(bossAI.getState());
+            playHit();
+            cameraFX.triggerShake(heavy ? .21 : .09,.13);
+            damageBoss(Math.round(amount*(shielded ? .23 : crit ? 1.45 : 1)),
+              shielded ? 'player-hit' : crit ? 'parry' : 'attack');
           }
-        }
+        });
+        attackCd=weapon.cooldown;
 
         // Skill 3: Ultimate (Hyper Laser / Meteor Storm)
         const canCharge = ultCd <= 0 && charge > 0 && active !== 'DOUBLE_OPEN_PALM';

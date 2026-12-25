@@ -10,6 +10,8 @@ export function createDangerZones(scene) {
   const strip = new THREE.PlaneGeometry();
   const edges = [new THREE.EdgesGeometry(strip),new THREE.EdgesGeometry(circle)];
   const stone = new THREE.IcosahedronGeometry(.46);
+  const tint={shards:0x74ebff,glacier:0x76caff,upheaval:0xe98a2c,fault:0xb97033,
+    inferno:0xff4816,tempest:0xbb8dff,eclipse:0xffc65d};
   const beam = new THREE.BoxGeometry();
   const fill = new THREE.MeshBasicMaterial({color:0xff2845,transparent:true,depthWrite:false});
   const line = new THREE.LineBasicMaterial({color:0xff9678});
@@ -37,7 +39,7 @@ export function createDangerZones(scene) {
     flight = fade = 0;
     fill.opacity = .21;
     strike.opacity = .76;
-    strike.color.setHex(skill.id === 'shards' ? 0x74ebff : skill.id==='fault' ? 0xb97033 : 0xff602d);
+    strike.color.setHex(tint[skill.id] ?? 0xff602d);
     line.color.setHex(0xff9678);
     group.visible = true;
     slots.forEach(({mark,border,effect},i) => {
@@ -49,7 +51,7 @@ export function createDangerZones(scene) {
       border.geometry = edges[zone.radius ? 1 : 0];
       mark.position.set(zone.x,.035+i*.003,zone.z);
       mark.scale.set(zone.radius || zone.width,zone.radius || zone.depth,1);
-      effect.geometry = zone.radius ? stone : beam;
+      effect.geometry = zone.radius && skill.id!=='tempest' ? stone : beam;
       effect.position.set(zone.x,6,zone.z);
       effect.scale.setScalar(1);
     });
@@ -83,7 +85,11 @@ export function createDangerZones(scene) {
         const zone = attack.zones[i];
         const {effect} = slots[i];
         effect.visible = true;
-        if (zone.radius) {
+        if(attack.id==='tempest'){
+          effect.scale.set(.31,9*t,.31);
+          effect.position.y=9-4.5*t;
+        } else if (zone.radius) {
+          effect.scale.setScalar(.53+zone.radius*t*1.17);
           effect.position.y = .24+6*(1-t*t);
           effect.rotation.x += dt*6;
         } else {

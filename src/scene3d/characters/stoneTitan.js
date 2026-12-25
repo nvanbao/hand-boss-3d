@@ -85,17 +85,17 @@ export function createStoneTitan(parent) {
   });
   let slam=0;
   return {root,head,core,material,
-    update({time,dt,windup,rage,strike,fallen,stunned}) {
-      slam = approach(slam,strike ? 1 : 0,strike ? 24 : 7,dt);
+    update({time,dt,windup,rage,strike,fallen,stunned,action}) {
+      slam = approach(slam,action.hit,strike ? 28 : 12,dt);
       trunk.position.y = 1.31+.047*Math.sin(time*2.3)-.29*slam-(fallen ? .53 : 0);
       trunk.rotation.x = stunned ? .36 : .29*slam-.14*windup;
       head.rotation.y = .19*Math.sin(time*1.32);
       for (const {boulder,side} of arms) {
-        boulder.position.y = .94+.09*Math.sin(time*2.32+side)+.76*windup-.19*slam;
+        boulder.position.y = .94+.09*Math.sin(time*2.32+side)+windup*(side===action.side ? 1.17 : .78)-.19*slam;
         boulder.position.x = side*(1.03+.13*rage+.12*windup);
-        boulder.position.z = .2+.52*slam;
+        boulder.position.z = .2+.96*slam-.24*windup;
         boulder.rotation.z = side*(.11+.54*windup+.16*rage);
-        boulder.rotation.x = -.18-.27*windup;
+        boulder.rotation.x = -.18-1.07*windup+.78*slam;
       }
     }
   };

@@ -6,6 +6,26 @@ const disc = (x,z,radius) => ({ x,z,radius });
 const column = x => ({ x, z: 0, width: 1.55, depth: ARENA.radius*2+.4 });
 const row = z => ({ x: 0, z, width: ARENA.radius*2+.4, depth: 1.36 });
 const patterns = {
+  upheaval: {
+    name:'Sơn băng', hint:'Lướt ngang khỏi tâm chấn', damage:29, windup:1.64, flight:.32,
+    zones:(x,z)=>[disc(x,z,1.58),row(z+(z>1 ? -2.1 : 2.1))]
+  },
+  glacier: {
+    name:'Băng ngục', hint:'Thoát qua góc chéo', damage:30, windup:1.57, flight:.34,
+    zones:(x,z)=>[column(x),row(z),column(x+(x>0 ? -2.76 : 2.76))]
+  },
+  inferno: {
+    name:'Hỏa ngục', hint:'Lướt dọc ra khỏi tâm lửa', damage:32, windup:1.53, flight:.31,
+    zones:(x,z)=>[disc(x,z,1.47),column(x-2.22),column(x+2.22)]
+  },
+  tempest: {
+    name:'Tam lôi', hint:'Thoát khỏi đường sét theo chiều dọc', damage:32, windup:1.37, flight:.24,
+    zones:(x,z)=>[disc(x,z,1.25),disc(x-1.99,z,1.16),disc(x+1.99,z,1.16)]
+  },
+  eclipse: {
+    name:'Nhật thực', hint:'Lướt chéo qua giao điểm', damage:34, windup:1.72, flight:.28,
+    zones:(x,z)=>[row(z),column(x),disc(x,z,1.74)]
+  },
   fault: {
     name: 'Nứt địa tầng', hint: 'Tiến hoặc lùi qua khe đá', damage: 16, windup: 1.46, flight: .35,
     zones: (x,z) => [row(z),row(z>1.4 ? z-2.46 : z+2.46)]
@@ -40,14 +60,14 @@ const patterns = {
   }
 };
 const normal = ['bolt','laser','meteors','quake'];
-const fury = ['cross','bolt','meteors','laser','cross','quake'];
+const fury = ['inferno','cross','bolt','meteors','laser','shards','quake'];
 
 const sequences = {
-  sand: [['fault','bolt','quake'],['fault','meteors','bolt','cross']],
-  frost: [['shards','bolt','laser','meteors'],['shards','meteors','cross','bolt']],
+  sand: [['fault','bolt','quake'],['upheaval','fault','meteors','bolt','cross','shards']],
+  frost: [['shards','bolt','laser','meteors'],['glacier','shards','meteors','cross','bolt','fault']],
   oni: [normal,fury],
-  storm: [['laser','shards','bolt','meteors'],['cross','laser','shards','meteors','bolt']],
-  void: [['meteors','cross','laser','fault'],['cross','meteors','shards','quake','laser','bolt']]
+  storm: [['laser','shards','bolt','meteors'],['tempest','cross','laser','shards','meteors','bolt','glacier']],
+  void: [['meteors','cross','laser','fault'],['eclipse','meteors','shards','quake','tempest','inferno','laser','bolt']]
 };
 
 export function planAttack(index, enraged, target, boss = 'oni') {
@@ -55,14 +75,14 @@ export function planAttack(index, enraged, target, boss = 'oni') {
   const id = order[index % order.length];
   const skill = patterns[id];
   const stageScale = boss === 'void' ? 1.32 : boss === 'storm' ? 1.2 : boss === 'oni' ? 1.12 : 1.05;
-  const rageDamage = enraged ? 1.28 : 1;
+  const rageDamage = enraged ? 1.42 : 1;
   return {
     ...skill,
     id,
     damage: Math.round(skill.damage * stageScale * rageDamage),
     zones: skill.zones(target.x, target.z),
     windup: Math.max(0.68, skill.windup * (enraged ? 0.72 : 0.92)),
-    recovery: enraged ? 0.55 : 0.96
+    recovery: enraged ? 0.48 : 0.96
   };
 }
 

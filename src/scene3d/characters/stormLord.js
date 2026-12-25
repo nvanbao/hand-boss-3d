@@ -137,7 +137,7 @@ export function createStormLord(parent) {
     armor(holder,material,halberd);
     return {arm,holder,side};
   });
-  return {root,head,core,material,update({time,dt,windup,rage,strike,fallen,stunned}) {
+  return {root,head,core,material,update({time,dt,windup,rage,strike,fallen,stunned,action}) {
     const breath=Math.sin(time*2.4);
     trunk.position.y=approach(trunk.position.y,fallen ? .48 : 1.47+.045*breath,9,dt);
     trunk.rotation.x=approach(trunk.rotation.x,fallen ? 1.17 : stunned ? .4 : strike ? .22 : -.095*windup,10,dt);
@@ -146,9 +146,12 @@ export function createStormLord(parent) {
     wheel.rotation.z+=dt*(.19+.39*rage+windup);
     wheel.scale.setScalar(1+rage*.078+.042*windup);
     for (const {arm,holder,side} of arms) {
-      arm.rotation.x=approach(arm.rotation.x,strike ? -.85 : -.08-.045*breath-windup*.54,12,dt);
-      holder.rotation.x=approach(holder.rotation.x,strike ? 2.3 : .1+.32*windup,14,dt);
-      holder.rotation.z=-side*(.59+rage*.072+.15*windup);
+      const lead=side===action.side;
+      arm.rotation.x=approach(arm.rotation.x,-.08-.045*breath-windup*(lead ? 1.32 : .48)
+        -action.hit*(lead ? .78 : .33),17,dt);
+      arm.rotation.y=side*(.27*windup-.57*action.hit);
+      holder.rotation.x=approach(holder.rotation.x,(lead ? 2.41 : 1.28)*action.hit+.44*windup,24,dt);
+      holder.rotation.z=-side*(.59+rage*.072+.15*windup-.56*action.hit);
     }
   }};
 }

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { createHuntHelms } from './characters/huntHelms.js';
+import { createThunderBow } from './characters/thunderBow.js';
+import { weaponMotion } from './characters/weaponMotion.js';
 import { createFoxKnight } from './characters/foxKnight.js';
 import { createSwordTrail } from './characters/swordTrail.js';
 import { addFooting, approach, poseLegs } from './characters/stance.js';
@@ -13,7 +15,8 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
 
   const { torso,head,core,arms,legs,sword,scarf,wings,drones,material } = createFoxKnight(group);
   const setHelm = createHuntHelms(head,material);
-  let hawk = false;
+  const bow=createThunderBow(arms[1].hand,material);
+  let hawk=false, style=0, nextStyle=0, pitch=0;
   const ring = addFooting(group,.79,0x2fcfff);
   const trail = createSwordTrail(group,sword);
   const { accent, strength, flash } = material.uniforms;
@@ -26,15 +29,15 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
   let armPose = null;
   let motion = null, cycle = 0;
 
-  function animateSword(dt, slash, guard, casting) {
+  function animateSword(dt, stroke, guard, casting) {
     const { shoulder, elbow, hand } = arms[0];
     grip.copy(torso.quaternion).multiply(shoulder.quaternion)
       .multiply(elbow.quaternion).multiply(hand.quaternion).invert();
     // Aim in character space, independent of elbow flexion. The blade follows
     // a high-to-low arc and folds against the wrist for a two-handed cast.
     if (state === 'slash') {
-      const arc = (slash-.5)*2.57;
-      aim.set(Math.sin(arc),.22-.84*Math.sin(arc),Math.cos(arc));
+      aim.set(...stroke.aim);
+      aim.y+=pitch*.72;
     } else if (guard) aim.set(.883,.416,.068);
     else if (casting) aim.set(-.48,-.02,-.91);
     else aim.set(-.92,-.35+.055*Math.sin(time*2.1),.24);
@@ -66,17 +69,19 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
     const casting = ultimate || state === 'charge' || charge>.05;
     const struck = state === 'hit';
     const down = state === 'defeat';
-    const sweep = slash ? THREE.MathUtils.smoothstep(age,0,duration || .38) : 0;
-    const swing = Math.sin(sweep*Math.PI);
+    const stroke=weaponMotion(age/(duration || .38),style);
+    const swing=slash ? stroke.cut : 0;
+    const recoil=strike ? stroke.recoil : 0;
     const ready = guard || casting;
     const bend = down ? 1.94 : .42 + Math.abs(lean) + .08*wind + .4*swing + (ready ? .36 : 0);
     const waist = poseLegs(legs,.126,.208,bend+(motion?.dashing ? .55 : 0),
       .106+.087*wind,dt,sideStep,-forward,.14*run*Math.cos(cycle));
     torso.position.y = waist + .022*wind;
     torso.position.x = lean*.29;
-    const yaw = slash ? .85-1.71*sweep : strike ? .55 : ready ? 0 : -.183;
+    torso.position.z = swing*.29-recoil*.104;
+    const yaw = slash ? stroke.yaw : strike ? -.38+.24*recoil : ready ? 0 : -.183;
     torso.rotation.y = approach(torso.rotation.y,yaw,16,dt);
-    torso.rotation.z = approach(torso.rotation.z,lean+.12*swing,13,dt);
+    torso.rotation.z = approach(torso.rotation.z,lean+(style===1 ? -.19 : .19)*swing,13,dt);
     torso.rotation.x = approach(torso.rotation.x,down ? 1.02 : struck ? -.31 : ready ? .182 : .043+.137*swing,13,dt);
     head.rotation.set(down ? .46 : -.062+.04*wind,-torso.rotation.y*.73 + strafe*.38,-lean*.57);
 
@@ -89,12 +94,15 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
       if (down) { lift = .65; flex = .28; }
       else if (struck) { lift = .65; open = .83; }
       else if (slash) {
-        lift = blade ? -1.19-.23*swing : .4;
-        flex = blade ? .53-.39*swing : .93;
-        turn = blade ? -1.02+2.16*sweep : .25;
-        open = .24;
-      } else if (strike && !blade) {
-        lift = -1.53; flex = .083; turn = -.42;
+        lift = blade ? stroke.lift : -.39+.73*swing;
+        flex = blade ? .77-.68*swing : 1.15;
+        turn = blade ? stroke.turn : -.45*stroke.yaw;
+        open = .18+.26*stroke.weight;
+      } else if (strike) {
+        lift=blade ? -.92 : -1.42-pitch+.17*recoil;
+        flex=blade ? .88 : .14+.53*recoil;
+        turn=blade ? .94 : .19;
+        open=.065;
       } else if (guard) {
         lift = -.594; flex = 1.73; turn = -side*.57; open = -.12;
       } else if (casting) {
@@ -118,8 +126,9 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
       elbow.rotation.x = approach(elbow.rotation.x,-flex,speed,dt);
       hand.rotation.y = approach(hand.rotation.y,guard ? side*.72 : 0,14,dt);
     }
-    animateSword(dt,sweep,guard,casting);
-    trail(slash,dt);
+    if (hawk) bow.aim(torso,arms[1],strike ? pitch : guard ? .6 : -.29,recoil);
+    else animateSword(dt,stroke,guard,casting);
+    trail(!hawk && slash,dt);
     spread = approach(spread,ultimate ? 1 : Math.max(charge,.59*swing),10,dt);
     for (const {wing,side,tier} of wings) {
       const angle = 2.02+tier*.261 - spread*(1.424-.302*tier);
@@ -149,7 +158,10 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
       group.name = hero.name;
       hawk = hero.id==='hawk';
       setHelm(hero.id);
-      sword.scale.x = hawk ? 2.25 : 1;
+      sword.visible=!hawk;
+      bow.bow.visible=hawk;
+      nextStyle=0;
+      pitch=0;
       for (const d of drones) d.visible = !hawk;
     },
     setMotion(pose, target) {
@@ -162,13 +174,25 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
     setArmPose(hands) { armPose = hands; },
     setChargeLevel(level) { charge = THREE.MathUtils.clamp(level,0,1); },
     setGuarding(active) { guarding = active; },
-    setState(next, seconds = 0) {
+    get state() { return state; },
+    aimAt(point) {
+      const {x,y,z}=group.position;
+      pitch=Math.max(-.36,Math.min(.62,(point.y-y-1.56)/Math.max(1,Math.hypot(point.x-x,point.z-z))));
+    },
+    setState(next, seconds = 0, comboIndex) {
+      if(next==='attack' || next==='slash') {
+        next=hawk ? 'attack' : 'slash';
+        style=comboIndex ?? nextStyle;
+        nextStyle=(style+1)%3;
+      }
+      if(next==='idle') { nextStyle=0; pitch=0; }
       state = next;
       duration = seconds;
       age = 0;
     },
     flashHit() { flash.value = .67; },
     getAnchor(name = 'chest') {
+      if (name==='muzzle') return bow.muzzle.getWorldPosition(new THREE.Vector3());
       if (name === 'front') {
         const point = new THREE.Vector3();
         if (state === 'ultimate') {

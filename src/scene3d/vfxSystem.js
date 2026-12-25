@@ -471,6 +471,9 @@ export function createVFXSystem(scene) {
         true
       );
     },
+    spawnBladeContact(point,heavy) {
+      spawnSparks(point,heavy ? 0xffc153 : 0x66f5ff,heavy ? 22 : 11);
+    },
     spawnSlashArc(from, to, angle = 0) {
       const mesh = new THREE.Mesh(
         new THREE.TorusGeometry(1.15, 0.11, 8, 28, Math.PI * 0.92),

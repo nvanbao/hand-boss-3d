@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHandControls } from '../src/vision/handControls.js';
 import { createHuntEncounter } from '../src/core/huntEncounter.js';
-import { stages } from '../src/core/huntCampaign.js';
+import { stages, heroes } from '../src/core/huntCampaign.js';
 import { createKeyBindings } from '../src/core/keyBindings.js';
 
 function hand(x,state) {
@@ -211,14 +211,14 @@ test('rock, scissors and paper reach the hunt from outside melee range',t=>{
   const damage = [];
   const encounter = createHuntEncounter({
     scout:{root:{position:{set:noop}},anchor:()=>({set:noop}),hide:noop,update:noop},
-    playerRig:{group:{position:pose},getAnchor:noop,setGuarding:noop,setState:noop},
+    playerRig:{group:{position:pose},getAnchor:noop,aimAt:noop,setGuarding:noop,setState(state){ this.state=state; }},
     vfx:{spawnDash:noop,sliceBossProjectiles:noop,spawnBossAttack:noop,
       danger:{clear:noop,warn:noop,launch:noop,impact:noop},setShieldActive:noop,
-      spawnAttackBolt:noop,spawnUltimateLaser:noop},
+      spawnAttackBolt:(_,to,resolve)=>resolve(),spawnUltimateLaser:noop},
     hud:{showBanner:noop},hurt:noop,skills:{shot:(_,amount)=>amount},
     show:(_,value)=>damage.push(value)
   });
-  encounter.start(stages[0]);
+  encounter.start(stages[0],heroes[1]);
   const left = hand(.75,'v');
   calibrate(input,[left,hand(.2,'fist')],1000);
   function frame(now,sign,slash=false) {
@@ -226,17 +226,19 @@ test('rock, scissors and paper reach the hunt from outside melee range',t=>{
     return encounter.update(.05,pose,vision.activeGesture,slash,{attack:{},ultimate:{}});
   }
   assert.equal(frame(1050,'fist').guarding,true);
-  frame(1100,'v',true);
+  frame(1100,'v');
   assert.equal(damage.length,0);
   const shot = frame(1150,'v');
   assert.equal(shot.guarding,false);
   assert.ok(shot.attackCd>0);
-  assert.equal(damage[0],'-45');
-  for (let time=1200;time<1500;time+=50) frame(time,'open');
-  assert.ok(frame(1500,'open').ultCd>0);
+  assert.equal(damage.length,0);
+  for(let time=1200;time<=1300;time+=50) frame(time,'v');
+  assert.equal(damage[0],'-58');
+  for (let time=1350;time<1650;time+=50) frame(time,'open');
+  assert.ok(frame(1650,'open').ultCd>0);
   assert.equal(damage[1],'-260');
-  for (let time=1550;time<=3000;time+=50) frame(time,'v');
-  assert.equal(damage.length,4);
+  for (let time=1700;time<=2500;time+=50) frame(time,'v');
+  assert.equal(damage.length,2);
   assert.equal(encounter.position.hp,0);
   assert.equal(encounter.active,true);
 });

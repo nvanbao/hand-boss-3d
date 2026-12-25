@@ -10,6 +10,7 @@ export function createArmorMaterial(accent, exposure = 1) {
       exposure: { value: exposure },
       armorStyle: { value: 0 },
       strength: { value: 1.5 },
+      awakening: { value: 0 },
       flash: { value: 0 }
     },
     vertexShader: `
@@ -44,7 +45,7 @@ export function createArmorMaterial(accent, exposure = 1) {
       varying vec3 vPaint, vNormal, vView;
       varying float vEnergy;
       uniform vec3 accent;
-      uniform float strength, flash, exposure;
+      uniform float strength, flash, exposure, awakening;
       void main() {
         vec3 n = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);
         vec3 v = normalize(vView);
@@ -65,6 +66,10 @@ export function createArmorMaterial(accent, exposure = 1) {
           color = vPaint*(sky+vec3(.94,.88,.82)*light)*(.96+.12*grain+.038*weave);
           color += metalTint*(glint*(.046+.34*gilt)+rim*(.09+.17*gilt));
           color += accent*rim*.085;
+          // Luminous engraved bands stay local to the facets, away from the sky.
+          float etch=abs(sin(localPoint.y*31.+abs(localPoint.x)*13.+localPoint.z*5.));
+          float veins=1.-smoothstep(.02,.125,etch);
+          color+=awakening*(accent*(rim*.56+veins*.29+.044)+metalTint*gilt*.155);
         #endif
         color = mix(color, accent * (strength * 0.69) + vec3(0.018), vEnergy);
         color *= exposure;

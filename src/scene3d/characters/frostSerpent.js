@@ -75,11 +75,11 @@ export function createFrostSerpent(parent) {
   });
   let lunge=0;
   return {root,head,core,material,
-    update({time,dt,windup,rage,strike,fallen,stunned}) {
-      lunge = approach(lunge,strike ? 1 : 0,strike ? 24 : 6,dt);
+    update({time,dt,windup,rage,strike,fallen,stunned,action}) {
+      lunge = approach(lunge,action.hit,strike ? 31 : 10,dt);
       const height = fallen ? .39 : stunned ? 1.42 : 2.04+.08*rage-.33*lunge+.047*Math.sin(time*2);
-      const sway = Math.sin(time*1.9)*.24;
-      head.position.set(sway,height,.13+.72*lunge-.18*windup);
+      const sway = Math.sin(time*1.9)*.24+action.side*(.39*windup-.34*lunge);
+      head.position.set(sway,height,.13+1.06*lunge-.36*windup);
       head.rotation.y = -sway*.74;
       head.rotation.x = .081+.14*lunge;
       jaw.rotation.x = .19+.46*windup+.36*lunge;

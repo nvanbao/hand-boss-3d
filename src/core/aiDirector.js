@@ -53,9 +53,9 @@ export function createAIDirector({ onMessage, onShieldChange } = {}) {
         spamAttackCount = 0;
         onShieldChange?.(true);
         notify(
-          '🧠 AI BOSS THÍCH NGHI: Đã bật giáp chống đạn! Vung tay CHÉM để phá giáp!',
+          'Boss bật giáp thích nghi · Dùng đòn mạnh để phá giáp!',
           'warn',
-          'Boss adapted. Shield active. Slash to break!'
+          'Boss adapted. Shield active. Use a heavy attack!'
         );
       }
     },
@@ -83,7 +83,7 @@ export function createAIDirector({ onMessage, onShieldChange } = {}) {
       notify('🛡️ PHẢN ĐÒN CHUẨN XÁC!', 'crit', 'Parry successful!');
     },
     notifyPhase2() {
-      notify('🔥 CẢNH BÁO: TITAN ĐÃ KÍCH HOẠT PHASE 2!', 'warn', 'Warning! Phase two!');
+      notify('🔥 Boss cuồng nộ · Sát thương +42%', 'warn', 'Warning! Phase two!');
     },
     notifyClash() {
       notify(
