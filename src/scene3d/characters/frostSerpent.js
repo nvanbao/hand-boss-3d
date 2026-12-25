@@ -105,36 +105,50 @@ export function createFrostSerpent(parent){
     curve(b,[[2.267,-.808,-2.616],[2.351,-.477,-2.856],[2.29,.078,-3.024]],
       [.075,.109,.003],pearl,.21);
   },'wave-tail'),false);
+  // Real 3-joint articulated dragon limbs: shoulder/hip -> elbow/knee -> wrist/paw+claws!
+  // Moves organically with inertial lag instead of swinging as one rigid stick.
   const limbs=[];
   for(const side of sides) for(const fore of [true,false]){
     const leg=joint(chest,'frost-claw',side*(fore ? .516 : .429),-.069,fore ? .287 : -.629);
     const elbow=fore ? -.283 : .319;
+    const kneePos=[side*.304,-.527,elbow];
+    const pawPos=[side*.046,-.517,.246-elbow];
+    // 1. Upper arm / haunch + swept shoulder ridges
     smoothMesh(leg,mat,b=>{
-      // Thick haunch, flexed elbow and an extended carpus.
-      curve(b,[[0,0,0],[side*.158,-.232,elbow*.32],[side*.304,-.527,elbow],
-        [side*.365,-.813,.026],[side*.35,-1.044,.246]],
-        [.304,fore ? .312 : .363,.184,.203,.119],blue,0,20,14);
+      curve(b,[[0,0,0],[side*.158,-.232,elbow*.32],kneePos],
+        [.304,fore ? .312 : .363,.198],blue,0,14,14);
       for(let i=0;i<3;i++){
         const x=side*(.24+.047*i), y=.091-i*.176;
         curve(b,[[x*.47,y,.173],[x,y,.018],[x*1.59,y+.172,-.385]],
-          [.098,.126,.004],i===0 ? 0x759ecd : azure,.029);
+          [.098,.126,.004],i===0 ? 0x759ecd : azure,.06);
       }
-      curve(b,[[side*.375,-.532,elbow],[side*.493,-.774,.043],
-        [side*.436,-1.056,.183]],[.085,.112,.021],azure);
-      curve(b,[[side*.41,-.752,-.041],[side*.507,-.621,-.161],
-        [side*.581,-.463,-.344]],[.092,.059,.003],pearl,.08);
-      b.orb(side*.35,-1.065,.271,.224,.131,.173,blue);
+      b.orb(kneePos[0],kneePos[1],kneePos[2],.185,.18,.185,blue,0,12,10);
+    },'dragon-upper-limb');
+    // 2. Forearm / shin + crystal spur (pivots independently at elbow/knee!)
+    const knee=joint(leg,'dragon-knee',kneePos[0],kneePos[1],kneePos[2]);
+    smoothMesh(knee,mat,b=>{
+      curve(b,[[0,0,0],[side*.061,-.286,.026-elbow],pawPos],
+        [.19,.205,.124],blue,0,14,12);
+      curve(b,[[side*.071,0,0],[side*.189,-.247,.043-elbow],
+        [side*.132,-.529,.183-elbow]],[.086,.114,.022],azure,.08);
+      curve(b,[[side*.106,-.225,-.041-elbow],[side*.203,-.094,-.161-elbow],
+        [side*.277,.064,-.344-elbow]],[.092,.06,.003],violet,.22);
+    },'dragon-lower-limb');
+    // 3. Wrist / paw + 4 articulated icy talons (flexes open on windup, snaps shut on hit!)
+    const paw=joint(knee,'dragon-paw',pawPos[0],pawPos[1],pawPos[2]);
+    smoothMesh(paw,mat,b=>{
+      b.orb(0,-.02,.025,.225,.134,.175,blue,.04,12,10);
       for(const d of [-1,0,1]){
-        const x=side*.35+d*.126, z=d===0 ? .593 : .529;
-        curve(b,[[x,-1.048,.274],[x+d*.032,-1.067,.399],
-          [x+d*.057,-1.138,z-.066]],[.093,.084,.057],azure,0,8);
-        curve(b,[[x+d*.057,-1.114,z-.089],[x+d*.069,-1.196,z],
-          [x+d*.054,-1.357,z-.06]],[.064,.048,.002],pearl,.1,9);
+        const x=d*.126, z=d===0 ? .347 : .283;
+        curve(b,[[x,-.004,.028],[x+d*.032,-.023,.153],
+          [x+d*.057,-.094,z-.066]],[.094,.085,.057],azure,.06,8);
+        curve(b,[[x+d*.057,-.07,z-.089],[x+d*.069,-.152,z],
+          [x+d*.054,-.313,z-.06]],[.065,.049,.002],pearl,.18,9);
       }
-      curve(b,[[side*.184,-1.05,.259],[side*.098,-1.133,.182],
-        [side*.098,-1.293,.226]],[.065,.051,.002],pearl);
-    },'dragon-limb');
-    limbs.push({leg,fore,side});
+      curve(b,[[-side*.166,-.006,.013],[-side*.252,-.089,-.064],
+        [-side*.252,-.249,-.02]],[.066,.052,.002],pearl,.16);
+    },'dragon-paw-claws');
+    limbs.push({leg,knee,paw,fore,side});
   }
   const crest=joint(chest,'ascension-frost');
   smoothMesh(crest,mat,b=>{
@@ -153,26 +167,41 @@ export function createFrostSerpent(parent){
     update({time,dt=0.05,windup,rage,stunned,fallen,action}){
       const hit=action.hit, down=Number(fallen), phase=time*2.89;
       const sway=Math.sin(time*1.19);
-      const targetY=1.973-.173*Math.cos(phase-.38)+.24*windup-.26*hit-1.05*down;
-      const targetZ=.13*Math.cos(time*1.19)+.44*hit-.22*windup;
-      chest.position.x=approach(chest.position.x,.141*sway,10,dt);
-      chest.position.y=approach(chest.position.y,targetY,10,dt);
-      chest.position.z=approach(chest.position.z,targetZ,12,dt);
-      chest.rotation.x=approach(chest.rotation.x,.067*Math.sin(phase)-.14*windup+.24*hit+.24*down,10,dt);
-      chest.rotation.y=approach(chest.rotation.y,.092*Math.cos(time*1.19)+.14*action.side*windup,10,dt);
-      chest.rotation.z=approach(chest.rotation.z,-.062*sway,10,dt);
+      // Living figure-8 aerial drift + slow majestic sky-roar surge during idle flight
+      const hoverX=.18*Math.sin(time*.82)+.06*sway;
+      const roarPulse=Math.max(0,Math.sin(time*.55-.8))*.16*(1-hit)*(1-down);
+      const bank=Math.cos(time*.82)*.1;
+      const targetY=1.973-.173*Math.cos(phase-.38)+.28*windup+roarPulse-.28*hit-1.05*down;
+      const targetZ=.15*Math.cos(time*.96)+.48*hit-.24*windup;
+      chest.position.x=approach(chest.position.x,hoverX,8,dt);
+      chest.position.y=approach(chest.position.y,targetY,9,dt);
+      chest.position.z=approach(chest.position.z,targetZ,11,dt);
+      chest.rotation.x=approach(chest.rotation.x,.067*Math.sin(phase)-.18*windup-roarPulse*.45+.28*hit+.24*down,10,dt);
+      chest.rotation.y=approach(chest.rotation.y,.092*Math.cos(time*.96)+.14*action.side*windup,9,dt);
+      chest.rotation.z=approach(chest.rotation.z,-.062*sway-bank*.65,9,dt);
       neck(phase+.49,head);
       tail(phase);
-      flap(phase,windup,hit,rage,down,dt);
-      face(phase,rage,windup,hit);
-      head.rotation.x=approach(head.rotation.x,.166+.2*hit-.26*windup+(stunned ? .35 : 0),12,dt);
-      head.rotation.y=approach(head.rotation.y,-.061*sway-.12*action.side*windup,12,dt);
-      head.rotation.z=approach(head.rotation.z,.056*sway,12,dt);
-      for(const {leg,fore,side} of limbs) {
-        const gait=.13*Math.sin(phase+(fore ? 0 : 1.9)+side*.75);
-        const reach=fore ? -.22-.18*windup-.92*hit : .86+.12*windup-.24*hit;
-        leg.rotation.x=approach(leg.rotation.x,reach+gait,12,dt);
-        leg.rotation.z=approach(leg.rotation.z,side*(.06+.24*windup+.08*rage),11,dt);
+      flap(phase,Math.max(windup,roarPulse*1.4),hit,rage,down,dt);
+      face(phase,rage,Math.max(windup,roarPulse*1.8),hit);
+      head.rotation.x=approach(head.rotation.x,.166+.22*hit-.28*windup-roarPulse*.32+(stunned ? .35 : 0),11,dt);
+      head.rotation.y=approach(head.rotation.y,-.061*sway-.12*action.side*windup,10,dt);
+      head.rotation.z=approach(head.rotation.z,.056*sway,10,dt);
+      // 3-joint articulated leg animation with inertial lag across hip -> knee -> paw!
+      for(const {leg,knee,paw,fore,side} of limbs) {
+        const lag=fore ? 0 : 1.75;
+        const hipWave=.16*Math.sin(phase+lag+side*.68);
+        const kneeWave=.22*Math.sin(phase+lag-.55+side*.68);
+        const pawWave=.24*Math.sin(phase+lag-1.05+side*.68);
+        const hipX=fore ? -.24-.22*windup-.96*hit-roarPulse*.8 : .82+.18*windup-.26*hit;
+        const kneeBend=fore ? -.28+.38*windup-.46*hit : .36-.18*windup+.24*hit;
+        const pawFlex=fore ? .24-.58*windup+.62*hit : .2-.28*windup+.32*hit;
+        leg.rotation.x=approach(leg.rotation.x,hipX+hipWave,12,dt);
+        leg.rotation.z=approach(leg.rotation.z,side*(.08+.26*windup+.1*rage),10,dt);
+        leg.rotation.y=approach(leg.rotation.y,side*(.08*windup-.16*hit),10,dt);
+        knee.rotation.x=approach(knee.rotation.x,kneeBend+kneeWave,11,dt);
+        knee.rotation.z=approach(knee.rotation.z,-side*(.05+.12*windup),10,dt);
+        paw.rotation.x=approach(paw.rotation.x,pawFlex+pawWave,13,dt);
+        paw.rotation.z=approach(paw.rotation.z,side*.08*Math.sin(phase-1.0),12,dt);
       }
     }
   };
