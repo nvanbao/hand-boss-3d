@@ -20,6 +20,10 @@ export function createCameraFX(camera) {
   let lastViewKey = '';
   let finisherTimer = 0;
   let finisherDuration = 0;
+  let finisherStartAngle = 0;
+  let finisherStartRadius = 11.2;
+  let finisherStartY = 4.2;
+  const baseFov = camera.fov || 50;
   const finisherCenter = new THREE.Vector3(0.35, 2.2, -4.5);
   const spiritView=createSpiritFraming(camera);
 
@@ -49,14 +53,26 @@ export function createCameraFX(camera) {
       mode = nextMode;
       if(['INTRO','RESULT','CLASH'].includes(mode)) {
         spiritView.clear();
-        if (mode !== 'RESULT') finisherTimer = 0;
+        if (mode !== 'RESULT') {
+          finisherTimer = 0;
+          if (Math.abs(camera.fov - baseFov) > 0.05) {
+            camera.fov = baseFov;
+            camera.updateProjectionMatrix();
+          }
+        }
       }
       if (nextMode !== 'INTRO') clearOffset();
     },
-    triggerFinisher(duration = 1.2, center = null) {
-      finisherDuration = Math.max(0.4, duration);
+    triggerFinisher(duration = 2.35, center = null) {
+      finisherDuration = Math.max(0.6, duration);
       finisherTimer = finisherDuration;
       if (center) finisherCenter.copy(center);
+      // Capture exact live camera polar coordinates so the orbit begins with ZERO snap/jump!
+      const dx = camera.position.x - finisherCenter.x;
+      const dz = camera.position.z - finisherCenter.z;
+      finisherStartAngle = Math.atan2(dx, dz);
+      finisherStartRadius = THREE.MathUtils.clamp(Math.hypot(dx, dz), 7.8, 15.5);
+      finisherStartY = THREE.MathUtils.clamp(camera.position.y, 2.4, 8.2);
       clearOffset();
     },
     setParallax(nx = 0, ny = 0) {
@@ -142,18 +158,74 @@ export function createCameraFX(camera) {
       if (finisherTimer > 0) {
         finisherTimer = Math.max(0, finisherTimer - safeDt);
         const u = 1 - finisherTimer / Math.max(0.01, finisherDuration);
-        const angle = u * Math.PI * 2;
-        const radius = 10.6 - Math.sin(u * Math.PI) * 1.8;
+        // Smooth S-curve easeInOutCubic sweeping a majestic ~275 deg heroic orbit around the Boss!
+        const easedOrbit = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+        const sweepAngle = Math.PI * 1.52;
+        const angle = finisherStartAngle + easedOrbit * sweepAngle;
+
+        // Smooth dolly-in during impact & showcase, then graceful dramatic pull-back on supernova!
+        const zoomBell = Math.sin(u * Math.PI);
+        const targetRadius = THREE.MathUtils.lerp(
+          finisherStartRadius,
+          Math.max(8.4, 9.6 / Math.min(1, aspect)),
+          THREE.MathUtils.smoothstep(u, 0, 0.28)
+        ) - zoomBell * 1.45 + THREE.MathUtils.smoothstep(u, 0.72, 1.0) * 2.1;
+
+        const heroicY = finisherCenter.y + 0.55 + Math.sin(u * Math.PI) * 1.95 - (1 - u) * 0.35;
+        const camY = THREE.MathUtils.lerp(finisherStartY, Math.max(2.1, heroicY), THREE.MathUtils.smoothstep(u, 0, 0.35));
+
         targetPos.set(
-          finisherCenter.x + Math.sin(angle) * radius,
-          finisherCenter.y + 1.1 + Math.sin(u * Math.PI) * 1.6,
-          finisherCenter.z + Math.cos(angle) * radius
+          finisherCenter.x + Math.sin(angle) * targetRadius,
+          camY,
+          finisherCenter.z + Math.cos(angle) * targetRadius
         );
-        targetLook.copy(finisherCenter);
-        camera.position.lerp(targetPos, 0.35);
-        currentLook.lerp(targetLook, 0.45);
-        camera.lookAt(currentLook);
+        targetLook.set(
+          finisherCenter.x,
+          finisherCenter.y + 0.18 + Math.sin(u * Math.PI) * 0.25,
+          finisherCenter.z
+        );
+
+        // Frame-rate-independent butter-smooth exponential damping + subtle dynamic cinema FOV zoom.
+        const posAlpha = 1 - Math.exp(-9.5 * safeDt);
+        const lookAlpha = 1 - Math.exp(-12.5 * safeDt);
+        camera.position.lerp(targetPos, posAlpha);
+        currentLook.lerp(targetLook, lookAlpha);
+
+        const desiredFov = baseFov - zoomBell * 7.5 + THREE.MathUtils.smoothstep(u, 0.76, 1.0) * 2.5;
+        if (Math.abs(camera.fov - desiredFov) > 0.04) {
+          camera.fov = THREE.MathUtils.lerp(camera.fov, desiredFov, 1 - Math.exp(-8 * safeDt));
+          camera.updateProjectionMatrix();
+        }
+
+        // Smooth harmonic shake integrated cleanly during finisher beats (never fighting the orbit).
+        shakeOffset.set(0, 0, 0);
+        if (shakeTimer > 0) {
+          shakeTimer = Math.max(0, shakeTimer - safeDt);
+          const falloff = shakeDuration > 0 ? Math.pow(shakeTimer / shakeDuration, 1.6) : 0;
+          const mag = shakeIntensity * falloff * 0.65;
+          shakeOffset.set(
+            Math.sin(elapsed * 52) * mag,
+            Math.cos(elapsed * 45) * mag * 0.8,
+            0
+          );
+        }
+
+        camera.lookAt(
+          currentLook.x + shakeOffset.x,
+          currentLook.y + shakeOffset.y,
+          currentLook.z
+        );
+
+        if (finisherTimer === 0 && Math.abs(camera.fov - baseFov) > 0.05) {
+          camera.fov = baseFov;
+          camera.updateProjectionMatrix();
+        }
         return;
+      }
+
+      if (Math.abs(camera.fov - baseFov) > 0.06) {
+        camera.fov = THREE.MathUtils.lerp(camera.fov, baseFov, 1 - Math.exp(-7 * safeDt));
+        camera.updateProjectionMatrix();
       }
 
       if (mode === 'INTRO') {

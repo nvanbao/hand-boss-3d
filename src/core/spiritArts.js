@@ -1,9 +1,13 @@
 import { playAegisNova, playClashBurst, playSlash, playThunderBarrage } from '../audio/skillSFX.js';
+import { getBeastArt } from './beastMoveset.js';
 
 // The same clock drives the rig, HUD, launch effects and damage. No delayed
 // callbacks survive a wave, a clash or a restart.
+// Supports casting Exclusive Beast Arts (Ấn I / II / III) during free-combat Beast Form!
 export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSystem,heal,deal}) {
   let cast=null, elapsed=0, index=0, launched=false;
+  let subCast=null;
+
   function reset(){
     if (cast) {
       vfx.spirits.hide();
@@ -12,12 +16,47 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
       playerRig.setState('idle');
     }
     cast=null;
+    subCast=null;
     elapsed=index=0;
     launched=false;
   }
+
   function update(dt,hero,tier,target){
     const keepForm = cast?.tier===3 && index>=cast.hits.length;
     if (!target && !keepForm) { reset(); return; }
+
+    // Cast Exclusive Beast Art while in free-combat Beast Form (tier 3 after awakening intro finishes)!
+    if (tier && keepForm && !subCast && target) {
+      const beastArt = getBeastArt(cast.hero, tier);
+      if (beastArt) {
+        const spent = rageSystem.spend(cast.hero, tier);
+        if (!spent) {
+          hud.showBanner('Cần ' + tier + ' nấc nộ', 'telegraph', 850);
+        } else {
+          if (tier >= 2) aiDirector?.breakShield();
+          if (beastArt.heal) heal(beastArt.heal);
+          if (beastArt.extendSec) cast.duration += beastArt.extendSec;
+          subCast = { ...beastArt, hero: cast.hero, elapsed: 0, index: 0, launched: false };
+          hud.triggerSkillCutIn?.({ heroId: cast.hero, tier, skillName: beastArt.name });
+          hud.pushStyleCallout?.(`✦ ${beastArt.name.toUpperCase()}!`, tier === 3 ? 'magenta' : tier === 2 ? 'gold' : 'cyan');
+          hud.pulseBeastDock?.();
+          if (tier >= 2) {
+            hud.triggerFlash?.('ultimate');
+            cameraFX.triggerShake?.(tier === 3 ? 0.48 : 0.3, tier === 3 ? 0.36 : 0.22);
+          }
+          hud.showBanner(
+            beastArt.extendSec
+              ? `${beastArt.name} · +${beastArt.extendSec}s Linh Thú!`
+              : `${beastArt.name} · Chiêu Linh Thú ${tier}`,
+            'ultimate',
+            1250
+          );
+          playAegisNova();
+          vfx.spirits.pulseAttack?.(tier === 3 ? 1.25 : 1.05, tier, beastArt.mode);
+        }
+      }
+    }
+
     if (tier && !cast) {
       cast=rageSystem.spend(hero.id,tier);
       if (!cast) {
@@ -48,6 +87,40 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
       const scale=cameraFX.frameSpirit?.(cast.hero,playerRig.group.position,target);
       vfx.spirits.animate(cast,elapsed,playerRig.group,target,dt,scale);
     }
+
+    // Advance layered Exclusive Beast Art timeline during free-combat Beast Form!
+    if (subCast) {
+      if (!target) {
+        subCast = null;
+      } else {
+        subCast.elapsed += dt;
+        const subHit = subCast.hits[subCast.index];
+        const subFinal = subCast.index === subCast.hits.length - 1;
+        const subRem = subHit ? subHit[0] - subCast.elapsed : Infinity;
+        if (subHit && !subCast.launched && subRem <= 0.16) {
+          subCast.launched = true;
+          if (fox) playSlash();
+          else playThunderBarrage();
+          vfx.spirits.pulseAttack?.(subFinal ? 1.25 : 0.96, subCast.index, subCast.mode);
+          hud.pulseBeastDock?.();
+          const origin = vfx.spirits.origin?.(subCast.index) || playerRig.getAnchor(fox ? 'front' : 'muzzle');
+          vfx.spawnBeastArtHit?.(origin, target, cast.hero, subCast.tier, subCast.index, subFinal);
+        }
+        if (subHit && subRem <= 0) {
+          const burst = subFinal && subCast.tier >= 2;
+          vfx.spiritImpact?.(target, fox, burst);
+          cameraFX.triggerShake?.(burst ? 0.4 : 0.16, burst ? 0.28 : 0.14);
+          if (burst) playClashBurst();
+          subCast.launched = false;
+          subCast.index += 1;
+          deal(subHit[1]);
+        }
+        if (subCast && subCast.elapsed >= subCast.duration) {
+          subCast = null;
+        }
+      }
+    }
+
     if (hit && target && !launched && remaining<=.22) {
       launched=true;
       if (fox) playSlash();
@@ -74,22 +147,31 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
   }
   return {
     reset,update,
-    strike(power=1,chain=0){
+    strike(power=1,chain=0,mode=null,step=null){
       if(cast?.tier===3) {
-        vfx.spirits.pulseAttack(power,chain);
+        vfx.spirits.pulseAttack(power,chain,mode);
         hud.pulseBeastDock?.();
+        if (step?.finisher) {
+          hud.pushStyleCallout?.(step.short, step.tone || 'magenta');
+        }
       }
     },
     get active(){return !!cast;},
     get introActive(){return !!cast && index<cast.hits.length;},
     get transformed(){return cast?.tier===3;},
+    get inFreeForm(){return cast?.tier===3 && index>=cast.hits.length && !subCast;},
     get beast(){return cast?.tier===3 ? cast.hero : null;},
+    get activeSkillName(){return subCast?.name || cast?.name || null;},
     get origin(){return cast?.tier===3 ? vfx.spirits.origin() : null;},
     get status(){
       return cast && {
-        name:cast.name,tier:cast.tier,hits:index,total:cast.hits.length,
-        left:Math.max(0,cast.duration-elapsed),
-        form:cast.tier===3 && index>=cast.hits.length
+        name: subCast ? subCast.name : cast.name,
+        tier: subCast ? subCast.tier : cast.tier,
+        hits: subCast ? subCast.index : index,
+        total: subCast ? subCast.hits.length : cast.hits.length,
+        left: Math.max(0, cast.duration - elapsed),
+        form: cast.tier === 3 && index >= cast.hits.length,
+        castingBeastArt: Boolean(subCast)
       };
     }
   };

@@ -1,4 +1,5 @@
 import { playAttack, playSlash, playThunderBarrage } from '../audio/skillSFX.js';
+import { getBeastComboStep } from './beastMoveset.js';
 
 export const bossReach=3.65;
 
@@ -75,21 +76,33 @@ export function createHeroAttack({playerRig,vfx,skills}) {
       // so skip the short melee range gate whenever transformed (beast !== null)!
       const melee=hero.id==='fox' && !beast;
       if (melee && range()>effectiveReach) return;
-      const upgraded=equipped.attack.id==='thunder_barrage';
-      const finisher=melee && chain===2;
-      const state=melee ? 'slash' : 'attack';
-      const duration=melee ? (finisher ? .5 : .39) : .34;
-      const baseDmg=(heavy ? hero.slashDmg : hero.shotDmg)*
-        (finisher ? 1.43 : 1)*(upgraded ? 1.24 : 1);
-      const amount=Math.round(beast ? baseDmg*1.35 : baseDmg);
+      const upgraded = equipped.attack.id === 'thunder_barrage';
+      const beastStep = beast ? getBeastComboStep(beast, chain) : null;
+      const finisher = (melee || Boolean(beast)) && chain === 2;
+      const state = melee ? 'slash' : 'attack';
+      const duration = melee ? (finisher ? 0.5 : 0.39) : 0.34;
+      const baseDmg = (heavy ? hero.slashDmg : hero.shotDmg) *
+        (beastStep ? beastStep.mult : finisher ? 1.43 : 1) *
+        (upgraded ? 1.24 : 1);
+      const amount = Math.round(beast ? baseDmg * 1.35 : baseDmg);
       playerRig.aimAt(anchor());
-      if (beast) onBeastStrike?.(heavy || finisher ? 1 : .89,chain);
-      else playerRig.setState(state,duration,chain);
+      if (beast) onBeastStrike?.(heavy || finisher ? 1.12 : 0.89, chain, beastStep?.mode, beastStep);
+      else playerRig.setState(state, duration, chain);
       if (melee && !beast) playSlash();
-      cooldown=(hero.shotCd+(finisher ? .08 : 0))*(beast ? .84 : 1);
-      pending={state,target,generation,reach:effectiveReach,heavy,finisher,amount,beast,chain,
-        barrage:upgraded || heavy,
-        remaining:duration*(beast ? .24 : melee ? .45 : .31)};
+      cooldown = (hero.shotCd + (finisher ? 0.08 : 0)) * (beast ? 0.82 : 1);
+      pending = {
+        state,
+        target,
+        generation,
+        reach: effectiveReach,
+        heavy,
+        finisher,
+        amount,
+        beast,
+        chain,
+        barrage: upgraded || heavy,
+        remaining: duration * (beast ? 0.24 : melee ? 0.45 : 0.31)
+      };
       chain=(chain+1)%3;
       gap=0;
     }

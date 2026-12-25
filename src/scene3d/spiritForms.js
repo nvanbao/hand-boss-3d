@@ -12,22 +12,24 @@ export function createSpiritForms(scene) {
   let previewTime = 0;
   let strikePulse = 0;
   let strikeTimer = 0;
-  let framingScale=0, paw=0, power=0;
+  let framingScale = 0, paw = 0, power = 0, strikeMode = 'idle';
 
   function hide() {
     if (active) active.root.visible = false;
     active = null;
-    framingScale=0;
+    framingScale = 0;
     strikePulse = 0;
     strikeTimer = 0;
+    strikeMode = 'idle';
   }
 
   return {
     hide,
-    pulseAttack(force=1,chain=0) {
-      paw=chain%2;
-      power=force;
-      strikeTimer=.42;
+    pulseAttack(force = 1, chain = 0, mode = null) {
+      paw = chain % 2;
+      power = force;
+      strikeMode = mode || `combo${((chain % 3) + 3) % 3}`;
+      strikeTimer = mode?.startsWith('art') ? 0.56 : 0.44;
     },
     start(art, player) {
       hide();
@@ -57,10 +59,12 @@ export function createSpiritForms(scene) {
         ? 1 - THREE.MathUtils.smoothstep(nearest, 0, 0.36)
         : 0;
       if (strikeTimer > 0) {
+        const dur = strikeMode.startsWith('art') ? 0.56 : 0.44;
         strikeTimer = Math.max(0, strikeTimer - Math.max(0, dt));
-        const t=.42-strikeTimer;
-        strikePulse=power*THREE.MathUtils.smoothstep(t,0,.105)*
-          (1-THREE.MathUtils.smoothstep(t,.105,.42));
+        const st = dur - strikeTimer;
+        strikePulse = power * THREE.MathUtils.smoothstep(st, 0, dur * 0.24) *
+          (1 - THREE.MathUtils.smoothstep(st, dur * 0.24, dur));
+        if (strikeTimer === 0) strikeMode = 'idle';
       }
       const pounce = Math.max(introPounce, strikePulse);
       const distance = target
@@ -70,7 +74,14 @@ export function createSpiritForms(scene) {
       root.rotation.y = player.rotation.y;
       root.scale.setScalar(Math.max(0.001, fullScale * grow));
       const finisherGlow = t > art.hits.at(-1)[0] - 0.38 && t < art.hits.at(-1)[0] + 0.65;
-      pose(t,pounce,finisherGlow || strikePulse>.85,distance/fullScale,strikeTimer ? paw*2-1 : 0);
+      pose(
+        t,
+        pounce,
+        finisherGlow || strikePulse > 0.85,
+        distance / fullScale,
+        strikeTimer ? paw * 2 - 1 : 0,
+        strikeTimer > 0 ? strikeMode : 'idle'
+      );
     },
     origin(chain){
       if(!active) return null;

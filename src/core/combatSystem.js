@@ -17,6 +17,8 @@ import { createBeamClashSystem } from './beamClashSystem.js';
 import { createRealmUltimate } from './realmUltimate.js';
 import { createSpiritArts } from './spiritArts.js';
 import { createFinisherFX } from '../ui/finisherFX.js';
+import { createBossFinisher } from './bossFinisher.js';
+import { BEAST_ULTIMATE } from './beastMoveset.js';
 import { arts } from './rageSystem.js';
 import { createRageSystem } from './rageSystem.js';
 import { createPlayerMovement, ARENA } from './playerMovement.js';
@@ -67,6 +69,19 @@ export function createCombatSystem({
   let maxCombo = 0;
   let rhythmHits = 0;
   const finisherFX = createFinisherFX(typeof document !== 'undefined' ? document.querySelector('.arena-panel') || document.body : null);
+  const bossFinisher = createBossFinisher({
+    bossRig,
+    vfx,
+    cameraFX,
+    hud,
+    finisherFX,
+    playClashBurst,
+    onComplete() {
+      if (matchState !== 'FINISHER') return;
+      bossHp = 0;
+      finishMatch('VICTORY');
+    }
+  });
   let comboTimer = 0;
   let parryCount = 0;
   let matchStartMs = performance.now();
@@ -145,10 +160,17 @@ export function createCombatSystem({
     hud.readRage?.();
   }
   function powerStatus(seal) {
-    return {rage:rageSystem.getValue(),channel:spirit.status,realm:realm.label,
-      selection:seal?.active ? seal : null,
-      canCast:matchState==='PLAYING' && !spirit.active && !beamClash.isActive() &&
-        (!hunt.active || !!hunt.enemy)};
+    return {
+      rage: rageSystem.getValue(),
+      channel: spirit.status,
+      realm: realm.label,
+      selection: seal?.active ? seal : null,
+      canCast:
+        matchState === 'PLAYING' &&
+        (!spirit.active || spirit.inFreeForm) &&
+        !beamClash.isActive() &&
+        (!hunt.active || !!hunt.enemy)
+    };
   }
   let postBossPhase = null; // null | 'CHEST' | 'PORTAL'
 
@@ -290,33 +312,38 @@ export function createCombatSystem({
 
     if (bossHp <= 0) {
       const heroId = campaign?.hero?.id || 'fox';
-      if (!finisherPlayed && (spirit.transformed || variant === 'ultimate')) {
-        finisherPlayed = true;
-        slowMoTimer = 1.2;
-        cameraFX.triggerFinisher?.(1.2, bossRig.getAnchor('chest'));
-        finisherFX.trigger(arts[heroId]?.[2]?.name || 'KẾT LIỄU', heroId, 1250);
-        playClashBurst();
-      } else {
-        slowMoTimer = 0.45;
-      }
-      vfx.spawnBossExplosion(bossRig.getAnchor('chest'));
-      cameraFX.triggerShake(0.65, 0.5);
-      bossRig.setState('defeat', 0);
-      finishMatch('VICTORY');
-    } else if (
-      !finisherPlayed &&
-      spirit.transformed &&
-      bossHp / stage.hp <= 0.05 &&
-      (spiritHit || variant === 'attack' || variant === 'parry')
-    ) {
+      const title = spirit.activeSkillName ||
+        (spirit.transformed
+          ? arts[heroId]?.[2]?.name
+          : variant === 'ultimate'
+            ? (heroId === 'fox' ? 'CỬU VĨ NGUYỆT PHÁ' : 'THIÊN LÔI PHÁN QUYẾT')
+            : variant === 'parry'
+              ? 'PHẢN SÁT CHÍ MẠNG'
+              : (heroId === 'fox' ? 'TUYỆT TRẢM HỒ ẢNH' : 'TUYỆT TIỄN LÔI ƯNG'));
+      const subtitle = spirit.transformed
+        ? (heroId === 'fox' ? 'KẾT LIỄU · THIÊN HỒ THỨC TỈNH' : 'KẾT LIỄU · THIÊN ƯNG THỨC TỈNH')
+        : variant === 'ultimate'
+          ? 'KẾT LIỄU · TUYỆT CHIÊU TỐI THƯỢNG'
+          : 'KẾT LIỄU · HẠ GỤC THỦ LĨNH';
+
+      // Enter smooth cinematic FINISHER state: Boss stays visible staggering & dissolving in light
+      // while 3D orbit camera + multi-beat VFX + supernova play out cleanly before VICTORY/CHEST!
       finisherPlayed = true;
-      slowMoTimer = 1.2;
-      const heroId = campaign?.hero?.id || 'fox';
-      cameraFX.triggerFinisher?.(1.2, bossRig.getAnchor('chest'));
-      finisherFX.trigger(arts[heroId]?.[2]?.name || 'KẾT LIỄU', heroId, 1250);
-      playClashBurst();
-      vfx.spawnBossExplosion(bossRig.getAnchor('chest'));
-      cameraFX.triggerShake(0.68, 0.5);
+      matchState = 'FINISHER';
+      bossHp = 1; // Internal sentinel during 2.35s showcase; HUD displays 0 HP cleanly via finishing: true
+      bossAI.stop();
+      movement.stop();
+      clearAttack();
+      realm.reset();
+      vfx.drawRealm(null);
+      vfx.setShieldActive(false);
+      vfx.updateChargeParticles(false, 0, playerRig.getAnchor('chest'));
+      vfx.updateBeamClash(false);
+      arReticle?.hide();
+      bossRig.setAdaptiveShield?.(false);
+      guarding = wasGuarding = false;
+      playerRig.setGuarding(false);
+      bossFinisher.start({ hero: heroId, title, subtitle });
     }
   }
 
@@ -372,7 +399,17 @@ export function createCombatSystem({
 
     const shieldPos = playerRig.getAnchor('chest');
     const bossPos = bossRig.getAnchor('chest');
-    if (isNova) {
+    if (spirit.beast) {
+      playAegisNova();
+      vfx.spawnBeastParryCounter?.(shieldPos, bossPos, spirit.beast);
+      hud.pulseBeastDock?.();
+      hud.showBanner(
+        spirit.beast === 'fox' ? '🦊 HỒ ẢNH PHẢN PHỆ!' : '🦅 LÔI VŨ PHẢN SÁT!',
+        'parry',
+        1150
+      );
+      damageBoss(isNova ? 240 : 185, 'parry');
+    } else if (isNova) {
       playAegisNova();
       vfx.spawnAegisNova(shieldPos, bossPos);
       playerHp = Math.min(playerMaxHp, playerHp + 15);
@@ -424,6 +461,7 @@ export function createCombatSystem({
     ultCamTimer = 0;
     finisherPlayed = false;
     beatClock = 0;
+    bossFinisher.reset();
     finisherFX.reset();
     hud.resetMatchFX?.();
     combo = 0;
@@ -502,6 +540,7 @@ export function createCombatSystem({
       }
     },
     leave() {
+      bossFinisher.reset();
       clearPowers();
       hunt.stop();
       matchState = 'IDLE';
@@ -531,6 +570,45 @@ export function createCombatSystem({
       if (slowMoTimer > 0) slowMoTimer = Math.max(0, slowMoTimer - dt);
       beatClock += dt;
       const simDt = slowMoTimer > 0 ? dt * 0.25 : dt;
+
+      if (matchState === 'FINISHER') {
+        const f = bossFinisher.update(dt);
+        if (f) {
+          playerRig.update(f.simDt);
+          bossRig.update(f.simDt);
+          if (spirit.transformed) {
+            vfx.spirits.animate?.(
+              { hero: spirit.beast, tier: 3, duration: 120, hits: [[0, 0]] },
+              beatClock,
+              playerRig.group,
+              bossRig.getAnchor('chest'),
+              f.simDt,
+              1
+            );
+          }
+          vfx.update(f.vfxDt);
+        }
+        return {
+          playerHp,
+          playerMaxHp,
+          bossHp,
+          bossMaxHp: stage.hp,
+          finishing: matchState === 'FINISHER',
+          objective: matchState === 'LOOTING'
+            ? (postBossPhase === 'CHEST' ? '🎁 Mở Rương kho báu' : '🌀 Vào Cổng Truyền Tống')
+            : stage.boss,
+          attackCd: 0,
+          attackMaxCd: 0.5,
+          ultCd,
+          ultMaxCd: 8,
+          dashCooldown: movement.pose.cooldown,
+          guarding: false,
+          rage: rageSystem.getValue(),
+          chargeProgress: 0,
+          spiritActive: Boolean(spirit.transformed),
+          equipped: progression.getEquippedSkills()
+        };
+      }
 
       const canMove = (matchState === 'PLAYING' || matchState === 'LOOTING') && !beamClash.isActive();
       playerRig.setArmPose(canMove ? spatialState?.arms : null);
@@ -779,26 +857,36 @@ export function createCombatSystem({
           aiDirector?.breakShield();
           vfx.updateChargeParticles(false, 0, playerRig.getAnchor('chest'));
 
+          const beastUlt = spirit.beast ? BEAST_ULTIMATE[spirit.beast] : null;
+          if (beastUlt) {
+            spirit.strike(1.25, 2, 'art3');
+            hud.triggerSkillCutIn?.({
+              heroId: spirit.beast,
+              tier: 3,
+              skillName: equipped.ultimate.id === 'meteor_storm' ? beastUlt.meteorBanner.replace(/^[^\s]+\s/, '') : beastUlt.beamBanner.replace(/^[^\s]+\s/, '')
+            });
+          }
+
           if (equipped.ultimate.id === 'meteor_storm') {
             playMeteorStorm();
-            hud.showBanner('☄️ METEOR STORM!', 'ultimate', 1050);
+            hud.showBanner(beastUlt ? beastUlt.meteorBanner : '☄️ METEOR STORM!', 'ultimate', 1050);
+            if (spirit.beast) vfx.spawnBeastArtHit?.(spirit.origin || playerRig.getAnchor('front'), bossRig.getAnchor('chest'), spirit.beast, 3, 2, true);
             vfx.spawnMeteorStorm(bossRig.getAnchor('chest'), () => {
               if (matchState !== 'PLAYING' || beamClash.isActive()) return;
               cameraFX.triggerHitStop(58);
               cameraFX.triggerShake(0.62, 0.45);
               playHit();
-              damageBoss(360, 'ultimate');
+              damageBoss(beastUlt ? beastUlt.meteorDmg : 360, 'ultimate');
             });
           } else {
             playUltimateBeam();
-            hud.showBanner('⚡ HYPER LASER!', 'ultimate', 950);
-            vfx.spawnUltimateLaser(
-              playerRig.getAnchor('front'),
-              bossRig.getAnchor('chest')
-            );
+            hud.showBanner(beastUlt ? beastUlt.beamBanner : '⚡ HYPER LASER!', 'ultimate', 950);
+            const fromPos = spirit.origin || playerRig.getAnchor('front');
+            vfx.spawnUltimateLaser(fromPos, bossRig.getAnchor('chest'));
+            if (spirit.beast) vfx.spawnBeastArtHit?.(fromPos, bossRig.getAnchor('chest'), spirit.beast, 2, 1, true);
             cameraFX.triggerHitStop(55);
             cameraFX.triggerShake(0.54, 0.4);
-            damageBoss(260, 'ultimate');
+            damageBoss(beastUlt ? beastUlt.beamDmg : 260, 'ultimate');
           }
         }
       }
