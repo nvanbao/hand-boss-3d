@@ -63,6 +63,7 @@ export function createArenaSetup(containerEl) {
     environment,
     reduceQuality() {
       reduced = true;
+      environment.reduceQuality();
       resize();
     },
     update(dt) {

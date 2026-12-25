@@ -19,6 +19,7 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
   oni.name = 'eclipse-warlord';
   group.add(oni);
   const { torso,head,core,arms,legs,horns,blades,material } = createOniLord(oni);
+  material.defines.RELIC = 1;
   const { accent, strength, flash } = material.uniforms;
   const halo = createEclipseHalo(oni,material);
   const forms = new Map();
@@ -123,7 +124,9 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
           void: createVoidEmperor
         };
         const build = builders[stage.id] || createStoneTitan;
-        forms.set(stage.id, build(group));
+        const form = build(group);
+        form.material.defines.RELIC = 1;
+        forms.set(stage.id,form);
       }
       beast = forms.get(stage.id) || null;
       if (beast) beast.root.visible = true;
@@ -139,7 +142,9 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
         0xff890e
       );
       warning.material.color.setHex(stage.color);
-      group.scale.setScalar(stage.id==='sand' ? 2.21 : 2.45);
+      const celestial = stage.id==='storm' || stage.id==='void';
+      group.userData.celestial = celestial;
+      group.scale.setScalar(celestial ? 2.06 : stage.id==='sand' ? 2.21 : 2.45);
       update(0);
     },
     setState(next,seconds=0) {

@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { createRealmWeather, realms } from './realmWeather.js';
+import { createStormStrike } from './stormStrike.js';
 import { createDuskValley } from './duskValley.js';
 import { createSunkenCitadel } from './sunkenCitadel.js';
 import { createAshCanyon } from './ashCanyon.js';
@@ -10,8 +12,10 @@ import { createTreasureChest } from './treasureChest.js';
 
 export function createArenaEnvironment(scene) {
   const rage = { value: 0 };
-  const winter = { value: 0 };
-  createDuskValley(scene, rage, winter);
+  const realm = {value:realms.oni};
+  const clockTime = {value:0};
+  const uniforms = {rage,realm,clockTime};
+  createDuskValley(scene, uniforms);
   const flutter = createSunkenCitadel(scene);
   const ashCanyon = createAshCanyon(scene);
   const frostBridge = createFrostBridge(scene);
@@ -24,56 +28,35 @@ export function createArenaEnvironment(scene) {
   // Đẩy sương mù ra xa để phông cảnh, núi lửa, cầu băng và thành cổ sắc nét hơn
   scene.fog = new THREE.Fog(0xd88c68, 22, 86);
 
-  const grains = new Float32Array(180 * 3);
-  for (let i = 0; i < grains.length; i += 3) {
-    grains[i] = Math.random() * 36 - 18;
-    grains[i + 1] = Math.random() * 6;
-    grains[i + 2] = Math.random() * 24 - 16;
-  }
-  const geometry = new THREE.BufferGeometry();
-  const points = new THREE.BufferAttribute(grains, 3);
-  geometry.setAttribute('position', points);
-  const dust = new THREE.Points(
-    geometry,
-    new THREE.PointsMaterial({
-      color: 0xffcd85,
-      size: 0.055,
-      transparent: true,
-      opacity: 0.54,
-      depthWrite: false
-    })
-  );
-  dust.frustumCulled = false;
-  scene.add(dust);
-
+  const weather = createRealmWeather(scene,uniforms);
+  const storm = createStormStrike(stormSpire.group);
+  let preview = false;
   let time = 0;
   let enraged = false;
   let stageId = 'oni';
 
   function applyPalette() {
     if (stageId === 'frost') {
-      dust.material.color.setHex(0xd8ffff);
       scene.fog.color.setHex(enraged ? 0x3b6fa8 : 0x75aadc);
     } else if (stageId === 'sand') {
-      dust.material.color.setHex(enraged ? 0xff4518 : 0xffaa44);
-      scene.fog.color.setHex(enraged ? 0x6e2318 : 0x8d4a2a);
+      scene.fog.color.setHex(enraged ? 0xae643d : 0xe5a96d);
     } else if (stageId === 'storm') {
-      dust.material.color.setHex(enraged ? 0x67e8f9 : 0xc4b5fd);
       scene.fog.color.setHex(enraged ? 0x312e81 : 0x1e1b4b);
     } else if (stageId === 'void') {
-      dust.material.color.setHex(enraged ? 0xffd166 : 0xe9d5ff);
       scene.fog.color.setHex(enraged ? 0x2a1438 : 0x120a21);
     } else {
-      dust.material.color.setHex(enraged ? 0xff6637 : 0xffcd85);
-      scene.fog.color.setHex(enraged ? 0xa44943 : 0xd88c68);
+      scene.fog.color.setHex(enraged ? 0x711d28 : 0x983929);
     }
   }
 
   return {
     chest,
-    setStage(stage) {
+    reduceQuality:weather.reduceQuality,
+    setStage(stage, gallery=false) {
+      preview=gallery;
+      storm.reset();
       stageId = stage?.id || 'oni';
-      winter.value = stageId === 'frost' || stageId === 'storm' ? 1 : 0;
+      realm.value = realms[stageId] ?? realms.oni;
 
       if (citadel) citadel.visible = stageId === 'oni';
       if (banners) banners.visible = stageId === 'oni';
@@ -102,41 +85,14 @@ export function createArenaEnvironment(scene) {
       portal.update(dt);
       chest.update(dt);
 
-      if (stageId === 'sand') {
-        ashCanyon.update(time);
-        for (let i = 0; i < grains.length; i += 3) {
-          grains[i + 1] += wind * (0.9 + (i % 5) * 0.28);
-          grains[i] += Math.sin(time + i) * wind * 0.35;
-          if (grains[i + 1] > 6.5) grains[i + 1] = 0.05;
-        }
-      } else if (stageId === 'frost') {
-        frostBridge.update(time);
-        for (let i = 0; i < grains.length; i += 3) {
-          grains[i + 1] -= wind * (0.55 + (i % 4) * 0.14);
-          grains[i] += Math.sin(time * 0.7 + i) * wind * 0.32;
-          if (grains[i + 1] < 0) grains[i + 1] = 6.2;
-        }
-      } else if (stageId === 'storm') {
+      clockTime.value = time;
+      if (stageId==='frost') frostBridge.update(time);
+      if (stageId==='storm') {
         stormSpire.update(time);
-        for (let i = 0; i < grains.length; i += 3) {
-          grains[i + 1] -= wind * 1.8;
-          if (grains[i + 1] < 0) grains[i + 1] = 6.5;
-        }
-      } else if (stageId === 'void') {
-        voidSanctum.update(time);
-        for (let i = 0; i < grains.length; i += 3) {
-          grains[i + 1] += wind * 0.35 * Math.sin(time + i * 0.4);
-          grains[i] += Math.cos(time * 0.5 + i) * wind * 0.25;
-        }
-      } else {
-        flutter(time);
-        for (let i = 0; i < grains.length; i += 3) {
-          grains[i] += wind * (1.2 + (i % 5) * 0.2);
-          if (grains[i] > 18) grains[i] -= 36;
-          grains[i + 1] += wind * 0.19 * Math.sin(time + i);
-        }
+        storm.update(dt,rage.value,!preview);
       }
-      points.needsUpdate = true;
+      if (stageId==='void') voidSanctum.update(time);
+      if (stageId==='oni') flutter(time);
     }
   };
 }

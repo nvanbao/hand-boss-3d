@@ -2,8 +2,7 @@ import * as THREE from 'three';
 
 /**
  * Bối cảnh riêng cho màn Cồn Tro (Thạch Vương):
- * Hẻm núi núi lửa, cột đá bazan lục giác, 4 bia đá cổ nứt nham thạch,
- * cổng đá sụp phía sau Boss và các vũng nham thạch phát sáng ngoài vòng đấu.
+ * Cổng đá sụp, hẻm núi bazan và bốn bia khắc bao quanh sân cát.
  */
 export function createAshCanyon(scene) {
   const group = new THREE.Group();
@@ -129,36 +128,6 @@ export function createAshCanyon(scene) {
   mesh.name = 'ash-canyon-rock';
   group.add(mesh);
 
-  // Vũng dung nham phát sáng ngoài vòng đấu (chỉ phần r > 7.4)
-  const lavaMat = new THREE.MeshBasicMaterial({
-    color: 0xff5a1f,
-    transparent: true,
-    opacity: 0.78,
-    side: THREE.DoubleSide
-  });
-  const lavaPools = [];
-  for (let i = 0; i < 8; i += 1) {
-    const angle = (i / 8) * Math.PI * 2 + 0.2;
-    const pool = new THREE.Mesh(
-      new THREE.RingGeometry(1.1, 2.5 + (i % 2) * 0.8, 7),
-      lavaMat
-    );
-    pool.rotation.x = -Math.PI / 2;
-    pool.position.set(Math.cos(angle) * 11.4, 0.04, Math.sin(angle) * 11.4);
-    pool.scale.set(1.4, 0.85, 1);
-    group.add(pool);
-    lavaPools.push(pool);
-  }
-
   scene.add(group);
-
-  return {
-    group,
-    update(time) {
-      lavaMat.opacity = 0.62 + Math.sin(time * 2.8) * 0.2;
-      for (let i = 0; i < lavaPools.length; i += 1) {
-        lavaPools[i].rotation.z = time * (i % 2 ? 0.06 : -0.05);
-      }
-    }
-  };
+  return { group };
 }

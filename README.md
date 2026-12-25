@@ -16,7 +16,7 @@ Game 3D đấu Boss bằng hai tay qua camera, bàn phím hoặc cảm ứng. Tr
 
 ### Hành trình săn Boss
 
-Dùng hai mũi tên dưới mô hình để chọn nhân vật. **Xem Boss** chỉ đổi mô hình xem trước. Chọn màn trước khi chọn cách điều khiển.
+Dùng hai mũi tên dưới mô hình để chọn nhân vật. **Xem Boss** mở đồ giám cả năm màn, kể cả các màn chưa mở khóa. Chọn biểu tượng hoặc dùng mũi tên, kéo để xoay, bấm **Biến hình** để xem trạng thái cuồng nộ. **Quay lại** giữ nguyên màn đang chọn. Nút chọn màn chỉ hoạt động khi đã mở khóa.
 
 * **Bạch Hồ** dùng Hồ Ảnh, phóng một nhát chém gây 44 sát thương khi lướt trong tầm.
 * **Lôi Ưng** dùng Lôi Kích, mỗi ba phát bắn thường trúng đích gọi sét gây thêm 54 sát thương và hồi tối đa 6 HP.
@@ -30,14 +30,16 @@ Sau mỗi đợt, đến gần vật phẩm để nhặt sớm hoặc chờ tố
 | Cồn Tro | 3 | Thạch Vương | Quan sát đôi búa đá, tiến hoặc lùi để tránh hai dải nứt. |
 | Cầu Băng | 4 | Băng Xà | Khi rắn bành mang, lách vào khe giữa các cột băng. |
 | Thành Đỏ | 5 | Dạ Xoa | Né chéo và giữ bao khi đọ chưởng. |
+| Lôi Đài | 5 | Lôi Thần | Né ngang khỏi dải sét, canh khe giữa các cột. |
+| Hư Không | 6 | Hư Vô Đế | Rời vùng thiên thạch và giữ lướt để né thập tự. |
 
 **Nanh chiến** tăng 12% sát thương lên Boss. **Khiên ngọc** hấp thụ 18 sát thương từ Boss. **Sinh khí** hồi 25 HP, phần dư chuyển thành giáp. Đợt 4 và 5 cho thêm Nanh chiến và Khiên ngọc. Chỉ số cộng dồn trong màn hiện tại và đặt lại khi chơi lại hoặc sang màn khác.
 
 Thắng để mở khóa và lưu màn kế tiếp trên trình duyệt. **Đấu nhanh** vào thẳng trận Dạ Xoa, tiến độ hành trình giữ nguyên.
 
-### Cửa ải hoàng hôn
+### Ngũ cảnh
 
-Bạch Hồ canh giữ cửa ải giữa biển cát, nơi Dạ Xoa thức tỉnh bên thành cổ. Cồn cát, tháp canh, cầu gãy và cờ được dựng trực tiếp bằng Three.js. Khi Dạ Xoa cuồng nộ, trời chuyển đỏ và gió mạnh dần.
+Gió cuốn cát ở Cồn Tro, tuyết rơi trên Cầu Băng, dung nham chảy quanh Thành Đỏ. Lôi Đài có mưa và sấm sét. Hư Không có nhật thực và tinh tú xoay quanh sân. Các hiệu ứng thời tiết chỉ tạo bối cảnh. Vùng đánh dấu đỏ trên sân báo nơi sắp nhận sát thương. Vạch trên thanh máu Boss đánh dấu lúc chuyển sang cuồng nộ ở mức 35%.
 
 ### Né đòn của Dạ Xoa
 

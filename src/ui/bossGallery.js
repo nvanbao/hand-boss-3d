@@ -1,0 +1,58 @@
+import { stages } from '../core/huntCampaign.js';
+import { heraldry,sealIcon } from './bossHeraldry.js';
+import '../styles/bossGallery.css';
+
+export function createBossGallery(el,campaign,preview,back) {
+  const pane=document.createElement('section');
+  pane.className='boss-gallery';
+  pane.setAttribute('aria-label','Đồ giám Boss');
+  pane.innerHTML=`
+    <div class="seal-row" role="group" aria-label="Xem trước từng Boss"></div>
+    <div class="realm-profile" aria-live="polite">
+      <small></small><h2></h2><b></b>
+      <p></p>
+    </div>
+    <div class="gallery-actions">
+      <button type="button" data-back>Quay lại</button>
+      <button type="button" data-choose></button>
+    </div>`;
+  el.querySelector('.intro-content').prepend(pane);
+  const row=pane.querySelector('.seal-row');
+  const choose=pane.querySelector('[data-choose]');
+  let current;
+  const buttons=stages.map((stage,i)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.title=stage.area+' · '+stage.boss;
+    button.setAttribute('aria-label',button.title);
+    button.style.setProperty('--seal',heraldry[stage.id].tint);
+    button.innerHTML=sealIcon(stage.id)+'<span>0'+(i+1)+'</span>';
+    button.onclick=()=>show(i);
+    row.appendChild(button);
+    return button;
+  });
+  function show(index) {
+    current=(index+stages.length)%stages.length;
+    const stage=stages[current], crest=heraldry[stage.id];
+    const locked=current>campaign.unlocked;
+    el.style.setProperty('--realm',crest.tint);
+    buttons.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===current)));
+    pane.querySelector('small').textContent='0'+(current+1)+' / 05   ·   '+stage.area;
+    pane.querySelector('h2').textContent=stage.boss;
+    pane.querySelector('b').textContent=crest.title+' · '+stage.hp+' HP · '+stage.count+' đợt';
+    pane.querySelector('p').textContent=crest.tip;
+    choose.disabled=locked;
+    choose.textContent=locked ? 'Hạ '+stages[current-1].boss+' để mở' : 'Chọn '+stage.area;
+    preview(stage);
+  }
+  choose.onclick=()=>{
+    if(current>campaign.unlocked) return;
+    campaign.select(current);
+    back();
+  };
+  pane.querySelector('[data-back]').onclick=back;
+  return {
+    open:()=>show(stages.findIndex(s=>s.id===campaign.stage.id)),
+    cycle:direction=>show(current+direction)
+  };
+}

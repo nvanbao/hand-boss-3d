@@ -68,7 +68,7 @@ export function createStormSpire(scene) {
   return {
     group,
     update(time) {
-      arcMat.opacity = Math.sin(time * 9) > 0.25 ? 0.92 : 0.22;
+      arcMat.opacity = .34+.15*Math.sin(time*2.2);
     }
   };
 }
