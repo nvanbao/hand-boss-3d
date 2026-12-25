@@ -6,8 +6,8 @@ import { createDragonScaleMaterial } from './dragonScaleMaterial.js';
 import { createFrostCrown } from './frostCrown.js';
 import { createFrostWings } from './frostWings.js';
 
-const blue=0x183d78, azure=0x2ea7c7, pearl=0xcbf2ff;
-const frost=0x78faff, violet=0x9d62ff;
+const blue=0x0b1c44, azure=0x1970a8, pearl=0x7ecae8;
+const frost=0x64faff, violet=0x964eff;
 const sides=[-1,1];
 
 function curve(b,points,radii,color,glow=0,steps=10,radial=9){

@@ -3,7 +3,7 @@ import { armor, ENERGY, joint } from './armorGeometry.js';
 import { createArmorMaterial } from './armorMaterial.js';
 import { approach } from './stance.js';
 
-const basalt = 0x342932, clay = 0x995333, ochre = 0xe99d48, gold = 0xffdc82;
+const basalt = 0x16121d, clay = 0x5c2918, ochre = 0xd97d2e, gold = 0xffd56e;
 export function createStoneTitan(parent) {
   const root = joint(parent,'basalt-colossus');
   const material = createArmorMaterial(0xff8521);
@@ -33,30 +33,33 @@ export function createStoneTitan(parent) {
     gem(ENERGY,0,-.04,.645,.101,.17,.06);
   });
   armor(head,material,tools=>{
-    const {loft,disc,plate,pair,gem}=tools;
+    const {loft,plate,pair,gem}=tools;
     const {ring,studs}=regalia(tools);
-    // A recessed solar dial carved into the stone face.
-    ring(gold,0,.04,.364,.246,.015,24);
-    studs(gold,0,.04,.368,.207,12,.016);
-    for (let i=0;i<8;i++) {
-      const a=i*Math.PI/4;
-      gem(ENERGY,.159*Math.cos(a),.04+.159*Math.sin(a),.37,.012,.022);
-    }
+    // Menacing volcanic war-helm: deep obsidian brow visor + blazing magma eye-slits + jagged crown horns!
+    loft(basalt,[[-.24,.23,.23],[.14,.38,.3],[.36,.31,.28]],6);
+    ring(gold,0,.04,.34,.255,.016,24);
+    studs(gold,0,.04,.345,.215,12,.015);
     pair(()=>{
+      // Heavy furious angled brow armor overhanging the glowing magma visor
+      plate(basalt,[[0,.12,.36],[.29,.26,.22],[.38,.12,.14],[.02,.04,.35]],[.18,.15,.36],.12);
+      plate(ochre,[[.02,.15,.37],[.28,.28,.24],[.34,.18,.18]],[.17,.2,.35],.07);
+      // Blazing fierce slanted magma eye-slit + molten cheek cracks
+      plate(ENERGY,[[.035,.018,.375],[.22,.085,.285],[.17,-.018,.31],[.04,-.035,.365]],[.12,.022,.38]);
+      plate(clay,[[.04,-.06,.34],[.28,-.01,.22],[.24,-.22,.22],[.02,-.24,.32]],[.16,-.11,.33],.09);
+      // Swept jagged obsidian volcanic crown horns
+      loft(basalt,[[.24,.11,.11,.02,.22],[.48,.075,.075,-.06,.36],[.74,.012,.014,-.14,.46]],6);
+      loft(ENERGY,[[.32,.045,.045,-.02,.27],[.56,.024,.024,-.09,.39]],5);
       for(let i=0;i<3;i++) {
-        const y=.04-i*.119;
-        plate(ochre,[[.242,y,.24],[.376,y+.055,.13],[.32,y-.137,.194]],
-          [.305,y-.019,.281],.064);
-        gem(gold,.316,y,.279,.022,.035);
+        const y=.03-i*.115;
+        plate(ochre,[[.242,y,.24],[.39,y+.06,.12],[.33,y-.14,.19]],[.31,y-.02,.285],.068);
+        gem(gold,.32,y,.28,.022,.036);
       }
+      plate(ochre,[[0,.27,.28],[.25,.54,.06],[.42,.4,.01],[.3,.12,.24]],[.23,.31,.35],.15);
     });
-    loft(basalt,[[-.23,.22,.22],[.14,.36,.28],[.33,.29,.26]],6);
-    disc(ochre,0,.04,.286,.248,.04,10);
-    disc(basalt,0,.04,.332,.193,.03);
-    disc(ENERGY,0,.04,.368,.122,.042);
-    disc(gold,0,.04,.411,.061,.01);
-    pair(()=>plate(ochre,[[0,.27,.28],[.23,.49,.08],[.38,.37,.02],[.29,.12,.24]],
-      [.22,.29,.35],.14));
+    // Volcanic furnace mouth slit + forehead magma rune
+    gem(ENERGY,0,.22,.335,.048,.095,.03);
+    gem(gold,0,.22,.31,.095,.14,.04);
+    gem(ENERGY,0,-.15,.345,.135,.028,.025);
   });
 
   const arms = [-1,1].map(side=>{
