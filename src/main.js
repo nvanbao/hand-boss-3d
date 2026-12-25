@@ -5,6 +5,7 @@ import './styles/battle.css';
 import './styles/overlays.css';
 import './styles/controls.css';
 import './styles/finisher.css';
+import './styles/genzUI.css';
 import './pwa/register.js';
 
 import { createGameLoop } from './core/gameLoop.js';
@@ -18,6 +19,7 @@ import { createProgressionSystem } from './core/progressionSystem.js';
 import { createAIDirector } from './core/aiDirector.js';
 import { ensureAudioContext, toggleAudioMute } from './audio/audioEngine.js';
 import { startAmbient, stopAmbient } from './audio/ambientSound.js';
+import { attachGlobalUISfx } from './audio/uiSFX.js';
 import { createArenaSetup } from './scene3d/arenaSetup.js';
 import { createPlayerRig } from './scene3d/playerRig.js';
 import { createBossRig } from './scene3d/bossRig.js';
@@ -83,12 +85,10 @@ function mountApp() {
   });
 
   const bindings = createKeyBindings();
-  const settings = createControlSettings(arenaPanelEl,bindings,refreshControls,exitBattle,
-    () => camera.recenter());
   const hud = createBattleHUD({
     cameraPanelEl,
     arenaPanelEl,
-    bindings, campaign, onSettings: showSettings, onExit: exitBattle,
+    bindings, campaign, progression, onSettings: showSettings, onExit: exitBattle,
     onToggleMute: () => toggleAudioMute(),
     onOpenArmory: () => armoryPanel.open(),
     onRestart(advance) {
@@ -102,9 +102,12 @@ function mountApp() {
       }
     }
   });
+  const settings = createControlSettings(arenaPanelEl,bindings,refreshControls,exitBattle,
+    () => camera.recenter(), ({ beatHud }) => hud.setBeatHudVisible(beatHud));
+  attachGlobalUISfx(root);
 
   const landingIntro = createLandingIntro(arenaPanelEl, {
-    playerRig, bossRig, campaign, spirits:vfx.spirits, environment:arena.environment, cameraFX: arena.cameraFX,
+    playerRig, bossRig, campaign, progression, spirits:vfx.spirits, environment:arena.environment, cameraFX: arena.cameraFX,
     onSettings: showSettings,
     onStartCamera: handleToggleCamera,
     onQuickPlay() {

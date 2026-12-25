@@ -1,12 +1,16 @@
 import { heraldry,sealIcon } from './bossHeraldry.js';
 /**
- * Battle HUD nâng cấp:
- * - Thanh máu Boss 80%, thanh máu Player, 3 vòng tròn hồi chiêu (Radial Cooldown)
- * - Combo Counter, Screen Flash (Parry/Ulti), nút mở Kho Skill (Armory)
- * - Thẻ Rank S/A/B Hologram kèm Cores thưởng & thông báo mở khóa skill mới
+ * Battle HUD Gen-Z AAA:
+ * - Thanh máu Boss & Player kèm Trailing Ghost Damage Bar + Low-HP / Spirit Vignette
+ * - DMC/ZZZ Style Rank Meter (D->SSS), Anime Boss Intro Splash, Achievement Toasts
+ * - Visual Rhythm Pulse (0.62s sweet spot), 3D Holographic Tilt Result Card + 1-Click Poster Flex PNG
  */
 import { DASH_COOLDOWN } from '../core/playerMovement.js';
 import { createSealGuideHUD } from './sealGuideHUD.js';
+import { createStyleMeter } from './styleMeter.js';
+import { createBossIntroCard } from './bossIntroCard.js';
+import { createAchievementToasts } from './achievementToasts.js';
+import { exportFlexPoster } from './shareCardGenerator.js';
 
 const GESTURE_CLASS_MAP = {
   NONE: '',
@@ -22,6 +26,7 @@ export function createBattleHUD({
   onExit,
   bindings,
   campaign,
+  progression,
   onToggleMute,
   onOpenArmory,
   onRestart
@@ -51,9 +56,9 @@ export function createBattleHUD({
   flashEl.className = 'screen-flash';
   arenaPanelEl.appendChild(flashEl);
 
-  const comboEl = document.createElement('div');
-  comboEl.className = 'combo-badge hidden';
-  arenaPanelEl.appendChild(comboEl);
+  const styleMeter = createStyleMeter(arenaPanelEl);
+  const bossIntro = createBossIntroCard(arenaPanelEl);
+  const toasts = createAchievementToasts(arenaPanelEl);
 
   const clashHud = document.createElement('div');
   clashHud.className = 'clash-hud hidden';
@@ -70,8 +75,6 @@ export function createBattleHUD({
   damageLayer.className = 'damage-layer';
   arenaPanelEl.appendChild(damageLayer);
 
-
-
   const hudEl = document.createElement('div');
   hudEl.className = 'battle-hud hidden';
   hudEl.innerHTML = `
@@ -82,6 +85,7 @@ export function createBattleHUD({
         <span data-boss-hp-text>1000 / 1000</span>
       </div>
       <div class="hp-track">
+        <div class="hp-trail-boss" data-boss-hp-trail></div>
         <div class="hp-fill-boss" data-boss-hp-fill></div>
       </div>
     </div>
@@ -95,6 +99,7 @@ export function createBattleHUD({
           <button type="button" class="btn-cam-mini" data-settings>⚙ Cài đặt</button>
           <button type="button" class="btn-cam-mini" data-mute-btn>🔊</button>
           <button type="button" class="btn-cam-mini" data-armory-btn>⚡ Kho Skill</button>
+          <span class="rhythm-pill" data-rhythm-pill><span class="rhythm-dot"></span>♪ NHỊP</span>
           <span class="cam-status-mini" data-cam-status>Sẵn sàng</span>
         </div>
         <span class="loot-stats" hidden></span>
@@ -104,6 +109,7 @@ export function createBattleHUD({
             <span data-player-hp-text>100 / 100</span>
           </div>
           <div class="hp-track">
+            <div class="hp-trail-player" data-player-hp-trail></div>
             <div class="hp-fill-player" data-player-hp-fill></div>
           </div>
           <div class="hp-meta">
@@ -162,35 +168,61 @@ export function createBattleHUD({
   const resultEl = document.createElement('div');
   resultEl.className = 'result-overlay hidden';
   resultEl.innerHTML = `
-    <div class="result-card-holo">
+    <div class="result-card-holo" data-holo-card>
       <span class="hud-pill" data-result-badge>VICTORY</span>
       <div class="result-rank-badge" data-result-rank>S</div>
-      <div class="result-stats-row">
+      <span class="result-style-pill" data-result-style>MAX STYLE · S</span>
+      <div class="result-matchup" data-result-matchup></div>
+      <div class="result-stats-row grid-4">
         <div class="result-stat-box">
           <div class="result-stat-val" data-res-time>0s</div>
           <div class="result-stat-lbl">Thời gian</div>
+        </div>
+        <div class="result-stat-box">
+          <div class="result-stat-val" data-res-combo>x0</div>
+          <div class="result-stat-lbl">Max Combo</div>
         </div>
         <div class="result-stat-box">
           <div class="result-stat-val" data-res-parry>0</div>
           <div class="result-stat-lbl">Parry</div>
         </div>
         <div class="result-stat-box">
-          <div class="result-stat-val" data-res-cores>+0</div>
-          <div class="result-stat-lbl">Cores</div>
+          <div class="result-stat-val" data-res-rhythm>0</div>
+          <div class="result-stat-lbl">Nhịp chuẩn</div>
         </div>
       </div>
+      <div class="result-reward-text" data-res-cores>+0 💎 Cores</div>
       <div class="result-unlock-toast" data-unlock-toast></div>
       <div class="result-actions-row">
         <button type="button" class="btn-primary" data-next hidden>Màn tiếp theo</button>
         <button type="button" class="btn-primary" data-restart-btn>Chơi lại</button>
-        <button type="button" class="btn-ghost" data-exit>Đổi chế độ</button>
+        <button type="button" class="btn-flex-poster" data-poster-btn>📸 Poster Flex</button>
         <button type="button" class="btn-cam-mini" data-res-armory-btn>⚡ Kho Skill</button>
         <button type="button" class="btn-ghost" data-share-btn>Sao chép</button>
+        <button type="button" class="btn-ghost" data-exit>Đổi chế độ</button>
       </div>
       <div class="copy-toast" data-copy-toast></div>
     </div>
   `;
   arenaPanelEl.appendChild(resultEl);
+
+  const holoCard = resultEl.querySelector('[data-holo-card]');
+  holoCard.addEventListener('pointermove', (e) => {
+    const rect = holoCard.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = (e.clientX - rect.left) / rect.width;
+    const ny = (e.clientY - rect.top) / rect.height;
+    holoCard.style.setProperty('--mx', `${Math.round(nx * 100)}%`);
+    holoCard.style.setProperty('--my', `${Math.round(ny * 100)}%`);
+    holoCard.style.setProperty('--tilt-x', `${((0.5 - ny) * 10).toFixed(2)}deg`);
+    holoCard.style.setProperty('--tilt-y', `${((nx - 0.5) * 12).toFixed(2)}deg`);
+  });
+  holoCard.addEventListener('pointerleave', () => {
+    holoCard.style.setProperty('--tilt-x', '0deg');
+    holoCard.style.setProperty('--tilt-y', '0deg');
+    holoCard.style.setProperty('--mx', '50%');
+    holoCard.style.setProperty('--my', '50%');
+  });
 
   const camDot = camTopBar.querySelector('[data-cam-dot]');
   const camBadge = camTopBar.querySelector('[data-cam-badge]');
@@ -202,6 +234,7 @@ export function createBattleHUD({
   let handMode = false;
   const muteBtn = hudEl.querySelector('[data-mute-btn]');
   const armoryBtn = hudEl.querySelector('[data-armory-btn]');
+  const rhythmPill = hudEl.querySelector('[data-rhythm-pill]');
   const camStatus = hudEl.querySelector('[data-cam-status]');
 
   const lootStats = hudEl.querySelector('.loot-stats');
@@ -226,8 +259,10 @@ export function createBattleHUD({
   advanceBtn.onclick = () => onRestart(true);
   const bossHpText = hudEl.querySelector('[data-boss-hp-text]');
   const bossHpFill = hudEl.querySelector('[data-boss-hp-fill]');
+  const bossHpTrail = hudEl.querySelector('[data-boss-hp-trail]');
   const playerHpText = hudEl.querySelector('[data-player-hp-text]');
   const playerHpFill = hudEl.querySelector('[data-player-hp-fill]');
+  const playerHpTrail = hudEl.querySelector('[data-player-hp-trail]');
   const rageLabel = hudEl.querySelector('[data-rage-label]');
   const rageText = hudEl.querySelector('[data-rage-text]');
   const rageSegs = [...hudEl.querySelectorAll('.rage-seg')];
@@ -246,11 +281,16 @@ export function createBattleHUD({
 
   const resultBadge = resultEl.querySelector('[data-result-badge]');
   const resultRank = resultEl.querySelector('[data-result-rank]');
+  const resultStyle = resultEl.querySelector('[data-result-style]');
+  const resultMatchup = resultEl.querySelector('[data-result-matchup]');
   const resTime = resultEl.querySelector('[data-res-time]');
+  const resCombo = resultEl.querySelector('[data-res-combo]');
   const resParry = resultEl.querySelector('[data-res-parry]');
+  const resRhythm = resultEl.querySelector('[data-res-rhythm]');
   const resCores = resultEl.querySelector('[data-res-cores]');
   const unlockToast = resultEl.querySelector('[data-unlock-toast]');
   const restartBtn = resultEl.querySelector('[data-restart-btn]');
+  const posterBtn = resultEl.querySelector('[data-poster-btn]');
   const resArmoryBtn = resultEl.querySelector('[data-res-armory-btn]');
   const shareBtn = resultEl.querySelector('[data-share-btn]');
   const copyToast = resultEl.querySelector('[data-copy-toast]');
@@ -258,6 +298,19 @@ export function createBattleHUD({
   let bannerTimer = null;
   let lastBorderClass = '';
   let shareSummary = '';
+  let lastResultPayload = null;
+
+  function refreshArmoryBadge() {
+    if (!progression) return;
+    const p = progression.getProgress();
+    const canBuy = progression
+      .getSkillCatalog()
+      .some((s) => !p.unlockedIds.includes(s.id) && p.cores >= s.cost);
+    armoryBtn.classList.toggle('btn-has-badge', canBuy);
+    resArmoryBtn.classList.toggle('btn-has-badge', canBuy);
+  }
+  refreshArmoryBadge();
+  progression?.onChange?.(refreshArmoryBadge);
 
   hudEl.querySelector('[data-settings]').onclick = onSettings;
   resultEl.querySelector('[data-exit]').onclick = onExit;
@@ -268,6 +321,21 @@ export function createBattleHUD({
   armoryBtn.addEventListener('click', () => onOpenArmory?.());
   resArmoryBtn.addEventListener('click', () => onOpenArmory?.());
   restartBtn.addEventListener('click', () => onRestart?.());
+  posterBtn.addEventListener('click', async () => {
+    if (!lastResultPayload) return;
+    posterBtn.disabled = true;
+    copyToast.textContent = 'Đang tạo Poster Hologram…';
+    const status = await exportFlexPoster(lastResultPayload);
+    posterBtn.disabled = false;
+    copyToast.textContent =
+      status === 'shared'
+        ? 'Đã mở chia sẻ Poster Flex!'
+        : status === 'downloaded'
+        ? 'Đã lưu ảnh Poster PNG để flex!'
+        : status === 'cancelled'
+        ? ''
+        : 'Không thể xuất ảnh trên trình duyệt này.';
+  });
   shareBtn.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(shareSummary);
@@ -279,6 +347,25 @@ export function createBattleHUD({
 
   return {
     readRage:sealGuide.read,
+    showBossIntro(stage) {
+      bossIntro.show(stage);
+    },
+    pushStyleCallout(label, accent) {
+      styleMeter.pushCallout(label, accent);
+    },
+    pushToast(opts) {
+      toasts.push(opts);
+    },
+    setBeatHudVisible(visible) {
+      rhythmPill.hidden = !visible;
+    },
+    resetMatchFX() {
+      styleMeter.reset();
+      bossIntro.hide();
+      toasts.reset();
+      delete arenaPanelEl.dataset.lowHp;
+      delete arenaPanelEl.dataset.spirit;
+    },
     setLoot(label) {
       lootStats.hidden = !label;
       lootStats.textContent = label;
@@ -311,6 +398,9 @@ export function createBattleHUD({
     },
     hide() {
       sealGuide.reset();
+      bossIntro.hide();
+      delete arenaPanelEl.dataset.lowHp;
+      delete arenaPanelEl.dataset.spirit;
       hudEl.inert = true;
       hudEl.classList.add('hidden');
     },
@@ -334,13 +424,7 @@ export function createBattleHUD({
       lastBorderClass = next;
     },
     setCombo(count) {
-      if (count >= 2) {
-        comboEl.classList.remove('hidden');
-        const tag = count >= 10 ? 'UNSTOPPABLE!' : 'COMBO!';
-        comboEl.textContent = `x${count} ${tag}`;
-      } else {
-        comboEl.classList.add('hidden');
-      }
+      styleMeter.setCombo(count);
     },
     triggerFlash(variant = 'parry') {
       flashEl.className = 'screen-flash';
@@ -370,20 +454,63 @@ export function createBattleHUD({
       damageLayer.appendChild(el);
       setTimeout(() => el.remove(), 840);
     },
-    showResult({ type, rank, durationSec, parries, coresEarned, newlyUnlocked, advance, finale }) {
+    showResult({
+      type,
+      rank,
+      durationSec,
+      parries,
+      coresEarned,
+      newlyUnlocked,
+      advance,
+      finale,
+      maxCombo = 0,
+      rhythmHits = 0,
+      heroName,
+      bossName,
+      areaName,
+      stageId
+    }) {
       advanceBtn.hidden = !advance;
+      delete arenaPanelEl.dataset.lowHp;
+      delete arenaPanelEl.dataset.spirit;
+      const styleStats = styleMeter.getStats();
+      const bestCombo = Math.max(maxCombo, styleStats.maxCombo);
+      const bestStyle = styleStats.maxStyle || 'D';
       const isWin = type === 'VICTORY';
-      resultBadge.textContent = finale ? 'ĐÃ PHÁ ĐẢO' : isWin ? 'VICTORY' : 'GAME OVER';
+      const hName = heroName || campaign?.hero?.name || 'Bạch Hồ';
+      const bName = bossName || campaign?.stage?.boss || 'Boss';
+      const aName = areaName || campaign?.stage?.area || 'Đấu trường';
+
+      resultBadge.textContent = finale ? '✦ ĐÃ PHÁ ĐẢO ✦' : isWin ? '✦ VICTORY ✦' : 'GAME OVER';
       resultRank.textContent = rank;
+      resultStyle.textContent = `MAX STYLE · ${bestStyle}`;
+      resultMatchup.textContent = `${hName} vs ${bName} · ${aName}`;
       resTime.textContent = `${durationSec}s`;
+      resCombo.textContent = `x${bestCombo}`;
       resParry.textContent = `${parries}`;
-      resCores.textContent = `+${coresEarned} 💎`;
+      resRhythm.textContent = `${rhythmHits}`;
+      resCores.textContent = `+${coresEarned} 💎 CYBER CORES`;
       unlockToast.textContent =
         newlyUnlocked && newlyUnlocked.length > 0
           ? `🎉 Đã mở khóa: ${newlyUnlocked.map((s) => s.name).join(', ')}!`
           : '';
       copyToast.textContent = '';
-      shareSummary = `Cyber Hand-Gesture 3D • Rank ${rank} | ${durationSec}s | ${parries} Parry | +${coresEarned} Cores`;
+      lastResultPayload = {
+        type,
+        rank,
+        maxStyle: bestStyle,
+        maxCombo: bestCombo,
+        rhythmHits,
+        durationSec,
+        parries,
+        coresEarned,
+        heroName: hName,
+        bossName: bName,
+        areaName: aName,
+        stageId: stageId || campaign?.stage?.id || 'frost'
+      };
+      shareSummary = `Hand Boss 3D • ${hName} vs ${bName} | Rank ${rank} · Style ${bestStyle} | ${durationSec}s · Max x${bestCombo} · ${parries} Parry · +${coresEarned} Cores`;
+      refreshArmoryBadge();
       resultEl.classList.remove('hidden');
     },
     hideResult() {
@@ -410,12 +537,23 @@ export function createBattleHUD({
       const bossPct = Math.max(0, (combat.bossHp / combat.bossMaxHp) * 100);
       const playerPct = Math.max(0, (combat.playerHp / combat.playerMaxHp) * 100);
 
-      bossHpFill.style.width = (pickup ? combat.pickupProgress*100 : bossPct)+'%';
+      const bossDisplayPct = pickup ? combat.pickupProgress*100 : bossPct;
+      bossHpFill.style.width = bossDisplayPct+'%';
+      bossHpTrail.style.width = bossDisplayPct+'%';
       bossHpFill.style.background = pickup ? '#ffd573' : '';
       bossHpText.textContent = pickup ? combat.pickupSeconds.toFixed(1)+' s' :
         Math.ceil(combat.bossHp)+' / '+combat.bossMaxHp;
       playerHpFill.style.width = `${playerPct}%`;
+      playerHpTrail.style.width = `${playerPct}%`;
       playerHpText.textContent = `${Math.ceil(combat.playerHp)} / ${combat.playerMaxHp}`;
+
+      const lowHp = combat.playerHp > 0 && playerPct <= 30;
+      arenaPanelEl.dataset.lowHp = lowHp ? 'true' : 'false';
+      arenaPanelEl.dataset.spirit = combat.spiritActive ? 'true' : 'false';
+      styleMeter.setDecay(combat.comboRatio || 0);
+      if (!rhythmPill.hidden) {
+        rhythmPill.dataset.onBeat = combat.beatOn ? 'true' : 'false';
+      }
 
       const rageVal = combat.rage || 0;
       const rageTier = Math.floor(rageVal / 100);

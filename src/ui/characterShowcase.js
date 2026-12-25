@@ -1,6 +1,8 @@
 import '../styles/showcase.css';
 import '../styles/hunt.css';
 import { createBossGallery } from './bossGallery.js';
+import { heraldry } from './bossHeraldry.js';
+import { playUISwitch } from '../audio/uiSFX.js';
 import { arts } from '../core/rageSystem.js';
 import { heroes, stages, quick } from '../core/huntCampaign.js';
 
@@ -26,6 +28,16 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     cast[selected].group.rotation.y = closeUp ? Math.max(-.9,Math.min(.9,yaw)) : yaw;
   }
   const menu = el.querySelector('[data-stage]');
+  const stagePills = el.querySelector('[data-stage-pills]');
+  const stageLabel = el.querySelector('[data-stage-label]');
+  const heroRoleEl = el.querySelector('[data-hero-role]');
+  const heroSpiritEl = el.querySelector('[data-hero-spirit]');
+  const statHpVal = el.querySelector('[data-stat-hp-val]');
+  const statHpBar = el.querySelector('[data-stat-hp]');
+  const statAtkVal = el.querySelector('[data-stat-atk-val]');
+  const statAtkBar = el.querySelector('[data-stat-atk]');
+  const statRngVal = el.querySelector('[data-stat-rng-val]');
+  const statRngBar = el.querySelector('[data-stat-rng]');
   const enemy = el.querySelector('[data-enemy]');
   const gallery = createBossGallery(el,campaign,stage=>{
     bossRig.setBoss(stage);
@@ -46,6 +58,7 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
   let requestedBoss=stages.find(stage=>stage.id===query.get('boss'));
   function refreshStages() {
     menu.replaceChildren();
+    stagePills?.replaceChildren();
     for (const [i,encounter] of [...stages,quick].entries()) {
       const value = encounter === quick ? -1 : i;
       const locked = value>campaign.unlocked;
@@ -53,8 +66,34 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
       const option = new Option(prefix+encounter.area+' / '+encounter.boss,String(value));
       option.disabled = locked;
       menu.add(option);
+
+      if (stagePills) {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'stage-pill';
+        pill.disabled = locked;
+        pill.setAttribute('aria-pressed', String(value === campaign.index));
+        pill.title = `${encounter.area} · ${encounter.boss}${locked ? ' (Chưa mở)' : ''}`;
+        const tint = value < 0 ? '#f43f5e' : heraldry[encounter.id]?.tint || '#64faff';
+        pill.style.setProperty('--seal', tint);
+        pill.innerHTML = value < 0
+          ? '<span>⚡</span><small>Nhanh</small>'
+          : `<span>${locked ? '🔒' : '0' + (i + 1)}</span><small>${encounter.boss.split(' ')[0]}</small>`;
+        pill.onclick = () => {
+          if (locked || value === campaign.index) return;
+          playUISwitch();
+          campaign.select(value);
+          refreshStages();
+          select(selected);
+        };
+        stagePills.appendChild(pill);
+      }
     }
     menu.value = String(campaign.index);
+    if (stageLabel) {
+      const st = campaign.stage;
+      stageLabel.innerHTML = `Đấu trường: <em>${st.area} · ${st.boss}</em>`;
+    }
     bossRig.setBoss(campaign.stage);
     environment.setStage(campaign.stage,true);
   }
@@ -68,6 +107,20 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     el.querySelector('.seal-row [aria-pressed="true"]').focus();
   };
 
+  function updateHeroSpec() {
+    if (!heroRoleEl) return;
+    const h = campaign.hero;
+    const isFox = h.id === 'fox';
+    heroRoleEl.textContent = isFox ? '⚔️ CẬN CHIẾN · HỒ ẢNH' : '⚡ XẠ THỦ · LÔI KÍCH';
+    heroSpiritEl.textContent = '✦ Linh Thú: ' + arts[h.id][2].name;
+    statHpVal.textContent = String(h.maxHp);
+    statHpBar.style.setProperty('--val', isFox ? '92%' : '58%');
+    statAtkVal.textContent = String(h.slashDmg);
+    statAtkBar.style.setProperty('--val', isFox ? '94%' : '76%');
+    statRngVal.textContent = isFox ? 'Gần' : 'Xa';
+    statRngBar.style.setProperty('--val', isFox ? '44%' : '96%');
+  }
+
   function select(index) {
     spirits.hide();
     selected = index;
@@ -79,6 +132,7 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     bossRig.setEnraged(false);
     environment.setEnraged(false);
     playerRig.setHero(campaign.hero);
+    updateHeroSpec();
     const rig = cast[index];
     cast.forEach((actor,i) => {
       actor.group.visible = i === index;
@@ -101,6 +155,7 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
 
   controls.querySelectorAll('[data-cycle]').forEach((button,i) => {
     button.addEventListener('click', () => {
+      playUISwitch();
       if (selected) return gallery.cycle(i ? 1 : -1);
       campaign.pickHero((heroes.indexOf(campaign.hero)+(i ? 1 : -1)+heroes.length)%heroes.length);
       select(0);
