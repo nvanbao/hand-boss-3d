@@ -2,8 +2,8 @@ import { joint } from './armorGeometry.js';
 import { smoothMesh } from './smoothGeometry.js';
 import { createFrostEyes } from './frostEyes.js';
 
-const obsidian=0x0a132a, indigo=0x1c315a, cobalt=0x305888;
-const silver=0xa2cce3, ice=0xd2f3ff, steel=0x567ba0;
+const obsidian=0x091330, indigo=0x1b3773, cobalt=0x2c8fb5;
+const silver=0xb8ebff, ice=0xe3fcff, steel=0x7c5ce6;
 
 // Each ridge tapers along the bone. A dark root separates overlapping plates
 // even when viewed edge-on against the snow.
