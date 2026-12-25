@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createSpiritFraming } from './spiritFraming.js';
 import { ARENA } from '../core/playerMovement.js';
 
 /**
@@ -15,8 +16,9 @@ export function createCameraFX(camera) {
   let parallaxX = 0;
   let parallaxY = 0;
   let model = null;
+  let detail = null;
   let lastViewKey = '';
-  let zoomFactor = 1;
+  const spiritView=createSpiritFraming(camera);
 
   const targetPos = new THREE.Vector3(0, 4.1, 10.6);
   const targetLook = new THREE.Vector3(0.2, 2.3, -4.6);
@@ -32,16 +34,18 @@ export function createCameraFX(camera) {
   }
 
   return {
-    focusModel(group) {
+    resize:spiritView.resize,
+    frameSpirit:spiritView.follow,
+    clearSpirit:spiritView.clear,
+    focusModel(group, anchor = null) {
       model = group;
+      detail = anchor;
       if (!group) clearOffset();
     },
     setMode(nextMode) {
       mode = nextMode;
+      if(['INTRO','RESULT','CLASH'].includes(mode)) spiritView.clear();
       if (nextMode !== 'INTRO') clearOffset();
-    },
-    setZoom(factor = 1) {
-      zoomFactor = THREE.MathUtils.clamp(factor, 0.85, 1.45);
     },
     setParallax(nx = 0, ny = 0) {
       parallaxX = Math.max(-1, Math.min(1, nx));
@@ -84,19 +88,29 @@ export function createCameraFX(camera) {
         const scale = Math.max(0.01, model.scale.y);
         const spirit = model.userData.spirit;
         const wingspan = spirit === 'hawk' ? 11.8 : 8.4;
-        const bossWide = model.name === 'Băng Long' || model.userData.celestial;
-        const height = spirit
+        const dragon=model.userData.dragon;
+        const bossWide=model.userData.celestial;
+        const height = detail
+          ? Math.max(portrait ? 4.2 : 2.8, (portrait ? 2.95 : 5.1) / aspect)
+          : spirit
           ? Math.max(portrait ? 11.4 : 8.5, wingspan * (portrait ? 1.18 : 1.78) / aspect)
+          : dragon
+          ? Math.max(portrait ? 11.65 : 8.48, (portrait ? 10.45 : 17.12) / aspect)
           : bossWide
           ? (portrait ? Math.max(9.2, 6.2 / aspect) : Math.max(6.4, 10.6 / aspect))
           : (portrait ? Math.max(6.2, 3.8 / aspect) : Math.max(4.15, 5.65 / aspect));
         const centerX = portrait ? 0.5 : 0.694;
         const centerY = portrait ? 0.319 : 0.458;
-        targetLook.copy(model.position);
-        targetLook.y += scale * (spirit ? (spirit === 'hawk' ? 2.55 : 2.15) : bossWide ? 1.62 : 1.35);
+        if (detail) {
+          detail.getWorldPosition(targetLook);
+          targetLook.y += scale * .1;
+        } else {
+          targetLook.copy(model.position);
+          targetLook.y += scale * (spirit ? (spirit === 'hawk' ? 2.55 : 2.15) : dragon ? 2.35 : bossWide ? 1.62 : 1.35);
+        }
         camera.position.copy(targetLook);
         camera.position.z += scale * height / (2 * Math.tan(camera.fov * Math.PI / 360));
-        camera.position.y += scale * 0.32;
+        camera.position.y += scale * (detail ? .15 : dragon ? .93 : .32);
         currentLook.copy(targetLook);
         camera.lookAt(currentLook);
         const viewKey = `${aspect.toFixed(3)}:${centerX}:${centerY}`;
@@ -118,7 +132,7 @@ export function createCameraFX(camera) {
         );
         targetLook.set(0.2, 2.4, -4.6);
       } else if (mode === 'HUNT') {
-        const back = Math.max(11.8, 13.6 / aspect) * zoomFactor;
+        const back = Math.max(11.8, 13.6 / aspect);
         const x = parallaxX * 2.4, z = parallaxY * 3.2;
         targetPos.set(x, back * 0.62, back + z);
         targetLook.set(x, 0.6, z);
@@ -129,7 +143,7 @@ export function createCameraFX(camera) {
         targetLook.set(0.35 + dx * 0.5, 2.55, -5 + dz * 0.5);
         targetPos.set(targetLook.x + arm * dz / length, 3.8, targetLook.z - arm * dx / length);
       } else if (mode === 'ULTIMATE') {
-        targetPos.set(parallaxX * 4 - 1.15, 6 * zoomFactor, Math.max(13, 13 / aspect) * zoomFactor + parallaxY * 2.4);
+        targetPos.set(parallaxX * 4 - 1.15, 6, Math.max(13, 13 / aspect) + parallaxY * 2.4);
         targetLook.set(parallaxX * 2, 1.4, -1.4 + parallaxY * 1.8);
       } else if (mode === 'RESULT') {
         targetPos.set(-3.8, 3.8, 9.2);
@@ -138,11 +152,13 @@ export function createCameraFX(camera) {
         const width = THREE.MathUtils.smoothstep(aspect, 0.58, 1.72);
         targetPos.set(
           width * 1.35 + parallaxX * 4.1,
-          (6.1 - width * 0.5) * zoomFactor,
-          Math.max(14 - width, 13.6 / aspect) * zoomFactor + parallaxY * 2.4
+          (6.1 - width * 0.5),
+          Math.max(14 - width, 13.6 / aspect) + parallaxY * 2.4
         );
         targetLook.set(parallaxX * 2, 1.25 + width * 0.38, -1.2 + parallaxY * 1.8);
       }
+
+      spiritView.frame(targetPos,targetLook,mode);
 
       // Frame-rate-independent exponential damping eliminates stutter on FPS dips.
       const smoothSpeed = mode === 'BATTLE' ? 8.5 : 5.2;

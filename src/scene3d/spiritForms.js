@@ -12,19 +12,22 @@ export function createSpiritForms(scene) {
   let previewTime = 0;
   let strikePulse = 0;
   let strikeTimer = 0;
+  let framingScale=0, paw=0, power=0;
 
   function hide() {
     if (active) active.root.visible = false;
     active = null;
+    framingScale=0;
     strikePulse = 0;
     strikeTimer = 0;
   }
 
   return {
     hide,
-    pulseAttack(power = 1) {
-      strikePulse = Math.max(strikePulse, power);
-      strikeTimer = 0.42;
+    pulseAttack(force=1,chain=0) {
+      paw=chain%2;
+      power=force;
+      strikeTimer=.42;
     },
     start(art, player) {
       hide();
@@ -44,9 +47,10 @@ export function createSpiritForms(scene) {
       active.root.rotation.y = player.rotation.y;
       active.pose(previewTime, 0, false, 0);
     },
-    animate(art, t, player, target, dt = 0) {
+    animate(art, t, player, target, dt = 0, framing = 1) {
       const { root, pose } = active;
-      const fullScale = BEAST_SCALE[art.hero] || 1.9;
+      framingScale=framingScale && dt>0 ? THREE.MathUtils.damp(framingScale,framing,9,dt) : framing;
+      const fullScale=BEAST_SCALE[art.hero]*framingScale;
       const grow = THREE.MathUtils.smoothstep(Math.min(t, art.duration - t), 0, 0.55);
       const nearest = Math.min(...art.hits.map(([at]) => Math.abs(t - at)));
       const introPounce = t <= art.hits.at(-1)[0] + 0.6
@@ -54,7 +58,9 @@ export function createSpiritForms(scene) {
         : 0;
       if (strikeTimer > 0) {
         strikeTimer = Math.max(0, strikeTimer - Math.max(0, dt));
-        strikePulse = Math.max(0, strikeTimer / 0.42);
+        const t=.42-strikeTimer;
+        strikePulse=power*THREE.MathUtils.smoothstep(t,0,.105)*
+          (1-THREE.MathUtils.smoothstep(t,.105,.42));
       }
       const pounce = Math.max(introPounce, strikePulse);
       const distance = target
@@ -64,8 +70,12 @@ export function createSpiritForms(scene) {
       root.rotation.y = player.rotation.y;
       root.scale.setScalar(Math.max(0.001, fullScale * grow));
       const finisherGlow = t > art.hits.at(-1)[0] - 0.38 && t < art.hits.at(-1)[0] + 0.65;
-      pose(t, pounce, finisherGlow || strikePulse > 0.55, distance);
+      pose(t,pounce,finisherGlow || strikePulse>.85,distance/fullScale,strikeTimer ? paw*2-1 : 0);
     },
-    origin: () => active.source.getWorldPosition(new THREE.Vector3())
+    origin(chain){
+      if(!active) return null;
+      const point=chain==null ? active.source : active.strikes[chain%2];
+      return point.getWorldPosition(new THREE.Vector3());
+    }
   };
 }

@@ -2,7 +2,7 @@ import { stages } from '../core/huntCampaign.js';
 import { heraldry,sealIcon } from './bossHeraldry.js';
 import '../styles/bossGallery.css';
 
-export function createBossGallery(el,campaign,preview,back) {
+export function createBossGallery(el,campaign,preview,back,focusFace) {
   const pane=document.createElement('section');
   pane.className='boss-gallery';
   pane.setAttribute('aria-label','Đồ giám Boss');
@@ -14,11 +14,19 @@ export function createBossGallery(el,campaign,preview,back) {
     </div>
     <div class="gallery-actions">
       <button type="button" data-back>Quay lại</button>
+      <button type="button" data-detail hidden>Cận cảnh</button>
       <button type="button" data-choose></button>
     </div>`;
   el.querySelector('.intro-content').prepend(pane);
   const row=pane.querySelector('.seal-row');
   const choose=pane.querySelector('[data-choose]');
+  const detail=pane.querySelector('[data-detail]');
+  function zoom(on) {
+    detail.setAttribute('aria-pressed',String(on));
+    detail.textContent=on ? 'Toàn thân' : 'Cận cảnh';
+    focusFace(on);
+  }
+  detail.onclick=()=>zoom(detail.getAttribute('aria-pressed')!=='true');
   let current;
   const buttons=stages.map((stage,i)=>{
     const button=document.createElement('button');
@@ -31,7 +39,7 @@ export function createBossGallery(el,campaign,preview,back) {
     row.appendChild(button);
     return button;
   });
-  function show(index) {
+  function show(index,closeUp=false) {
     current=(index+stages.length)%stages.length;
     const stage=stages[current], crest=heraldry[stage.id];
     const locked=current>campaign.unlocked;
@@ -43,6 +51,8 @@ export function createBossGallery(el,campaign,preview,back) {
     choose.disabled=locked;
     choose.textContent=locked ? 'Hạ '+stages[current-1].boss+' để mở' : 'Chọn '+stage.area;
     preview(stage);
+    detail.hidden=stage.id!=='frost';
+    if(!detail.hidden) zoom(closeUp);
   }
   function phase(on) {
     const stage=stages[current], crest=heraldry[stage.id];
@@ -62,7 +72,7 @@ export function createBossGallery(el,campaign,preview,back) {
   pane.querySelector('[data-back]').onclick=back;
   return {
     phase,
-    open:()=>show(stages.findIndex(s=>s.id===campaign.stage.id)),
+    open:(id=campaign.stage.id,closeUp=false)=>show(stages.findIndex(s=>s.id===id),closeUp),
     cycle:direction=>show(current+direction)
   };
 }

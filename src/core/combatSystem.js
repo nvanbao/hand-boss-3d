@@ -477,9 +477,9 @@ export function createCombatSystem({
       const canMove = (matchState === 'PLAYING' || matchState === 'LOOTING') && !beamClash.isActive();
       playerRig.setArmPose(canMove ? spatialState?.arms : null);
       const hero=campaign?.hero || heroes[0];
-      const chase=!spirit.active && matchState==='PLAYING' && hero.id==='fox' && visionState.activeGesture==='DOUBLE_PINCH';
+      const chase=!spirit.introActive && matchState==='PLAYING' && hero.id==='fox' && visionState.activeGesture==='DOUBLE_PINCH';
       const input=chase ? approachTarget(spatialState,movement.pose,
-        hunt.active ? hunt.enemy : bossRig.group.position,hunt.active ? reach : bossReach) : spatialState;
+        hunt.active ? hunt.enemy : bossRig.group.position,(hunt.active ? reach : bossReach)+(spirit.beast==='fox' ? 1.45 : 0)) : spatialState;
       if (canMove) movePlayer(movement.update(simDt,input,hunt.active || matchState === 'LOOTING',realm.terrain(movement.pose)));
 
       // Luồng qua màn không cần click: Lại gần Rương -> Bật nắp -> Mở Cổng -> Bước vào Cổng -> Qua map mới!
@@ -557,7 +557,6 @@ export function createCombatSystem({
           const target=hunt.active ? (hunt.enemy ? scout.anchor() : null) : bossRig.getAnchor('chest');
           spirit.update(simDt,hero,tier,target);
         }
-        cameraFX.setZoom?.(spirit.transformed ? 1.18 : 1);
         if(matchState!=='PLAYING') {
           return {playerHp,playerMaxHp,bossHp,bossMaxHp:stage.hp,attackCd,attackMaxCd:atkMaxCd,
             ultCd,ultMaxCd,guarding:false,dashCooldown:0,chargeProgress:0,equipped,...powerStatus()};
@@ -568,7 +567,7 @@ export function createCombatSystem({
         if(lockedByIntro) slashedThisFrame=false;
 
         if (hunt.active) {
-          const stats = hunt.update(simDt,movement.pose,active,slashedThisFrame,equipped,spirit.beast,p=>spirit.strike(p));
+          const stats = hunt.update(simDt,movement.pose,active,slashedThisFrame,equipped,spirit.beast,spirit.strike);
           playerRig.update(simDt);
           vfx.update(simDt);
           return {...stats,playerHp,playerMaxHp,...powerStatus(sealState)};
@@ -663,7 +662,7 @@ export function createCombatSystem({
         weapon.update(simDt,{
           hero,target:bossRig.group,anchor:()=>bossRig.getAnchor('chest'),
           range:bossDistance,reach:bossReach,active,heavy:slashedThisFrame,equipped,
-          beast:spirit.beast,onBeastStrike:p=>spirit.strike(p),
+          beast:spirit.beast,onBeastStrike:spirit.strike,
           valid:()=>matchState==='PLAYING' && !hunt.active && !beamClash.isActive(),
           impact(amount,heavy) {
             if (heavy && aiDirector?.breakShield()) {

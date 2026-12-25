@@ -160,7 +160,7 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       beast = forms.get(stage.id) || null;
       if (beast) beast.root.visible = true;
       if(!awakenings.has(stage.id)) {
-        awakenings.set(stage.id,createAwakenedForm(beast?.root || oni,stage.id,beast?.material || material));
+        awakenings.set(stage.id,beast?.awaken ?? createAwakenedForm(beast?.root || oni,stage.id,beast?.material || material));
       }
       mantle=awakenings.get(stage.id);
       state = 'idle';
@@ -179,7 +179,8 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       stageId = stage.id;
       transformTimer = 0;
       group.userData.celestial = celestial;
-      baseScale = celestial ? 2.06 : stage.id==='sand' ? 2.21 : 2.45;
+      group.userData.dragon = stage.id==='frost';
+      baseScale = group.userData.dragon ? 1.72 : celestial ? 2.06 : stage.id==='sand' ? 2.21 : 2.45;
       group.scale.setScalar(baseScale);
       update(0);
     },

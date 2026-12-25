@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createRealmEffects } from './realmEffects.js';
+import { createSpiritClaws } from './spiritClaws.js';
 import { createSpiritForms } from './spiritForms.js';
 import { createDangerZones } from './dangerZones.js';
 import { createCombatParticles } from './combatParticles.js';
@@ -12,6 +13,7 @@ import { createCombatParticles } from './combatParticles.js';
  * - Boss Attack: sóng xung kích / tia năng lượng đỏ lao về phía người chơi.
  */
 export function createVFXSystem(scene) {
+  const claws=createSpiritClaws(scene);
   const particles = createCombatParticles(scene);
   const { spawnSparks, spawnTrailParticle } = particles;
   const effects = [];
@@ -560,26 +562,11 @@ export function createVFXSystem(scene) {
       const end = to.clone();
       const speed = Math.max(24, start.distanceTo(end) / 0.19);
       if (beast === 'fox') {
-        // Thiên Hồ: Hỏa Hồ Nguyệt Trảm + Cầu Sao Chổi 7 Đuôi
-        const primary = heavy ? 0xff3b5c : 0xff8c2b;
-        const gold = 0xffd166;
-        const baseAngle = chain % 2 ? -2.35 : 0.48;
-        this.spawnSlashArc(start, end, baseAngle, primary, heavy ? 2.15 : 1.72);
-        if (heavy || chain === 2) {
-          this.spawnSlashArc(start, end, baseAngle + Math.PI * 0.65, gold, 1.95);
-        }
-        const orbs = heavy ? 3 : 2;
-        for (let i = 0; i < orbs; i += 1) {
-          const offset = (i - (orbs - 1) * 0.5) * 1.15;
-          const orbFrom = start.clone().add(new THREE.Vector3(offset, 0.35 + Math.abs(offset) * 0.4, 0));
-          spawnBolt(orbFrom, end, i % 2 ? gold : primary, heavy ? 0.3 : 0.23, speed, true,
-            i === 0 ? () => {
-              spawnRing(end, gold, heavy ? 5.2 : 3.4, 0.38);
-              spawnSparks(end, primary, heavy ? 24 : 14);
-              onHit?.();
-            } : undefined);
-        }
-        spawnRing(start, primary, heavy ? 2.8 : 2.0, 0.28);
+        claws.strike(start,end,heavy,chain,()=>{
+          spawnSparks(end,heavy ? 0xff9144 : 0xffdd7f,heavy ? 24 : 14);
+          spawnRing(end,0xffc75d,heavy ? 3.9 : 2.3,.31);
+          onHit?.();
+        });
         return;
       }
 
@@ -601,6 +588,8 @@ export function createVFXSystem(scene) {
           new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, radius, 6, false),
           new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1, depthWrite: false })
         );
+        bolt.material.depthTest=false;
+        bolt.renderOrder=11;
         scene.add(bolt);
         let age = 0;
         effects.push({
@@ -678,6 +667,7 @@ export function createVFXSystem(scene) {
       clashHalo.scale.setScalar(pulse);
     },
     update(dt) {
+      claws.update(dt);
       danger.update(dt);
       if (shieldGroup.visible) {
         shieldElapsed += dt;

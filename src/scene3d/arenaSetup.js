@@ -48,6 +48,7 @@ export function createArenaSetup(containerEl) {
   function resize() {
     const w = Math.max(containerEl.clientWidth, 1);
     const h = Math.max(containerEl.clientHeight, 1);
+    cameraFX.resize(w,h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setDrawingBufferSize(w, h, renderRatio(w, h, window.devicePixelRatio, reduced));

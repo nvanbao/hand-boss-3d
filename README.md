@@ -22,9 +22,9 @@ Mỗi tay ở một bên camera. Giữ **cùng một thế ấn bằng cả hai 
 | --- | --- | --- | --- | --- |
 | I | Trỏ | 1 | Song Trảo · 2 nhát chém | Xuyên Vân · 1 phát nỏ |
 | II | Trỏ và út | 2 | Hồ Hỏa · 3 đợt lửa | Lôi Vũ · 5 tia sét |
-| III | Trỏ, giữa và áp út | 3 | Thiên Hồ · hồ ly bảy đuôi, 5 đòn | Thiên Ưng · chim sét, 6 đòn |
+| III | Trỏ, giữa và áp út | 3 | Thiên Hồ · hồ ly bảy đuôi, 8 đòn | Thiên Ưng · chim sét, 9 đòn |
 
-Mỗi nấc tốn 100 nộ. Dùng chiêu I khi thanh đầy sẽ còn 200 nộ. Nấc II và III phá giáp, nấc III hồi tối đa 25 HP và giảm 55% sát thương nhận vào trong lúc biến hình. Bạn vẫn điều hướng và lướt được. Combo kéo dài tối đa 4,25 giây và kết thúc khi hết mục tiêu hoặc vào đọ chưởng. Để xem linh thú, bấm **✦ Thiên Hồ** hoặc **✦ Thiên Ưng** trên màn chọn nhân vật rồi kéo xoay.
+Mỗi nấc tốn 100 nộ. Dùng chiêu I khi thanh đầy sẽ còn 200 nộ. Nấc II và III phá giáp, nấc III hồi tối đa 25 HP và giảm 55% sát thương nhận vào trong lúc biến hình. Bạn vẫn điều hướng và lướt được. Dạng linh thú tồn tại tối đa 120 giây. Sau 8 giây mở đầu, giữ Kéo hoặc J để đánh thường. Thiên Hồ luân phiên vung vuốt, Thiên Ưng phóng sét từ hai cánh. Trên điện thoại, máy quay lùi và nâng góc nhìn để lộ mục tiêu cùng vùng nguy hiểm. Khi hoàn nguyên, góc nhìn cũ tự khôi phục. Để xem linh thú, bấm **✦ Thiên Hồ** hoặc **✦ Thiên Ưng** trên màn chọn nhân vật rồi kéo xoay.
 
 ### Hành trình săn Boss
 
@@ -40,7 +40,7 @@ Sau mỗi đợt, đến gần vật phẩm để nhặt sớm hoặc chờ tố
 | Màn | Số đợt | Boss | Cách đối phó |
 | --- | --- | --- | --- |
 | Cồn Tro | 3 | Thạch Vương | Quan sát đôi búa đá, tiến hoặc lùi để tránh hai dải nứt. |
-| Cầu Băng | 4 | Băng Xà | Khi rắn bành mang, lách vào khe giữa các cột băng. |
+| Cầu Băng | 4 | Băng Long | Quan sát nhịp đập cánh và hàm rồng, lách giữa các cột băng. |
 | Thành Đỏ | 5 | Dạ Xoa | Né chéo và giữ bao khi đọ chưởng. |
 | Lôi Đài | 5 | Lôi Thần | Né ngang khỏi dải sét, canh khe giữa các cột. |
 | Hư Không | 6 | Hư Vô Đế | Rời vùng thiên thạch và giữ lướt để né thập tự. |
@@ -56,7 +56,7 @@ Gió cuốn cát ở Cồn Tro, tuyết rơi trên Cầu Băng, dung nham chảy
 | Boss | HP | Chiêu mở đầu khi cuồng nộ |
 | --- | --- | --- |
 | Thạch Vương | 1.650 | Sơn băng |
-| Băng Xà | 2.100 | Băng ngục |
+| Băng Long | 2.100 | Băng ngục |
 | Dạ Xoa | 2.900 (đấu nhanh 2.000) | Hỏa ngục |
 | Lôi Thần | 3.600 | Tam lôi |
 | Hư Vô Đế | 4.500 | Nhật thực |
@@ -66,7 +66,7 @@ Gió cuốn cát ở Cồn Tro, tuyết rơi trên Cầu Băng, dung nham chảy
 Trong trận Boss, cảnh báo hiện trước khoảng 1,4 giây. Các vùng nguy hiểm tồn tại trong 4,65 giây và có thể chồng lên đòn thường. Khi Boss cuồng nộ, thời gian nghỉ giữa các lần triệu hồi ngắn hơn.
 
 * Thạch Vương gọi hai vòi rồng và bãi cát lún. Lướt khỏi bãi cát trước khi né xoáy.
-* Băng Xà làm mặt sân trơn. Đứng trong vòng băng có thể bị đóng băng trong 0,52 giây. Lướt để thoát.
+* Băng Long làm mặt sân trơn. Đứng trong vòng băng có thể bị đóng băng trong 0,52 giây. Lướt để thoát.
 * Dạ Xoa tạo hai sóng lửa lan rộng. Lướt qua vành lửa vào vùng trống bên trong.
 * Lôi Thần khóa vị trí nhiều lần. Đổi hướng khi thấy các vòng sét thu nhỏ.
 * Hư Vô Đế kéo nhân vật về tâm và phóng hai sao xoay quanh. Giữ hướng ra ngoài, lướt ngang khi sao đến gần.

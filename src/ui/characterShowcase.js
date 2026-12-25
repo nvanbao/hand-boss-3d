@@ -20,6 +20,11 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
   let active = false;
   let transformed = false;
   let drag = null;
+  let closeUp = false;
+  const hint = stage.querySelector('span');
+  function rotate(yaw) {
+    cast[selected].group.rotation.y = closeUp ? Math.max(-.9,Math.min(.9,yaw)) : yaw;
+  }
   const menu = el.querySelector('[data-stage]');
   const enemy = el.querySelector('[data-enemy]');
   const gallery = createBossGallery(el,campaign,stage=>{
@@ -30,7 +35,15 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     refreshStages();
     select(0);
     enemy.focus();
+  },on=>{
+    closeUp=on;
+    hint.textContent=on ? 'Kéo để xem hai bên mặt' : 'Kéo để xoay 360°';
+    const model=bossRig.group;
+    if(on) rotate(-.1);
+    cameraFX.focusModel(model,on ? model.getObjectByName('dragon-skull') : null);
   });
+  const query=new URLSearchParams(globalThis.location?.search);
+  let requestedBoss=stages.find(stage=>stage.id===query.get('boss'));
   function refreshStages() {
     menu.replaceChildren();
     for (const [i,encounter] of [...stages,quick].entries()) {
@@ -58,6 +71,8 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
   function select(index) {
     spirits.hide();
     selected = index;
+    closeUp = false;
+    hint.textContent='Kéo để xoay 360°';
     preview.setAttribute('aria-pressed','false');
     preview.textContent='✦ '+arts[campaign.hero.id][2].name;
     transformed = false;
@@ -67,7 +82,8 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     const rig = cast[index];
     cast.forEach((actor,i) => {
       actor.group.visible = i === index;
-      actor.group.rotation.y = i === index ? -.32 : headings[i];
+      const yaw = actor.group.userData.dragon ? -.26 : -.32;
+      actor.group.rotation.y = i === index ? yaw : headings[i];
       actor.setState('idle');
     });
     cameraFX.focusModel(rig.group);
@@ -128,13 +144,13 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
   });
   stage.addEventListener('pointermove',event => {
     if (drag?.id !== event.pointerId) return;
-    cast[selected].group.rotation.y = drag.angle+(event.clientX-drag.x)*6/stage.clientWidth;
+    rotate(drag.angle+(event.clientX-drag.x)*(closeUp ? 2.5 : 6)/stage.clientWidth);
   });
   stage.addEventListener('lostpointercapture', () => { drag = null; });
   stage.addEventListener('keydown',event => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    cast[selected].group.rotation.y += event.key==='ArrowRight' ? .26 : -.26;
+    rotate(cast[selected].group.rotation.y+(event.key==='ArrowRight' ? .26 : -.26));
   });
 
   return {
@@ -143,7 +159,10 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
       active = true;
       shell.classList.add('showcase-active');
       refreshStages();
-      select(0);
+      if(requestedBoss){
+        gallery.open(requestedBoss.id,query.get('view')==='face');
+        requestedBoss=null;
+      }else select(0);
     },
     hide() {
       if (!active) return;

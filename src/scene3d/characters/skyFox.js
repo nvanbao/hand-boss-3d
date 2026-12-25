@@ -270,6 +270,7 @@ export function createSkyFox(scene) {
 
   // Four smooth athletic legs with golden spirit anklets & rounded paws.
   const feet = [];
+  const strikes=[];
   for (const side of [-1, 1]) {
     for (const end of [-1, 1]) {
       const leg = joint(spine, 'fox-leg', side * 0.44, 0.06, end * 0.86);
@@ -309,6 +310,7 @@ export function createSkyFox(scene) {
           b.orb(ox, -1.38, 0.35, 0.04, 0.04, 0.09, CYAN_CORE, 0.92, 8, 6);
         }
       }, 'fox-limb');
+      if(end===1) strikes.push(joint(leg,'claw-strike',0,-1.38,.41));
       feet.push({ leg, side, end });
     }
   }
@@ -356,7 +358,8 @@ export function createSkyFox(scene) {
   return {
     root,
     source,
-    pose(t, hit, final, distance) {
+    strikes,
+    pose(t, hit, final, distance, lead=0) {
       const run = Math.sin(t * 7.6);
       spine.position.z = Math.min(distance * 0.2, 1.25) * hit;
       spine.position.y = 1.48 + Math.sin(t * 4.2) * 0.08 + hit * 0.36;
@@ -375,7 +378,11 @@ export function createSkyFox(scene) {
         );
       }
       for (const { leg, side, end } of feet) {
-        leg.rotation.x = side * end * run * 0.21 - hit * (end === 1 ? 1.02 : -0.52);
+        const paw=side===lead && end===1;
+        const reach=paw ? 1.68 : lead ? .48 : 1.02;
+        leg.rotation.x=side*end*run*.21-hit*(end===1 ? reach : -.52);
+        leg.rotation.z=paw ? side*.43*hit : 0;
+        leg.rotation.y=paw ? -side*.44*hit : 0;
       }
       mat.uniforms.uTime.value = t;
       mat.uniforms.strength.value = 1.48 + hit * (final ? 1.3 : 0.62);
