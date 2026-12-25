@@ -1,4 +1,5 @@
 import { joystick } from './palmCenter.js';
+import { drawHandTrail, drawSealGhost, drawLowLightHint } from './sealGhostOverlay.js';
 
 /**
  * AR Hand Energy Overlay (phong cách Doctor Strange / Iron Man) vẽ trực tiếp
@@ -148,6 +149,13 @@ export function drawHandEnergyAR(
     }
   }
 
+  // 0. Ghost palm trails + low-light diegetic hint + Mirror-Match seal silhouette
+  drawHandTrail(ctx, landmarksList, w, h, nowMs);
+  drawLowLightHint(ctx, w, h, landmarksList?.length || 0, nowMs);
+  if (sealState?.sign && !isClashing) {
+    drawSealGhost(ctx, w, h, sealState.sign, sealState.progress || 0, nowMs);
+  }
+
   // Keep combat effects on the attack hand, clear of the steering circle.
   const hand = landmarksList?.[visionState?.attackIndex];
   if (!hand) return;
@@ -182,8 +190,18 @@ export function drawHandEnergyAR(
   } else if (active === 'DOUBLE_FIST') {
     drawMandala(ctx,x,y,w*.11,spin*.6,'#fbbf24');
   } else if (visionState.chargeProgress > 0 || isClashing) {
-    const radius = w*(.055+.07*(isClashing ? 1 : visionState.chargeProgress));
-    drawMandala(ctx,x,y,radius,spin,'#e879f9');
-    drawMandala(ctx,x,y,radius*.65,-spin,'#22d3ee');
+    // Continuous Spatial Energy Orb swells between both palms as hands pull apart!
+    const both = Array.isArray(landmarksList) && landmarksList.length === 2 && landmarksList[0]?.[9] && landmarksList[1]?.[9];
+    const spread = both
+      ? Math.min(1, Math.hypot(landmarksList[0][9].x - landmarksList[1][9].x, landmarksList[0][9].y - landmarksList[1][9].y) * 1.4)
+      : 0.4;
+    const cx = both ? (landmarksList[0][9].x + landmarksList[1][9].x) * 0.5 * w : x;
+    const cy = both ? (landmarksList[0][9].y + landmarksList[1][9].y) * 0.5 * h : y;
+    const radius = w * (0.055 + 0.08 * (isClashing ? 1 : visionState.chargeProgress * (0.65 + 0.65 * spread)));
+    drawMandala(ctx, cx, cy, radius, spin * (1 + spread), '#e879f9');
+    drawMandala(ctx, cx, cy, radius * 0.65, -spin * 1.5, '#22d3ee');
+    if (both) {
+      drawLightning(ctx, landmarksList[0][9].x * w, landmarksList[0][9].y * h, landmarksList[1][9].x * w, landmarksList[1][9].y * h, '#a855f7', 7);
+    }
   }
 }

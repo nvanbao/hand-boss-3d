@@ -10,7 +10,8 @@ import {
   playVictory,
   playDefeat,
   playSlash,
-  playClashBurst
+  playClashBurst,
+  updateChargeTone
 } from '../audio/skillSFX.js';
 import { createBeamClashSystem } from './beamClashSystem.js';
 import { createRealmUltimate } from './realmUltimate.js';
@@ -681,10 +682,11 @@ export function createCombatSystem({
         });
         attackCd=weapon.cooldown;
 
-        // Skill 3: Ultimate (Hyper Laser / Meteor Storm)
+        // Skill 3: Ultimate (Hyper Laser / Meteor Storm) + pitch-shifted charge synth
         const canCharge = ultCd <= 0 && charge > 0 && active !== 'DOUBLE_OPEN_PALM';
         playerRig.setChargeLevel(ultCd <= 0 ? charge : 0);
         if (canCharge) playerRig.setState('charge', 0.16);
+        updateChargeTone(ultCd <= 0 && charge > 0 ? charge : 0, Math.min(1, charge * 1.15));
         vfx.updateChargeParticles(
           ultCd <= 0 && charge > 0,
           charge,

@@ -259,3 +259,36 @@ export function playClashBurst() {
   playUltimateBeam();
   playParry();
 }
+
+// Continuous pitch-shifting charge synth driven by palm spread (0..1) and charge level (0..1).
+let chargeOsc = null;
+let chargeGain = null;
+
+export function updateChargeTone(level = 0, spread = 0.5) {
+  if (level <= 0.02) {
+    if (chargeOsc && chargeGain) {
+      try {
+        const ctx = ensureAudioContext();
+        if (ctx) chargeGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.05);
+        chargeOsc.stop(ctx ? ctx.currentTime + 0.12 : undefined);
+      } catch { /* already stopped */ }
+      chargeOsc = null;
+      chargeGain = null;
+    }
+    return;
+  }
+  withAudio((ctx, master, now) => {
+    if (!chargeOsc || !chargeGain) {
+      chargeOsc = ctx.createOscillator();
+      chargeGain = ctx.createGain();
+      chargeOsc.type = 'triangle';
+      chargeGain.gain.setValueAtTime(0.001, now);
+      chargeOsc.connect(chargeGain);
+      chargeGain.connect(master);
+      chargeOsc.start(now);
+    }
+    const freq = 180 + Math.min(1, level) * 280 + Math.min(1, Math.max(0, spread)) * 220;
+    chargeOsc.frequency.setTargetAtTime(freq, now, 0.04);
+    chargeGain.gain.setTargetAtTime(Math.min(0.16, 0.04 + level * 0.12), now, 0.04);
+  });
+}

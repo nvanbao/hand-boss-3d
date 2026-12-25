@@ -8,6 +8,15 @@ import { createVoidEmperor } from './characters/voidEmperor.js';
 import { createOniLord } from './characters/oniLord.js';
 import { createEclipseHalo } from './characters/eclipseHalo.js';
 import { approach, addFooting, poseLegs } from './characters/stance.js';
+import { loadGLBModel } from './gltfModelLoader.js';
+
+const GLB_BOSS_FILES = {
+  sand: '/models/thach-vuong.glb',
+  frost: '/models/bang-long.glb',
+  oni: '/models/da-xoa.glb',
+  storm: '/models/loi-than.glb',
+  void: '/models/hu-vo-de.glb'
+};
 
 export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
   const group = new THREE.Group();
@@ -25,9 +34,10 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
   const { accent, strength, flash } = material.uniforms;
   const halo = createEclipseHalo(oni,material);
   const forms = new Map();
+  const glbModels = new Map();
   const awakenings=new Map();
   const motion=createBossMotion();
-  let mantle=null, preview=0;
+  let mantle=null, preview=0, activeGlb=null;
   let beast = null;
   const warning = addFooting(group,1.041,0xff304a);
   const footShadows = group.getObjectsByProperty('name','foot-shadow');
@@ -88,6 +98,13 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
     }
     warning.scale.setScalar(1+.42*windup+.25*transform);
     warning.material.opacity = .388+windup*pulse*.61;
+    if (activeGlb) {
+      activeGlb.update(dt);
+      activeGlb.play(fallen ? 'defeat' : stunned ? 'hit' : strike ? 'attack' : tell ? 'telegraph' : enraged ? 'enrage' : 'idle', { loop: !fallen && !strike });
+      if (beast) beast.root.visible = false;
+      oni.visible = false;
+      return;
+    }
     if (beast) {
       const uniforms = beast.material.uniforms;
       uniforms.strength.value = 1.36+windup*pulse*1.64+rage*(1.55+.68*pulse)+transform*.9;
@@ -185,6 +202,27 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       for(const shadow of footShadows) shadow.visible = !group.userData.dragon;
       baseScale = group.userData.dragon ? 1.72 : celestial ? 2.06 : stage.id==='sand' ? 2.21 : 2.45;
       group.scale.setScalar(baseScale);
+      if (activeGlb) { activeGlb.root.visible = false; activeGlb = null; }
+      const url = GLB_BOSS_FILES[stage.id];
+      if (url && !glbModels.has(stage.id)) {
+        glbModels.set(stage.id, null);
+        loadGLBModel(url, { parent: group, name: `glb-${stage.id}`, targetHeight: 2.35 }).then((loaded) => {
+          if (!loaded) return;
+          glbModels.set(stage.id, loaded);
+          if (stageId === stage.id) {
+            activeGlb = loaded;
+            loaded.root.visible = true;
+            if (beast) beast.root.visible = false;
+            oni.visible = false;
+          } else {
+            loaded.root.visible = false;
+          }
+        });
+      } else if (glbModels.get(stage.id)) {
+        activeGlb = glbModels.get(stage.id);
+        activeGlb.root.visible = true;
+      }
+      if (beast) beast.root.visible = !activeGlb;
       update(0);
     },
     previewAttack(){

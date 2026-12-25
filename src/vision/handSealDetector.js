@@ -5,10 +5,20 @@
  *  2. RAM   (Mùi 未): 1 tay dựng 2 ngón (trỏ + giữa) hướng LÊN, tay kia nắm/ôm sát bên dưới.
  *  3. BIRD  (Dậu 酉): 2 tay dựng hướng LÊN tạo chóp, cả ngón trỏ & các ngón khác duỗi cao chạm đỉnh.
  */
-const SEAL_HOLD_MS = 210;
-const SEAL_GRACE_MS = 180;
+let SEAL_HOLD_MS = 210;
+let SEAL_GRACE_MS = 180;
+let PALM_GAP_MAX = 3.6;
+let TIP_GAP_MAX = 1.85;
 const SEAL_COOLDOWN_MS = 3800;
 const SIGN_TIER = { HORSE: 1, RAM: 2, BIRD: 3 };
+
+export function setSealSensitivity(mode = 'normal') {
+  const easy = mode === 'easy';
+  SEAL_HOLD_MS = easy ? 165 : 210;
+  SEAL_GRACE_MS = easy ? 260 : 180;
+  PALM_GAP_MAX = easy ? 4.3 : 3.6;
+  TIP_GAP_MAX = easy ? 2.3 : 1.85;
+}
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -31,7 +41,7 @@ function classifyNarutoSeal(a, b) {
   const avgPalm = (palmA + palmB) * 0.5;
 
   const palmGap = dist(a[9], b[9]) / avgPalm;
-  if (palmGap > 3.6) return null;
+  if (palmGap > PALM_GAP_MAX) return null;
 
   const upA = countUpFingers(a, palmA);
   const upB = countUpFingers(b, palmB);
@@ -47,7 +57,7 @@ function classifyNarutoSeal(a, b) {
   }
 
   const bothHandsUp = a[8].y < a[0].y - palmA * 0.05 && b[8].y < b[0].y - palmB * 0.05;
-  if (!bothHandsUp || !aIndexUp || !bIndexUp || indexTipGap > 1.85) return null;
+  if (!bothHandsUp || !aIndexUp || !bIndexUp || indexTipGap > TIP_GAP_MAX) return null;
 
   const extraUp =
     (fingerUp(a, 12, 10, palmA) ? 1 : 0) +

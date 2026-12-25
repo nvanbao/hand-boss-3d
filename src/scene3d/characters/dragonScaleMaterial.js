@@ -75,6 +75,9 @@ export function createDragonScaleMaterial() {
           col+=mix(accent,vec3(.92,.96,1.),.5)*sheen*(.09+.28*lip*fade);
           col+=light*(pigment*.56+mix(accent,vec3(.68,.38,1.),.28)*.46)*(.84+.3*strength);
         }
+        // Cinematic Phase-2 energy scanline pulse sweeping smoothly across the dragon!
+        float phaseScan=pow(.5+.5*sin(point.y*3.2-uTime*5.4),10.)*awakening;
+        col+=mix(vec3(.65,.32,1.),accent,.65)*phaseScan*.58;
         col+=rim*mix(vec3(.24,.58,.96),mix(vec3(.68,.34,1.),accent,.55),.42+awakening*.52)*.42;
         col+=flash*vec3(.45,.21,.19);
         gl_FragColor=vec4(col,1.);

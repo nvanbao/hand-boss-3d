@@ -103,10 +103,11 @@ export function createArmorMaterial(accent, exposure = 1) {
           color = mix(color, nebulaHue * (0.62 + 0.72 * rim), clamp(lowerMist * 0.24 + rim * (0.14 + 0.28 * awakening), 0.0, 0.56));
           color += accent*rim*(.11 + .22 * awakening);
           color += mix(accent, vec3(1.0), 0.58) * stars * (0.18 + 0.45 * rim + 0.9 * awakening);
-          // Luminous galaxy-engraved veins surge brightly in phase two.
+          // Luminous galaxy-engraved veins & Phase-2 scanline pulse surge brightly.
           float etch=abs(sin(localPoint.y*28.+abs(localPoint.x)*13.+localPoint.z*5. - uTime*1.8*awakening));
           float veins=1.-smoothstep(.02,.13,etch);
-          color+=awakening*(accent*(rim*.68+veins*.38+.06)+metalTint*gilt*.19+nebulaHue*.16*nebula);
+          float phaseScan=pow(.5+.5*sin(vWorldPos.y*3.2-uTime*5.2),10.)*awakening;
+          color+=awakening*(accent*(rim*.68+veins*.38+phaseScan*.62+.06)+metalTint*gilt*.19+nebulaHue*.16*nebula);
         #endif
         color = mix(color, accent * (strength * 0.72) + vec3(0.022), vEnergy);
         color *= exposure;
