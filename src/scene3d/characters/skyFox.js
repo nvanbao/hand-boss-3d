@@ -1,85 +1,386 @@
-import { armor, ENERGY, joint } from './armorGeometry.js';
-import { createArmorMaterial } from './armorMaterial.js';
-import { regalia } from './regalia.js';
+import * as THREE from 'three';
+import { smoothMesh } from './smoothGeometry.js';
+import { createHaloMaterial, createSpiritMaterial } from './spiritMaterial.js';
 
-const fur=0xe5efff, shadow=0x5972b9, ink=0x13224d, gold=0xffbc58, red=0xc23450;
+const FUR_LIGHT = 0xf2f7ff;
+const FUR_SOFT = 0xc5daf8;
+const FUR_SHADE = 0x4b63a8;
+const FUR_DEEP = 0x1b2957;
+const GOLD = 0xffc864;
+const CRIMSON = 0xd93556;
+const CYAN_CORE = 0x7ef8ff;
+const INK_NOSE = 0x101830;
+
+function joint(parent, name, x = 0, y = 0, z = 0) {
+  const g = new THREE.Group();
+  g.name = name;
+  g.position.set(x, y, z);
+  parent.add(g);
+  return g;
+}
+
+function lerpHex(a, b, t) {
+  const c1 = new THREE.Color(a);
+  const c2 = new THREE.Color(b);
+  return c1.lerp(c2, Math.max(0, Math.min(1, t))).getHex();
+}
 
 export function createSkyFox(scene) {
-  const root=joint(scene,'sky-fox');
-  const mat=createArmorMaterial(0x3af4ff,.92);
-  mat.uniforms.strength.value=1.93;
-  const spine=joint(root,'fox-spine',0,1.38,0);
-  armor(spine,mat,g=>{
-    g.loft(shadow,[[-.54,.22,.74],[-.23,.53,1.28],[.22,.59,1.32],[.57,.35,1.06],[.64,.12,.51]],12);
-    g.loft(fur,[[-.51,.19,.34,.88],[.13,.76,.6,.8],[.68,.56,.54,.89],[1,.27,.34,1.03]],10);
-    g.loft(red,[[.48,.64,.63,.92],[.65,.66,.61,.91],[.73,.52,.56,.98]]);
-    g.loft(gold,[[.48,.65,.65,.92],[.54,.68,.65,.92]]);
-    g.pair(()=>{
-      for(let i=0;i<4;i++) {
-        const z=.82-i*.46;
-        g.loft(i===0 ? gold : fur,[[.06,.1,.2,z,.48],[.4,.24,.41,z,.47],
-          [.72,.12,.28,z-.23,.6],[.87,.008,.012,z-.51,.74]],6);
+  const root = joint(scene, 'sky-fox');
+  const mat = createSpiritMaterial(0x42f6ff, 0x7c8dff, 1.85);
+  const haloMat = createHaloMaterial(0x56f6ff, 0.52);
+
+  const spine = joint(root, 'fox-spine', 0, 1.48, 0);
+
+  // Muscular, fluid, velvety celestial fox body + neck mane + flowing silk ribbons.
+  smoothMesh(spine, mat, b => {
+    // Sleek arched torso curving from pelvis to deep majestic chest & graceful neck.
+    b.tube(
+      [[0, 0.14, -1.05], [0, 0.22, -0.58], [0, 0.28, 0.08], [0, 0.42, 0.68], [0, 0.68, 1.05], [0, 0.94, 1.24]],
+      [[0.22, 0.24], [0.46, 0.5], [0.44, 0.5], [0.52, 0.6], [0.46, 0.54], [0.33, 0.36]],
+      {
+        radialSegs: 18,
+        tubularSegs: 34,
+        colorFn: t => lerpHex(FUR_SHADE, FUR_LIGHT, Math.min(1, t * 1.15)),
+        energyFn: t => (t > 0.72 ? (t - 0.72) * 0.6 : 0.06)
       }
-      const {ribbon}=regalia(g);
-      ribbon(red,[[.44,.6,.53,.12],[.85,.54,-.35,.143],[1.44,.93,-1.13,.125],[1.92,.58,-1.85,.01]],gold);
-    });
-  });
-  const head=joint(spine,'fox-crown',0,.89,1.16);
-  const source=joint(head,'fox-muzzle',0,-.1,1.02);
-  armor(head,mat,g=>{
-    g.loft(fur,[[-.46,.14,.34,.22],[-.19,.53,.58,.08],[.18,.66,.56],[.58,.4,.4,-.07],[.7,.12,.17]],10);
-    g.loft(fur,[[-.38,.13,.16,.65],[-.21,.32,.49,.53],[.017,.18,.41,.38]]);
-    g.loft(ink,[[-.23,.07,.05,.98],[-.1,.147,.12,.91],[-.06,.1,.08,.91]]);
-    g.gem(gold,0,.34,.52,.14,.283,.11);
-    g.gem(ENERGY,0,.34,.64,.07,.16);
-    g.pair(()=>{
-      g.loft(shadow,[[.19,.27,.27,-.1,.39],[.64,.232,.19,-.15,.55],[1.24,.006,.008,-.27,.79]],6);
-      g.plate(gold,[[.36,.5,.083],[.73,1.09,-.13],[.695,.41,.01]],[.55,.66,.13]);
-      g.plate(ink,[[.06,.07,.59],[.66,.27,.26],[.47,-.08,.44],[.23,-.1,.56]],[.3,.065,.64]);
-      g.plate(ENERGY,[[.14,.036,.635],[.49,.14,.516],[.298,-.026,.66]],[.31,.06,.69]);
-      g.plate(red,[[.26,-.134,.584],[.74,.01,.25],[.46,-.26,.45]],[.47,-.124,.54]);
-      for(let i=0;i<3;i++) g.loft(fur,[[-.38+i*.12,.056,.11,.13,.34],
-        [-.15+i*.16,.19,.24,.12,.54],[.14+i*.21,.009,.01,-.27,.94-i*.073]],6);
-    });
-  });
-  const feet=[];
-  for(const side of [-1,1]) for(const end of [-1,1]) {
-    const leg=joint(spine,'fox-leg',side*.4,0,end*.87);
-    armor(leg,mat,g=>{
-      g.loft(ink,[[-1.26,.133,.15],[-.82,.164,.151,-.14*end],[-.57,.24,.24,-.15*end],[.12,.31,.35]]);
-      g.loft(fur,[[-.83,.152,.15,-.14*end],[-.59,.243,.25,-.15*end],[.03,.34,.38],[.32,.2,.29]]);
-      g.loft(gold,[[-1.13,.17,.17],[-1,.178,.212,-.04]]);
-      g.loft(shadow,[[-1.37,.234,.32,.12],[-1.26,.231,.34,.12],[-1.13,.132,.16]]);
-      for(const x of [-.137,0,.137]) g.loft(ENERGY,[[-1.371,.03,.13,.42,x],[-1.27,.064,.09,.32,x]],5);
-    });
-    feet.push({leg,side,end});
-  }
-  const tails=[];
-  for(let i=-3;i<=3;i++){
-    const tail=joint(spine,'comet-tail',i*.096,.16,-.89);
-    armor(tail,mat,g=>{
-      g.loft(shadow,[[0,.13,.14],[.52,.24,.23,-.46],[1.25,.32,.28,-.67],[1.81,.21,.16,-.58]],7);
-      g.loft(fur,[[.63,.2,.17,-.55],[1.26,.355,.31,-.69],[1.83,.29,.26,-.57],[2.21,.143,.19,-.36],[2.58,.01,.01,-.1]],7);
-      g.loft(gold,[[1.35,.36,.32,-.69],[1.49,.35,.33,-.66]],7);
-      g.loft(ENERGY,[[1.85,.28,.264,-.57],[2.27,.12,.16,-.32],[2.72,.008,.008,-.15]],7);
-    });
-    tails.push({tail,i});
-  }
-  return {root,source,pose(t,hit,final,distance){
-    const run=Math.sin(t*9.3);
-    spine.position.z=Math.min(distance*.26,1.56)*hit;
-    spine.position.y=1.41+Math.sin(t*5)*.051+hit*.39;
-    spine.rotation.x=.18*hit-.08;
-    spine.rotation.y=(1-Math.min(1,t/.86))*2.39+run*.14;
-    head.rotation.set(-.09+.38*hit,-.22*run,.09*run);
-    for(const {tail,i} of tails) {
-      tail.rotation.z=-i*(.41+hit*.085)+.083*Math.sin(t*4+i);
-      tail.rotation.x=-.52+.19*Math.sin(t*4.2+i*.61)+.23*hit;
-      tail.scale.y=.91+.077*Math.abs(i)+.045*Math.sin(5*t+i);
+    );
+
+    // Soft bright underbelly & chest crest fur sweep.
+    b.tube(
+      [[0, -0.02, -0.68], [0, -0.04, 0.05], [0, 0.16, 0.78], [0, 0.56, 1.18]],
+      [[0.24, 0.18], [0.36, 0.26], [0.48, 0.38], [0.32, 0.28]],
+      {
+        radialSegs: 14,
+        tubularSegs: 22,
+        colorFn: t => lerpHex(FUR_SOFT, FUR_LIGHT, t),
+        energyFn: t => 0.12 + 0.18 * t
+      }
+    );
+
+    // Lush collar mane ruff (layered smooth flowing fur locks wrapping the neck & chest).
+    for (let i = 0; i < 11; i++) {
+      const a = (i / 11) * Math.PI * 2;
+      const sx = Math.sin(a) * 0.42;
+      const sy = 0.52 + Math.cos(a) * 0.36;
+      const sz = 0.92 - Math.abs(Math.sin(a)) * 0.12;
+      const flare = 0.36 + (Math.cos(a) < 0 ? 0.26 : 0.12);
+      b.tube(
+        [
+          [sx * 0.82, sy + 0.12, sz + 0.12],
+          [sx * 1.18, sy - 0.06, sz - 0.16],
+          [sx * 1.32, sy - flare, sz - 0.56]
+        ],
+        [[0.18, 0.16], [0.22, 0.18], [0.025, 0.025]],
+        {
+          radialSegs: 10,
+          tubularSegs: 14,
+          colorFn: t => lerpHex(i % 2 ? FUR_SOFT : FUR_LIGHT, CYAN_CORE, Math.pow(t, 2.2) * 0.55),
+          energyFn: t => Math.pow(t, 2.0) * 0.58
+        }
+      );
     }
-    for(const {leg,side,end} of feet) {
-      leg.rotation.x=side*end*run*.23-hit*(end===1 ? 1.21 : -.63);
+
+    // Ornate celestial crimson & gold collar sash resting smoothly on the shoulders.
+    b.tube(
+      [[-0.46, 0.62, 0.92], [-0.32, 0.34, 1.18], [0, 0.22, 1.28], [0.32, 0.34, 1.18], [0.46, 0.62, 0.92]],
+      [0.095, 0.11, 0.125, 0.11, 0.095],
+      {
+        radialSegs: 12,
+        tubularSegs: 20,
+        colorFn: t => lerpHex(CRIMSON, GOLD, Math.abs(Math.sin(t * Math.PI * 2)) * 0.35),
+        energyFn: () => 0.22
+      }
+    );
+    b.orb(0, 0.23, 1.32, 0.12, 0.16, 0.09, GOLD, 0.45, 14, 10);
+    b.orb(0, 0.23, 1.38, 0.06, 0.09, 0.05, CYAN_CORE, 0.96, 10, 8);
+
+    // Dual flowing celestial silk ribbons streaming organically behind the fox.
+    for (const side of [-1, 1]) {
+      b.ribbon(
+        [
+          [side * 0.42, 0.66, 0.86],
+          [side * 0.96, 1.12, 0.05],
+          [side * 1.48, 0.92, -0.95],
+          [side * 1.85, 1.24, -1.95],
+          [side * 2.15, 0.72, -2.75]
+        ],
+        [0.18, 0.28, 0.24, 0.15, 0.02],
+        {
+          segL: 26,
+          segW: 4,
+          colorBase: CRIMSON,
+          colorTip: GOLD,
+          energyBase: 0.22,
+          energyTip: 0.82,
+          normalHint: [side * 0.25, 1, 0]
+        }
+      );
+
+      // Luminous inner spirit edge accent along back shoulders.
+      b.tube(
+        [
+          [side * 0.26, 0.54, 0.58],
+          [side * 0.36, 0.52, -0.1],
+          [side * 0.22, 0.42, -0.78]
+        ],
+        [0.06, 0.048, 0.015],
+        {
+          radialSegs: 8,
+          tubularSegs: 14,
+          colorFn: () => CYAN_CORE,
+          energyFn: t => 0.55 + 0.35 * t
+        }
+      );
     }
-    mat.uniforms.strength.value=1.45+hit*(final ? 1.34 : .6);
-  }};
+  }, 'fox-body');
+
+  // Floating celestial moon-spirit halo behind the shoulders.
+  const halo = joint(spine, 'fox-halo', 0, 1.05, -0.35);
+  const haloGeo = new THREE.TorusGeometry(1.38, 0.055, 12, 64);
+  const haloMesh = new THREE.Mesh(haloGeo, haloMat);
+  halo.add(haloMesh);
+  const innerHalo = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.028, 10, 56), haloMat);
+  halo.add(innerHalo);
+
+  // Refined, graceful sculpted fox head with sweeping ears & glowing almond eyes.
+  const head = joint(spine, 'fox-crown', 0, 1.02, 1.3);
+  const source = joint(head, 'fox-muzzle', 0, -0.08, 1.15);
+
+  smoothMesh(head, mat, b => {
+    // Smooth vulpine cranium & sculpted cheekbones.
+    b.orb(0, 0.06, 0.02, 0.48, 0.42, 0.5, FUR_LIGHT, 0.1, 20, 14);
+
+    // Tapered sleek snout arching cleanly to the nose.
+    b.tube(
+      [[0, -0.04, 0.18], [0, -0.08, 0.56], [0, -0.09, 0.96]],
+      [[0.31, 0.27], [0.19, 0.17], [0.085, 0.075]],
+      {
+        radialSegs: 16,
+        tubularSegs: 18,
+        colorFn: t => lerpHex(FUR_LIGHT, FUR_SOFT, t * 0.45),
+        energyFn: t => 0.08 + t * 0.1
+      }
+    );
+
+    // Delicate dark snout tip & sleek chin/lower jaw.
+    b.orb(0, -0.06, 1.0, 0.072, 0.055, 0.068, INK_NOSE, 0.02, 12, 8);
+    b.tube(
+      [[0, -0.18, 0.26], [0, -0.22, 0.62], [0, -0.2, 0.88]],
+      [[0.18, 0.11], [0.11, 0.075], [0.05, 0.04]],
+      {
+        radialSegs: 10,
+        tubularSegs: 12,
+        colorFn: () => FUR_LIGHT,
+        energyFn: () => 0.12
+      }
+    );
+
+    // Forehead celestial spirit crest gem.
+    b.orb(0, 0.31, 0.43, 0.08, 0.13, 0.05, GOLD, 0.55, 12, 8);
+    b.orb(0, 0.32, 0.47, 0.042, 0.082, 0.035, CYAN_CORE, 1.0, 10, 8);
+
+    // Symmetrical sweeping ears, cheek tufts, glowing almond eyes & kitsune flame marks.
+    for (const side of [-1, 1]) {
+      // Lush swept fox ear.
+      b.tube(
+        [
+          [side * 0.26, 0.28, -0.04],
+          [side * 0.42, 0.72, -0.14],
+          [side * 0.52, 1.16, -0.26]
+        ],
+        [[0.17, 0.11], [0.13, 0.08], [0.018, 0.015]],
+        {
+          radialSegs: 12,
+          tubularSegs: 16,
+          colorFn: t => lerpHex(FUR_LIGHT, t > 0.68 ? FUR_DEEP : FUR_SHADE, Math.min(1, t * 1.15)),
+          energyFn: t => (t > 0.7 ? (t - 0.7) * 1.2 : 0.08)
+        }
+      );
+
+      // Glowing inner ear aura.
+      b.feather({
+        origin: [side * 0.27, 0.36, 0.06],
+        dir: [side * 0.24, 0.94, -0.18],
+        normal: [0, 0, 1],
+        length: 0.72,
+        width: 0.2,
+        arch: 0.06,
+        sweep: 0,
+        camber: 0.025,
+        colorBase: CYAN_CORE,
+        colorTip: GOLD,
+        energyBase: 0.72,
+        energyTip: 0.95,
+        segL: 10,
+        segW: 3
+      });
+
+      // Flowing silky cheek whisker tufts.
+      for (let k = 0; k < 3; k++) {
+        b.tube(
+          [
+            [side * (0.34 + k * 0.04), -0.02 - k * 0.07, 0.24],
+            [side * (0.58 + k * 0.05), -0.1 - k * 0.09, 0.0],
+            [side * (0.76 + k * 0.06), -0.22 - k * 0.12, -0.34]
+          ],
+          [[0.09, 0.07], [0.075, 0.05], [0.01, 0.01]],
+          {
+            radialSegs: 8,
+            tubularSegs: 12,
+            colorFn: t => lerpHex(FUR_LIGHT, CYAN_CORE, Math.pow(t, 2.0) * 0.65),
+            energyFn: t => Math.pow(t, 2.0) * 0.68
+          }
+        );
+      }
+
+      // Luminous crescent almond spirit eye.
+      b.tube(
+        [
+          [side * 0.17, 0.05, 0.43],
+          [side * 0.29, 0.11, 0.37],
+          [side * 0.39, 0.19, 0.24]
+        ],
+        [0.024, 0.052, 0.02],
+        {
+          radialSegs: 8,
+          tubularSegs: 10,
+          colorFn: () => CYAN_CORE,
+          energyFn: () => 1.0
+        }
+      );
+
+      // Crimson kitsune spirit mark beneath each eye.
+      b.tube(
+        [
+          [side * 0.21, -0.08, 0.44],
+          [side * 0.36, -0.12, 0.3],
+          [side * 0.47, -0.16, 0.12]
+        ],
+        [0.024, 0.036, 0.014],
+        {
+          radialSegs: 8,
+          tubularSegs: 10,
+          colorFn: () => CRIMSON,
+          energyFn: () => 0.45
+        }
+      );
+    }
+  }, 'fox-head');
+
+  // Four smooth athletic legs with golden spirit anklets & rounded paws.
+  const feet = [];
+  for (const side of [-1, 1]) {
+    for (const end of [-1, 1]) {
+      const leg = joint(spine, 'fox-leg', side * 0.44, 0.06, end * 0.86);
+      smoothMesh(leg, mat, b => {
+        const kneeZ = end === 1 ? -0.14 : -0.22;
+        b.tube(
+          [
+            [0, 0.26, 0],
+            [side * 0.05, -0.28, -0.04],
+            [side * 0.03, -0.78, kneeZ],
+            [0, -1.28, 0.05]
+          ],
+          [[0.29, 0.34], [0.22, 0.24], [0.15, 0.16], [0.13, 0.15]],
+          {
+            radialSegs: 14,
+            tubularSegs: 20,
+            colorFn: t => lerpHex(FUR_LIGHT, t > 0.72 ? FUR_DEEP : FUR_SHADE, Math.min(1, t * 1.1)),
+            energyFn: t => (t > 0.82 ? (t - 0.82) * 3.5 : 0.06)
+          }
+        );
+        // Golden ankle spirit ring.
+        b.tube(
+          [[-0.14, -1.14, 0.04], [0, -1.14, 0.19], [0.14, -1.14, 0.04], [0, -1.14, -0.12], [-0.14, -1.14, 0.04]],
+          [0.038, 0.044, 0.044, 0.038, 0.038],
+          {
+            radialSegs: 8,
+            tubularSegs: 16,
+            colorFn: () => GOLD,
+            energyFn: () => 0.65,
+            capStart: false,
+            capEnd: false
+          }
+        );
+        // Rounded velvety paw & luminous claw tips.
+        b.orb(0, -1.36, 0.14, 0.19, 0.11, 0.27, FUR_SHADE, 0.18, 12, 8);
+        for (const ox of [-0.095, 0, 0.095]) {
+          b.orb(ox, -1.38, 0.35, 0.04, 0.04, 0.09, CYAN_CORE, 0.92, 8, 6);
+        }
+      }, 'fox-limb');
+      feet.push({ leg, side, end });
+    }
+  }
+
+  // Seven HUGE, lush, gracefully arched smooth comet tails radiating like a mythic fan.
+  const tails = [];
+  for (let i = -3; i <= 3; i++) {
+    const tail = joint(spine, 'comet-tail', i * 0.11, 0.24, -0.92);
+    const arcBoost = 1 - Math.abs(i) * 0.04;
+    smoothMesh(tail, mat, b => {
+      b.tube(
+        [
+          [0, 0, 0],
+          [0, 0.56 * arcBoost, -0.62],
+          [0, 1.38 * arcBoost, -1.08],
+          [0, 2.28 * arcBoost, -1.02],
+          [0, 2.98 * arcBoost, -0.45],
+          [0, 3.36 * arcBoost, -0.14]
+        ],
+        [
+          [0.14, 0.14],
+          [0.29, 0.27],
+          [0.44, 0.4],
+          [0.36, 0.33],
+          [0.17, 0.16],
+          [0.015, 0.015]
+        ],
+        {
+          radialSegs: 16,
+          tubularSegs: 34,
+          ridgeAmp: 0.06,
+          ridgeCount: 5,
+          colorFn: t => {
+            if (t < 0.35) return lerpHex(FUR_SHADE, FUR_LIGHT, t / 0.35);
+            if (t < 0.68) return lerpHex(FUR_LIGHT, GOLD, (t - 0.55) / 0.22);
+            return lerpHex(FUR_LIGHT, CYAN_CORE, Math.min(1, (t - 0.6) / 0.38));
+          },
+          energyFn: t => (t < 0.45 ? 0.08 : Math.pow((t - 0.45) / 0.55, 1.5) * 0.98)
+        }
+      );
+    }, 'fox-tail-plume');
+    tails.push({ tail, i });
+  }
+
+  return {
+    root,
+    source,
+    pose(t, hit, final, distance) {
+      const run = Math.sin(t * 7.6);
+      spine.position.z = Math.min(distance * 0.2, 1.25) * hit;
+      spine.position.y = 1.48 + Math.sin(t * 4.2) * 0.08 + hit * 0.36;
+      spine.rotation.x = 0.14 * hit - 0.05;
+      spine.rotation.y = (1 - Math.min(1, t / 0.95)) * 1.4 + run * 0.11;
+      head.rotation.set(-0.06 + 0.3 * hit, -0.18 * run, 0.07 * run);
+      halo.rotation.z = t * 0.45;
+      innerHalo.rotation.z = -t * 0.72;
+      for (const { tail, i } of tails) {
+        tail.rotation.z = -i * (0.37 + hit * 0.065) + 0.085 * Math.sin(t * 3.4 + i * 0.72);
+        tail.rotation.x = -0.34 + 0.16 * Math.sin(t * 3.8 + i * 0.55) + 0.18 * hit;
+        tail.scale.set(
+          0.98 + 0.03 * Math.sin(t * 4.5 + i),
+          0.95 + 0.06 * Math.abs(i) + 0.05 * Math.sin(t * 4.1 + i),
+          0.98 + 0.03 * Math.cos(t * 4.5 + i)
+        );
+      }
+      for (const { leg, side, end } of feet) {
+        leg.rotation.x = side * end * run * 0.21 - hit * (end === 1 ? 1.02 : -0.52);
+      }
+      mat.uniforms.uTime.value = t;
+      mat.uniforms.strength.value = 1.48 + hit * (final ? 1.3 : 0.62);
+      haloMat.uniforms.uTime.value = t;
+      haloMat.uniforms.strength.value = 1.0 + hit * (final ? 1.1 : 0.55);
+    }
+  };
 }
