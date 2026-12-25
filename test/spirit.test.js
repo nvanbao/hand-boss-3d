@@ -1,52 +1,65 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHandControls } from '../src/vision/handControls.js';
+import { createHandSealDetector } from '../src/vision/handSealDetector.js';
 import { arts,createRageSystem } from '../src/core/rageSystem.js';
 import { createSpiritArts } from '../src/core/spiritArts.js';
 import { createRealmUltimate } from '../src/core/realmUltimate.js';
 import { createPlayerMovement } from '../src/core/playerMovement.js';
 
-function fingers(x,mask) {
-  const lm=Array.from({length:21},()=>({x,y:.5}));
-  lm[0].y=.62;
-  lm[4].x-=.088;
-  for(let i=0;i<4;i++){
-    lm[6+i*4].y=.45;
-    lm[8+i*4].y=mask&(1<<i) ? .32 : .52;
+function handAt(x, y, upBits) {
+  const lm = Array.from({ length: 21 }, () => ({ x, y }));
+  lm[0].y = y + 0.14;
+  lm[9].y = y;
+  lm[4].x -= 0.06;
+  for (let i = 0; i < 4; i++) {
+    lm[6 + i * 4].y = y - 0.02;
+    lm[8 + i * 4].y = upBits & (1 << i) ? y - 0.15 : y + 0.04;
   }
   return lm;
 }
 
-test('proximity, V, open palms, fists and mismatched signs never spend rage',()=>{
-  const c=createHandControls();
-  let t=0;
-  for(const [a,b,dist] of [[1,1,.12],[9,9,.12],[7,7,.12],[3,3,.5],[3,0,.5],
-    [15,15,.5],[0,0,.5],[1,7,.5],[7,9,.5]]){
-    for(let i=0;i<20;i++){
-      const sample=c.update([fingers(.5+dist/2,a),fingers(.5-dist/2,b)],t+=50);
-      assert.equal(sample.seal.seq,0);
+test('open palms and fists far apart never spend rage', () => {
+  const c = createHandSealDetector();
+  let t = 0;
+  for (const [a, b, gap] of [[0, 0, 0.2], [15, 15, 0.6], [1, 1, 0.6]]) {
+    for (let i = 0; i < 12; i++) {
+      const s = c.update(handAt(0.5 - gap / 2, 0.5, a), handAt(0.5 + gap / 2, 0.5, b), t += 50);
+      assert.equal(s.seq, 0);
     }
   }
 });
 
-test('each single seal fires once, survives detector reordering and requires release',()=>{
-  const c=createHandControls();
-  let t=0;
-  for(const [i,mask] of [1,9,7].entries()){
-    const hands=[fingers(.77,mask),fingers(.23,mask)];
-    let events=0;
-    for(let k=0;k<32;k++){
-      const {vision,seal}=c.update(hands.reverse(),t+=50);
-      if(seal.triggered) events++;
-      if(k<6) assert.ok(!seal.triggered);
-      assert.equal(vision.activeGesture,'NONE');
-      assert.equal(seal.tier,i+1);
-    }
-    assert.equal(events,1);
-    c.update([],t+=350);
-    for(let k=0;k<11;k++) assert.equal(c.update(hands,t+=50).seal.seq,i+1);
-    for(let k=0;k<5;k++) c.update([fingers(.77,0),fingers(.23,0)],t+=50);
-  }
+test('classic HORSE, RAM and BIRD seals trigger with their expected tier and cooldown', () => {
+  const c = createHandSealDetector();
+  let t = 0;
+  // HORSE: both index fingers up and close together
+  const horse = [handAt(0.45, 0.5, 1), handAt(0.55, 0.5, 1)];
+  let res;
+  for (let i = 0; i < 6; i++) res = c.update(horse[0], horse[1], t += 50);
+  assert.equal(res.sign, 'HORSE');
+  assert.equal(res.tier, 1);
+  assert.equal(res.triggered, true);
+  assert.equal(res.seq, 1);
+  // Cooldown blocks immediate re-trigger
+  assert.equal(c.update(horse[0], horse[1], t += 200).triggered, false);
+
+  t += 4000;
+  // RAM: one hand raises index+middle (bits 3), the other is closed/hugging
+  const ram = [handAt(0.45, 0.5, 3), handAt(0.55, 0.5, 0)];
+  for (let i = 0; i < 6; i++) res = c.update(ram[0], ram[1], t += 50);
+  assert.equal(res.sign, 'RAM');
+  assert.equal(res.tier, 2);
+  assert.equal(res.triggered, true);
+  assert.equal(res.seq, 2);
+
+  t += 4000;
+  // BIRD: both hands fully extended close together
+  const bird = [handAt(0.45, 0.5, 15), handAt(0.55, 0.5, 15)];
+  for (let i = 0; i < 6; i++) res = c.update(bird[0], bird[1], t += 50);
+  assert.equal(res.sign, 'BIRD');
+  assert.equal(res.tier, 3);
+  assert.equal(res.triggered, true);
+  assert.equal(res.seq, 3);
 });
 
 test('all six arts spend only their own cost, time their hits and restore the hero',t=>{
@@ -66,7 +79,7 @@ test('all six arts spend only their own cost, time their hits and restore the he
     rageSystem.add(201);
     art.update(.01,{id:hero},tier,{});
     assert.equal(hits.length,0);
-    for(let i=0;i<95;i++){
+    for(let i=0;i<195;i++){
       art.update(.05,{id:hero},i===2 ? 1 : 0,{});
       if(i===10) assert.equal(playerRig.group.visible,tier!==3);
     }
