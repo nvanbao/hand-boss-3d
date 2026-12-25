@@ -71,7 +71,9 @@ export function createHeroAttack({playerRig,vfx,skills}) {
       }
       if (active==='DOUBLE_FIST' || active==='DOUBLE_OPEN_PALM') return;
       if (pending || cooldown>0 || !valid() || (!heavy && active!=='DOUBLE_PINCH')) return;
-      const melee=hero.id==='fox';
+      // Colossal Thiên Hồ attacks with ranged foxfire crescent waves & comet orbs,
+      // so skip the short melee range gate whenever transformed (beast !== null)!
+      const melee=hero.id==='fox' && !beast;
       if (melee && range()>effectiveReach) return;
       const upgraded=equipped.attack.id==='thunder_barrage';
       const finisher=melee && chain===2;

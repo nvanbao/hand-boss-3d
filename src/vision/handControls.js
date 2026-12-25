@@ -17,7 +17,8 @@ export function splitHands(landmarks, swapped, tracking=false) {
   const pa = palmCenter(a), pb = palmCenter(b);
   if (!pa || !pb) return {};
   const margin = tracking ? .065 : 0;
-  if (Math.abs(pa.x-pb.x)<.085 ||
+  const minGap = tracking ? .02 : .085;
+  if (Math.abs(pa.x-pb.x)<minGap ||
       Math.max(pa.x,pb.x)<.5-margin || Math.min(pa.x,pb.x)>.5+margin) return {};
   const [left,right] = pa.x>pb.x ? [a,b] : [b,a];
   return swapped ? { move:right, attack:left } : { move:left, attack:right };
@@ -64,12 +65,17 @@ export function createHandControls() {
     const attackState = attack && classifySingleHand(attack,world[attackIndex]);
     const moveState = move && classifySingleHand(move,world[landmarks.indexOf(move)]);
     const seal = seals.update(move,attack,now);
-    const slash = slashes.update(attackState === 'VICTORY' ? [attack] : [],now);
-    const vision = gestures.update(attackState,now);
+    // Mutual exclusion: when hands are intentionally pressed together weaving a Naruto seal,
+    // suppress normal slash/attack/guard/ultimate/move so skills NEVER fire over each other!
+    const weaving = Boolean(seal.active && seal.sign);
+    const slash = weaving ? slashes.update([],now) : slashes.update(attackState === 'VICTORY' ? [attack] : [],now);
+    const vision = weaving ? gestures.update(null,now) : gestures.update(attackState,now);
     vision.attackIndex = attackIndex;
     vision.handsDetected = Number(!!move)+Number(!!attack);
     vision.moveState = moveState;
-    const spatial = tracker.update(move && attack ? landmarks : [],move,moveState,now,Math.min(.1,(now-last)/1000));
+    const spatial = weaving
+      ? tracker.update([],[],null,now,Math.min(.1,(now-last)/1000))
+      : tracker.update(move && attack ? landmarks : [],move,moveState,now,Math.min(.1,(now-last)/1000));
     vision.centerReady = !!spatial.origin;
     if (vision.centerReady && move && attack) paired = true;
     if (!spatial.move) pending = null;

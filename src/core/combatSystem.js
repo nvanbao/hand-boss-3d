@@ -478,7 +478,7 @@ export function createCombatSystem({
       const canMove = (matchState === 'PLAYING' || matchState === 'LOOTING') && !beamClash.isActive();
       playerRig.setArmPose(canMove ? spatialState?.arms : null);
       const hero=campaign?.hero || heroes[0];
-      const chase=!spirit.introActive && matchState==='PLAYING' && hero.id==='fox' && visionState.activeGesture==='DOUBLE_PINCH';
+      const chase=!spirit.introActive && !spirit.beast && matchState==='PLAYING' && hero.id==='fox' && visionState.activeGesture==='DOUBLE_PINCH';
       const input=chase ? approachTarget(spatialState,movement.pose,
         hunt.active ? hunt.enemy : bossRig.group.position,(hunt.active ? reach : bossReach)+(spirit.beast==='fox' ? 1.45 : 0)) : spatialState;
       if (canMove) movePlayer(movement.update(simDt,input,hunt.active || matchState === 'LOOTING',realm.terrain(movement.pose)));
