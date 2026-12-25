@@ -1,68 +1,32 @@
-/**
- * Hệ thống Thanh Nộ 3 Nấc (0 -> 300) gắn với 3 Ấn Naruto người dùng chọn:
- *  - Nấc 1 (100+): HORSE (Ngọ 午)  -> 160 DMG
- *  - Nấc 2 (200+): RAM   (Mùi 未)  -> 310 DMG + phá giáp AI
- *  - Nấc 3 (300):  BIRD  (Dậu 酉)  -> 520 DMG + phá giáp AI + hồi 25 HP + slow-mo
- * Dùng xong reset Nộ về 0 để tích lại từ đầu!
- */
-export const MAX_RAGE = 300;
-export const RAGE_PER_TIER = 100;
+export const MAX_RAGE=300;
+export const RAGE_PER_TIER=100;
 
-export const SEAL_DEFS = {
-  HORSE: {
-    id: 'HORSE',
-    tier: 1,
-    cost: 100,
-    name: 'ẤN NGỌ • HORSE',
-    damage: 160,
-    heal: 0,
-    breakShield: false,
-    banner: 'parry',
-    color: '#22d3ee'
-  },
-  RAM: {
-    id: 'RAM',
-    tier: 2,
-    cost: 200,
-    name: 'ẤN MÙI • RAM',
-    damage: 310,
-    heal: 0,
-    breakShield: true,
-    banner: 'ultimate',
-    color: '#fbbf24'
-  },
-  BIRD: {
-    id: 'BIRD',
-    tier: 3,
-    cost: 300,
-    name: 'ẤN DẬU • BIRD MAX',
-    damage: 520,
-    heal: 25,
-    breakShield: true,
-    banner: 'ultimate',
-    color: '#e879f9'
-  }
+// Hit times are also the animation beats. The last beat is the finisher.
+export const arts={
+  fox:[
+    {name:'Song Trảo',duration:.9,hits:[[.23,86],[.55,104]]},
+    {name:'Hồ Hỏa',duration:1.88,hits:[[.36,100],[.81,110],[1.36,190]]},
+    {name:'Thiên Hồ',duration:4.25,hits:[[.74,140],[1.42,140],[2.13,160],[2.76,160],[3.6,300]]}
+  ],
+  hawk:[
+    {name:'Xuyên Vân',duration:1,hits:[[.42,185]]},
+    {name:'Lôi Vũ',duration:2,hits:[[.32,75],[.57,75],[.82,75],[1.07,75],[1.55,110]]},
+    {name:'Thiên Ưng',duration:4.25,hits:[[.72,125],[1.16,125],[1.6,125],[2.04,125],[2.48,125],[3.55,290]]}
+  ]
 };
 
 export function createRageSystem() {
-  let rage = 0;
-
+  let rage=0;
   return {
-    getValue: () => rage,
-    getTier: () => Math.floor(rage / RAGE_PER_TIER),
-    getMax: () => MAX_RAGE,
-    reset() {
-      rage = 0;
-    },
-    add(amount) {
-      rage = Math.min(MAX_RAGE, Math.max(0, rage + amount));
-      return rage;
-    },
-    consumeForSeal(sealId) {
-      const def = SEAL_DEFS[sealId];
-      if (!def || rage < def.cost) return null;
-      rage = 0; // Dùng xong phải tích lại từ đầu
-      return def;
+    getValue:()=>rage,
+    getTier:()=>Math.floor(rage/RAGE_PER_TIER),
+    reset(){ rage=0; },
+    add(amount){ rage=Math.min(MAX_RAGE,Math.max(0,rage+amount)); },
+    spend(hero,tier) {
+      const art=arts[hero]?.[tier-1];
+      if (!art || !Number.isInteger(tier) || rage<tier*RAGE_PER_TIER) return null;
+      rage-=tier*RAGE_PER_TIER;
+      return {...art,hero,tier};
     }
   };
 }

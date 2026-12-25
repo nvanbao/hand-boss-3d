@@ -8,7 +8,7 @@ export function createManualControls(panel, stateManager, bindings = createKeyBi
   const armory = panel.querySelector('.armory-overlay');
   const pad = createMovementPad(panel.querySelector('[data-stick]'),enabled);
   let dash = false;
-  let tap = null;
+  let tap = null, rageTier=0;
   let slashed = false;
   let lastSlash = -Infinity;
 
@@ -17,6 +17,7 @@ export function createManualControls(panel, stateManager, bindings = createKeyBi
     pad.reset();
     dash = false;
     tap = null;
+    rageTier=0;
     slashed = false;
     lastSlash = -Infinity;
   }
@@ -27,6 +28,10 @@ export function createManualControls(panel, stateManager, bindings = createKeyBi
 
   function press(id, action) {
     if (!enabled()) return;
+    if (action.startsWith('RAGE')) {
+      rageTier=Number(action.at(-1));
+      return;
+    }
     held.set(id, action);
     if (action === 'DASH') {
       dash = true;
@@ -92,11 +97,12 @@ export function createManualControls(panel, stateManager, bindings = createKeyBi
         },
         slash: slashed ? { ...slash, manual: true } : slash,
         spatial: move || dash ? { ...spatial, x: move?.x ?? spatial?.x, move, dash } : spatial,
-        seal,
+        seal:rageTier ? {manual:rageTier} : seal,
         latencyMs
       };
       dash = false;
       slashed = false;
+      rageTier=0;
       return input;
     }
   };

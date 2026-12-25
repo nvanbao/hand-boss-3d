@@ -7,11 +7,11 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
   const weapon=createHeroAttack({playerRig,vfx,skills});
   let stage,hero,active=false,ultCd;
 
-  function hit(amount) {
+  function hit(amount,spiritHit=false) {
     if (!active || patrol.drop) return;
     const pos = scout.anchor();
     show(pos,'-'+amount,'attack');
-    onHit?.(amount);
+    if (!spiritHit) onHit?.(amount);
     const outcome = patrol.hit(amount);
     if (outcome === 'hit') return;
     vfx.spawnDash(pos);
@@ -91,7 +91,7 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
             hero,target:targetBeforeHit,anchor:()=>scout.anchor(),range:()=>patrol.distance(pose),
             reach,active:gesture,heavy:slash,equipped,
             valid:()=>active && !patrol.drop && patrol.position===targetBeforeHit,
-            impact:hit
+            impact:amount=>hit(amount)
           });
           if (gesture === 'DOUBLE_OPEN_PALM' && !ultCd) {
             ultCd = ultMaxCd;

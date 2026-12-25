@@ -103,7 +103,7 @@ function mountApp() {
   });
 
   const landingIntro = createLandingIntro(arenaPanelEl, {
-    playerRig, bossRig, campaign, environment:arena.environment, cameraFX: arena.cameraFX,
+    playerRig, bossRig, campaign, spirits:vfx.spirits, environment:arena.environment, cameraFX: arena.cameraFX,
     onSettings: showSettings,
     onStartCamera: handleToggleCamera,
     onQuickPlay() {
@@ -221,6 +221,7 @@ function mountApp() {
       if (lastPreview && now-lastPreview < (camera.loading ? 95 : 32)) return;
       const elapsed = lastPreview ? Math.min(.1, (now-lastPreview)/1000) : dt;
       lastPreview = now;
+      vfx.spirits.preview(elapsed,playerRig.group);
       if (playerRig.group.visible) playerRig.update(elapsed);
       if (bossRig.group.visible) bossRig.update(elapsed);
       arena.update(elapsed);

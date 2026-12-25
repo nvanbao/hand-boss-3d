@@ -1,17 +1,19 @@
 import '../styles/showcase.css';
 import '../styles/hunt.css';
 import { createBossGallery } from './bossGallery.js';
+import { arts } from '../core/rageSystem.js';
 import { heroes, stages, quick } from '../core/huntCampaign.js';
 
 // The intro displays the actual combat rigs. Preview controls never call
 // combat, request camera access or unlock encounters.
-export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, campaign, environment }) {
+export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, campaign, environment, spirits }) {
   const shell = el.closest('.app-shell');
   const stage = el.querySelector('.model-stage');
   const controls = el.querySelector('.model-controls');
   const name = el.querySelector('[data-character]');
   const number = el.querySelector('[data-number]');
   const action = el.querySelector('[data-preview]');
+  const preview=el.querySelector('[data-spirit-preview]');
   const cast = [playerRig,bossRig];
   const headings = cast.map(rig => rig.group.rotation.y);
   let selected = 0;
@@ -54,7 +56,10 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
   };
 
   function select(index) {
+    spirits.hide();
     selected = index;
+    preview.setAttribute('aria-pressed','false');
+    preview.textContent='✦ '+arts[campaign.hero.id][2].name;
     transformed = false;
     bossRig.setEnraged(false);
     environment.setEnraged(false);
@@ -85,7 +90,23 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
       select(0);
     });
   });
+  preview.onclick=()=>{
+    if (selected || transformed) return select(0);
+    transformed=true;
+    const hero=campaign.hero.id;
+    const model=spirits.start({tier:3,hero},playerRig.group);
+    playerRig.group.visible=false;
+    cameraFX.focusModel(model);
+    preview.textContent='Hoàn nguyên';
+    preview.setAttribute('aria-pressed','true');
+    number.textContent='Nộ III · 4,25 giây';
+    name.textContent=arts[hero][2].name;
+    el.querySelector('[data-lore]').textContent=arts[hero].map((art,i)=>
+      ['I','II','III'][i]+' · '+art.name+' ('+art.hits.length+' đòn)').join('   /   ');
+    action.textContent='Hoàn nguyên';
+  };
   action.addEventListener('click', () => {
+    if (!selected && transformed) return select(0);
     if (selected) {
       transformed = !transformed;
       bossRig.setEnraged(transformed);
@@ -127,6 +148,7 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     hide() {
       if (!active) return;
       active = false;
+      spirits.hide();
       drag = null;
       shell.classList.remove('showcase-active');
       cameraFX.focusModel(null);

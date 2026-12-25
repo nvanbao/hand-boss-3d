@@ -30,7 +30,7 @@ export function createPlayerMovement(spawn) {
   }
   reset();
 
-  function update(dt, spatial = {}, hunting = false) {
+  function update(dt, spatial = {}, hunting = false, terrain = null) {
     let x = spatial.move?.x || 0;
     let z = spatial.move?.z || 0;
     const length = Math.hypot(x, z);
@@ -55,14 +55,17 @@ export function createPlayerMovement(spawn) {
     const distance = burst * DASH_DISTANCE / DASH_TIME;
 
     // Smooth acceleration/deceleration for normal movement so turns & stops never snap.
-    const targetVx = x * STEP_SPEED;
-    const targetVz = z * STEP_SPEED;
+    const speed=STEP_SPEED*(terrain?.slow ?? 1);
+    const targetVx = x*speed+(terrain?.pullX || 0);
+    const targetVz = z*speed+(terrain?.pullZ || 0);
     const hasInput = Math.hypot(x, z) > 0.001;
-    const blend = 1 - Math.exp(-dt * (hasInput ? ACCEL_RATE : DECEL_RATE));
+    const rate=terrain?.ice ? (hasInput ? 6.1 : 2.1) : (hasInput ? ACCEL_RATE : DECEL_RATE);
+    const blend = 1 - Math.exp(-dt*rate);
     velX += (targetVx - velX) * blend;
     velZ += (targetVz - velZ) * blend;
     if (!hasInput && Math.hypot(velX, velZ) < 0.04) velX = velZ = 0;
 
+    if(terrain?.frozen && !pose.started) velX=velZ=0;
     const walkDt = dt - burst;
     const radius = ARENA.radius;
     const x1 = pose.x + velX * walkDt + dashX * distance;

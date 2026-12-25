@@ -13,6 +13,8 @@ import {
   playClashBurst
 } from '../audio/skillSFX.js';
 import { createBeamClashSystem } from './beamClashSystem.js';
+import { createRealmUltimate } from './realmUltimate.js';
+import { createSpiritArts } from './spiritArts.js';
 import { createRageSystem } from './rageSystem.js';
 import { createPlayerMovement, ARENA } from './playerMovement.js';
 import { inDanger } from './bossPatterns.js';
@@ -113,6 +115,31 @@ export function createCombatSystem({
 
   const beamClash = createBeamClashSystem();
   const rageSystem = createRageSystem();
+  const realm=createRealmUltimate();
+  const spirit=createSpiritArts({
+    playerRig,vfx,hud,cameraFX,aiDirector,rageSystem,
+    heal(value) {
+      const gain=Math.min(value,playerMaxHp-playerHp);
+      playerHp+=gain;
+      if(gain) showWorldDamage(playerRig.getAnchor('head'),'+'+gain+' HP','parry');
+    },
+    deal(amount) {
+      if (hunt.active) hunt.hitDirect(amount,true);
+      else damageBoss(amount,'ultimate',true);
+    }
+  });
+  function clearPowers(){
+    realm.reset();
+    vfx.drawRealm(null);
+    spirit.reset();
+    hud.readRage?.();
+  }
+  function powerStatus(seal) {
+    return {rage:rageSystem.getValue(),channel:spirit.status,realm:realm.label,
+      selection:seal?.active ? seal : null,
+      canCast:matchState==='PLAYING' && !spirit.active && !beamClash.isActive() &&
+        (!hunt.active || !!hunt.enemy)};
+  }
   let postBossPhase = null; // null | 'CHEST' | 'PORTAL'
 
   function showWorldDamage(worldPos, text, variant) {
@@ -133,6 +160,7 @@ export function createCombatSystem({
   }
 
   function finishMatch(resultType) {
+    clearPowers();
     matchState = resultType;
     movement.stop();
     bossAI.stop();
@@ -188,7 +216,7 @@ export function createCombatSystem({
     });
   }
 
-  function damageBoss(amount, variant = 'attack') {
+  function damageBoss(amount, variant = 'attack', spiritHit=false) {
     if (matchState !== 'PLAYING' || hunt.active || beamClash.isActive()) return;
     amount = loot.boost(amount);
     const before=bossHp;
@@ -202,7 +230,7 @@ export function createCombatSystem({
     }
 
     bossRig.flashHit();
-    rageSystem.add(variant === 'parry' ? 35 : variant === 'ultimate' ? 20 : 14);
+    if(!spiritHit) rageSystem.add(variant === 'parry' ? 35 : variant === 'ultimate' ? 20 : 14);
     if (variant !== 'parry' && !['telegraph','attack','stunned'].includes(bossAI.getState())) {
       bossRig.setState('hit', 0.2);
     }
@@ -220,6 +248,7 @@ export function createCombatSystem({
     }
 
     if (stage.id === 'oni' && beamClash.shouldTrigger(bossHp, stage.hp)) {
+      clearPowers();
       beamClash.start();
       bossAI.stop();
       vfx.setShieldActive(false);
@@ -250,6 +279,7 @@ export function createCombatSystem({
     if (matchState !== 'PLAYING') return;
 
     const blocked = guarding;
+    if (spirit.transformed) rawAmount=Math.round(rawAmount*.45);
     const incoming = blocked ? Math.round(rawAmount * 0.3) : rawAmount;
     const finalDmg = hunt.active ? incoming : loot.absorb(incoming);
     if (incoming !== finalDmg) {
@@ -264,7 +294,7 @@ export function createCombatSystem({
     }
     playerRig.flashHit();
     rageSystem.add(blocked ? 25 : 18);
-    playerRig.setState('hit', 0.24);
+    if(!spirit.active) playerRig.setState('hit', 0.24);
     playHit();
     cameraFX.triggerShake(blocked ? 0.14 : 0.36, blocked ? 0.12 : 0.24);
     showWorldDamage(
@@ -274,6 +304,7 @@ export function createCombatSystem({
     );
 
     if (playerHp <= 0) {
+      spirit.reset();
       playerRig.setState('defeat', 0);
       finishMatch('GAME_OVER');
     }
@@ -315,6 +346,7 @@ export function createCombatSystem({
   }
 
   function restart() {
+    clearPowers();
     matchState = 'IDLE';
     bossAI.stop();
     clearAttack();
@@ -413,6 +445,7 @@ export function createCombatSystem({
       }
     },
     leave() {
+      clearPowers();
       hunt.stop();
       matchState = 'IDLE';
       bossAI.stop();
@@ -444,10 +477,10 @@ export function createCombatSystem({
       const canMove = (matchState === 'PLAYING' || matchState === 'LOOTING') && !beamClash.isActive();
       playerRig.setArmPose(canMove ? spatialState?.arms : null);
       const hero=campaign?.hero || heroes[0];
-      const chase=matchState==='PLAYING' && hero.id==='fox' && visionState.activeGesture==='DOUBLE_PINCH';
+      const chase=!spirit.active && matchState==='PLAYING' && hero.id==='fox' && visionState.activeGesture==='DOUBLE_PINCH';
       const input=chase ? approachTarget(spatialState,movement.pose,
         hunt.active ? hunt.enemy : bossRig.group.position,hunt.active ? reach : bossReach) : spatialState;
-      if (canMove) movePlayer(movement.update(simDt,input,hunt.active || matchState === 'LOOTING'));
+      if (canMove) movePlayer(movement.update(simDt,input,hunt.active || matchState === 'LOOTING',realm.terrain(movement.pose)));
 
       // Luồng qua màn không cần click: Lại gần Rương -> Bật nắp -> Mở Cổng -> Bước vào Cổng -> Qua map mới!
       if (matchState === 'LOOTING') {
@@ -515,57 +548,28 @@ export function createCombatSystem({
         slashedThisFrame = true;
       }
 
-      // Phát hiện Kết Ấn kiểu Naruto (2 tay chập gần nhau)
-      let sealTriggered = false;
-      if (sealState?.seq < lastSealSeq) lastSealSeq = 0;
-      if (sealState && sealState.seq > lastSealSeq) {
-        lastSealSeq = sealState.seq;
-        sealTriggered = true;
-      }
+      const confirmed=sealState?.triggered && sealState.seq!==lastSealSeq;
+      if (sealState?.seq!=null) lastSealSeq=sealState.seq;
+      const tier=hud.readRage?.() || sealState?.manual || (confirmed ? sealState.tier : 0);
 
       if (matchState === 'PLAYING') {
-        const active = visionState.activeGesture;
-        const charge = visionState.chargeProgress || 0;
-
-        if (sealTriggered && !beamClash.isActive()) {
-          const sign = sealState?.sign;
-          const sealPower = rageSystem.consumeForSeal(sign);
-          if (!sealPower) {
-            const need = sign === 'BIRD' ? 3 : sign === 'RAM' ? 2 : 1;
-            hud.showBanner(`⚠️ ${sign || 'Kết Ấn'} cần ${need} nấc Nộ!`, 'telegraph', 1000);
-          } else {
-            playAegisNova();
-            playerRig.setState('ultimate', 0.55);
-            if (sealPower.breakShield) aiDirector?.breakShield();
-            if (sealPower.heal) {
-              playerHp = Math.min(playerMaxHp, playerHp + sealPower.heal);
-              showWorldDamage(playerRig.getAnchor('head'), `+${sealPower.heal} HP`, 'attack');
-            }
-            if (sealPower.tier === 3) slowMoTimer = 0.28;
-            hud.triggerFlash(sealPower.tier >= 2 ? 'ultimate' : 'parry');
-            hud.showBanner(
-              `☯️ ${sealPower.name} • -${sealPower.damage}!`,
-              sealPower.banner,
-              1400
-            );
-            const targetAnchor = hunt.active ? scout.anchor() : bossRig.getAnchor('chest');
-            vfx.spawnAegisNova(playerRig.getAnchor('chest'), targetAnchor);
-            cameraFX.triggerHitStop(sealPower.tier === 3 ? 65 : 50);
-            cameraFX.triggerShake(0.38 + sealPower.tier * 0.14, 0.38);
-            if (hunt.active) {
-              showWorldDamage(targetAnchor, `-${sealPower.damage}`, 'ultimate');
-              hunt.hitDirect?.(sealPower.damage);
-            } else {
-              damageBoss(sealPower.damage, 'ultimate');
-            }
-          }
+        if(!beamClash.isActive() && (tier || spirit.active)) {
+          const target=hunt.active ? (hunt.enemy ? scout.anchor() : null) : bossRig.getAnchor('chest');
+          spirit.update(simDt,hero,tier,target);
         }
+        if(matchState!=='PLAYING') {
+          return {playerHp,playerMaxHp,bossHp,bossMaxHp:stage.hp,attackCd,attackMaxCd:atkMaxCd,
+            ultCd,ultMaxCd,guarding:false,dashCooldown:0,chargeProgress:0,equipped,...powerStatus()};
+        }
+        const active = spirit.active ? 'NONE' : visionState.activeGesture;
+        const charge = spirit.active ? 0 : visionState.chargeProgress || 0;
+        if(spirit.active) slashedThisFrame=false;
 
         if (hunt.active) {
           const stats = hunt.update(simDt,movement.pose,active,slashedThisFrame,equipped);
           playerRig.update(simDt);
           vfx.update(simDt);
-          return {...stats,playerHp,playerMaxHp,rage:rageSystem.getValue()};
+          return {...stats,playerHp,playerMaxHp,...powerStatus(sealState)};
         }
 
         if (movement.pose.started && bossDistance()<=bossReach && !beamClash.isActive()) {
@@ -725,6 +729,15 @@ export function createCombatSystem({
         vfx.update(simDt);
         if (matchState === 'PLAYING' && !beamClash.isActive()) {
           bossAI.update(simDt,enraged,movement.pose,stage.id);
+          if(matchState==='PLAYING' && !beamClash.isActive()){
+            const previous=realm.label;
+            const field=realm.update(simDt,stage.id,movement.pose,enraged,guarding,damagePlayer);
+            if(field && !previous) {
+              playTelegraph();
+              vfx.realmCast(bossRig.getAnchor('chest'),stage.color);
+            }
+            vfx.drawRealm(field);
+          }
         }
       }
 
@@ -760,7 +773,7 @@ export function createCombatSystem({
         ultMaxCd: ultMaxCd,
         dashCooldown: movement.pose.cooldown,
         guarding,
-        rage: rageSystem.getValue(),
+        ...powerStatus(sealState),
         chargeProgress: ultCd <= 0 ? visionState.chargeProgress || 0 : 0,
         equipped
       };

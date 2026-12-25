@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { createRealmEffects } from './realmEffects.js';
+import { createSpiritForms } from './spiritForms.js';
 import { createDangerZones } from './dangerZones.js';
 import { createCombatParticles } from './combatParticles.js';
 
@@ -202,6 +204,51 @@ export function createVFXSystem(scene) {
   }
 
   return {
+    spirits:createSpiritForms(scene),
+    drawRealm:createRealmEffects(scene),
+    realmCast(anchor,color) {
+      spawnRing(anchor,color,5.8,.72);
+      spawnRing(anchor.clone().setY(.12),color,11,1.2,true);
+      spawnSparks(anchor,color,22);
+    },
+    spiritImpact(target,fox,final) {
+      const color=fox ? 0xffae52 : 0xbf98ff;
+      spawnRing(target,color,final ? 6 : 2.5,.36);
+      spawnSparks(target,color,final ? 27 : 10);
+      if(final) spawnRing(target.clone().setY(.09),color,7,.51,true);
+    },
+    spiritVolley(from,to,art,index) {
+      const fox=art.hero==='fox';
+      const start=from.clone();
+      if(art.tier===3){
+        // A forked lightning channel reaches from the eagle to the target.
+        const points=[];
+        for(const side of [-1,1]) for(let k=0;k<(side===1 ? 10 : 11);k++){
+          const u=side===1 ? 1-k/10 : k/10, point=start.clone().lerp(to,u);
+          const spread=Math.sin(Math.PI*u);
+          point.x+=spread*side*(.46+.28*Math.sin(13*k+index));
+          point.y+=spread*(.56*Math.sin(7*k+index));
+          points.push(point);
+        }
+        const wire=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),
+          46,index===art.hits.length-1 ? .126 : .064,5,false),
+          new THREE.MeshBasicMaterial({color:0x90ccff,transparent:true,depthWrite:false}));
+        scene.add(wire);
+        let age=0;
+        effects.push({update(dt){
+          age+=dt;
+          wire.material.opacity=Math.max(0,1-age/.27);
+          if(age<.27) return true;
+          disposeMesh(wire);
+          return false;
+        }});
+      }
+      if(fox) start.add(new THREE.Vector3(index===1 ? 0 : index ? 1.8 : -1.8,1.4,0));
+      else if(art.tier===2) start.copy(to).add(new THREE.Vector3(index%2 ? -1 : 1,6.6,.4));
+      const color=fox ? 0xff8738 : art.tier===1 ? 0x7bfaff : 0xde9aff;
+      spawnRing(start,color,1.74,.3);
+      spawnBolt(start,to,color,art.tier===1 ? .26 : .19,Math.max(.1,start.distanceTo(to))/.22,true);
+    },
     setShieldActive(active, centerPos) {
       shieldGroup.visible = active;
       if (active && centerPos) {
