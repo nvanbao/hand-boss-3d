@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 
-// A curved almond set into each orbit. Paint the slit on the same surface
-// as the iris so the pupil stays attached even at grazing angles.
+// Fierce predator dragon eyes: narrow V-slanted glowing slit irises burning inside
+// obsidian shadow sockets (no cute Pixar white sclera or cartoon glint).
 export function createFrostEyes(head) {
   const geometry = new THREE.PlaneGeometry(2, 2, 24, 12);
   const { position, uv } = geometry.attributes;
   for (let i = 0; i < position.count; i++) {
     const u = position.getX(i);
-    const v = position.getY(i) * (1 - .99 * u * u);
-    position.setXYZ(i, .151 * u, .058 * v, .062 * (1 - u * u - v * v));
+    const v = position.getY(i) * (1 - .98 * u * u);
+    // Sharper, narrower predatory slit height (.043 vs cute round .058), keeping center (0,0,.062) intact.
+    position.setXYZ(i, .158 * u, .043 * v, .062 * (1 - u * u - v * v));
     uv.setXY(i, u, v);
   }
   geometry.computeVertexNormals();
@@ -27,20 +28,23 @@ export function createFrostEyes(head) {
       void main() {
         vec2 p = coords;
         float edge = abs(p.y) + p.x * p.x;
-        vec2 iris = p * vec2(1.48, 1.);
+        vec2 iris = p * vec2(1.55, 1.05);
         float r = length(iris);
-        float grain = sin(atan(iris.y, iris.x + .0001) * 31. + 5. * r);
-        vec3 ink = vec3(.002, .004, .014);
-        vec3 fire = mix(vec3(.08, .96, 1.), vec3(1., .16, .48), fury);
-        vec3 color = mix(vec3(.88, 1., 1.), fire, smoothstep(.14, .63, r));
-        color *= 1. - .43 * smoothstep(.51, 1.1, r) + .083 * grain;
-        color *= 1. - .52 * smoothstep(.28, .89, p.y);
-        float slit = abs(p.x) + p.y * p.y * .32;
-        float aa = clamp(fwidth(slit) * .56, .012, .116);
-        color = mix(ink, color, smoothstep(.128 - aa, .128 + aa, slit));
-        color = mix(color, ink, smoothstep(.77, .99, edge));
-        float glint = length((p - vec2(-.18, .31)) * vec2(1.72, 1.));
-        color = mix(color, vec3(1.), 1. - smoothstep(.09, .172, glint));
+        float grain = sin(atan(iris.y, iris.x + .0001) * 38. + 7. * r);
+        vec3 ink = vec3(.003, .006, .018);
+        // Blazing glacial icefire -> crimson-violet hellfire on Phase 2 rage
+        vec3 outerFire = mix(vec3(.02, .72, 1.), vec3(.95, .08, .38), fury);
+        vec3 coreFire = mix(vec3(.78, 1., 1.), vec3(1., .76, .25), fury);
+        vec3 color = mix(coreFire, outerFire, smoothstep(.08, .55, r));
+        color *= 1.15 - .68 * smoothstep(.38, .98, r) + .12 * grain;
+        // Heavy furious brow shadow over upper eye for intimidating predator scowl
+        color *= 1. - .76 * smoothstep(.04, .68, p.y);
+        // Razor-thin vertical reptilian slit pupil
+        float slit = abs(p.x) + p.y * p.y * .22;
+        float aa = clamp(fwidth(slit) * .56, .01, .09);
+        color = mix(ink, color * (1.28 + .42 * fury), smoothstep(.088 - aa, .088 + aa, slit));
+        // Dark smoky socket rim
+        color = mix(color, ink, smoothstep(.66, .94, edge));
         gl_FragColor = vec4(color, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -51,7 +55,8 @@ export function createFrostEyes(head) {
     const eye = new THREE.Mesh(geometry, material);
     eye.name = 'frost-iris';
     eye.position.set(side * .302, .061, .392);
-    eye.rotation.set(0, side * .67, side * .37, 'YXZ');
+    // Sharper V-scowl slant (.48 roll) gives a fierce glaring expression from straight ahead!
+    eye.rotation.set(0, side * .65, side * .48, 'YXZ');
     head.add(eye);
   }
   return rage => { material.uniforms.fury.value = rage; };

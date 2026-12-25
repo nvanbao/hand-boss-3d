@@ -37,15 +37,15 @@ export function createArenaEnvironment(scene) {
 
   function applyPalette() {
     if (stageId === 'frost') {
-      scene.fog.color.setHex(enraged ? 0x3b6fa8 : 0x75aadc);
+      scene.fog.color.setHex(enraged ? 0x1e1542 : 0x162b4d);
     } else if (stageId === 'sand') {
-      scene.fog.color.setHex(enraged ? 0xae643d : 0xe5a96d);
+      scene.fog.color.setHex(enraged ? 0x6e2d1a : 0x8f5638);
     } else if (stageId === 'storm') {
-      scene.fog.color.setHex(enraged ? 0x312e81 : 0x1e1b4b);
+      scene.fog.color.setHex(enraged ? 0x261d66 : 0x141338);
     } else if (stageId === 'void') {
-      scene.fog.color.setHex(enraged ? 0x2a1438 : 0x120a21);
+      scene.fog.color.setHex(enraged ? 0x240d33 : 0x0d071a);
     } else {
-      scene.fog.color.setHex(enraged ? 0x711d28 : 0x983929);
+      scene.fog.color.setHex(enraged ? 0x4d0e18 : 0x611e18);
     }
   }
 

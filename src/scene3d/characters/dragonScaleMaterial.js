@@ -35,29 +35,30 @@ export function createDragonScaleMaterial() {
       void main(){
         vec3 V=normalize(-point), N=normalize(nView);
         if(dot(N,V)<0.) N=-N;
-        float rim=pow(1.-clamp(dot(N,V),0.,1.),2.8);
-        vec3 sun=normalize(vec3(-.55,.86,.52));
-        // Soft blue bounce from the glacier under the chin, colder edge
-        // light opposite the key. Keep the deepest indigos in the sockets.
-        float key=smoothstep(-.29,.98,dot(N,sun));
-        float edgeLight=max(0.,dot(N,normalize(vec3(.86,.48,-.33))));
-        vec3 col=pigment*(vec3(.22,.27,.44)+key*vec3(.96,.97,.96));
-        col+=pigment*vec3(.08,.21,.33)*max(0.,-N.y);
-        col+=vec3(.046,.161,.237)*edgeLight*edgeLight;
+        float ndv=clamp(dot(N,V),0.,1.);
+        float rim=pow(1.-ndv,2.5);
+        float sharpRim=pow(1.-ndv,4.6);
+        vec3 sun=normalize(vec3(-.58,.88,.48));
+        // High-contrast dark-fantasy lighting: deep abyssal shadows + blazing aurora rim backlight!
+        float key=smoothstep(-.18,.96,dot(N,sun));
+        float edgeLight=max(0.,dot(N,normalize(vec3(.88,.44,-.38))));
+        vec3 col=pigment*(vec3(.075,.105,.21)+key*vec3(1.06,1.08,1.14));
+        col+=pigment*vec3(.04,.16,.28)*max(0.,-N.y);
+        col+=vec3(.12,.42,.68)*edgeLight*edgeLight;
         if(light<-.5){
-          // Luminous aurora veins fork out from finger bones; scalloped edge glows turquoise->violet.
+          // Luminous aurora veins fork out from finger bones; scalloped edge glows blazing turquoise->amethyst.
           float u=min(st.x,1.-st.x), v=st.y;
           float rib=sin(3.14159*st.x);
-          float border=smoothstep(.68,1.,v);
+          float border=smoothstep(.64,1.,v);
           float line=abs(sin(22.*(v-.34*u)+1.7*sin(5.*u+v*4.)));
-          float vein=(1.-smoothstep(.0,.13+fwidth(line),line))*(1.-smoothstep(.05,.52,u));
-          float sheen=pow(.5+.5*cos(v*11.-uTime*3.1),5.);
-          vec3 auroraEdge=mix(vec3(.36,.24,.88),accent,smoothstep(.25,.95,v));
-          col*=.52+.78*rib;
-          col+=auroraEdge*(.36*border+.16*vein+.42*sheen*(.35+awakening)+.14*rib*v);
-          col+=vec3(.45,.88,1.)*smoothstep(.96,1.,v)*.55;
+          float vein=(1.-smoothstep(.0,.14+fwidth(line),line))*(1.-smoothstep(.04,.55,u));
+          float sheen=pow(.5+.5*cos(v*11.-uTime*3.4),4.5);
+          vec3 auroraEdge=mix(vec3(.48,.22,1.),accent,smoothstep(.22,.92,v));
+          col*=.34+.82*rib;
+          col+=auroraEdge*(.52*border+.32*vein+.55*sheen*(.42+awakening)+.22*rib*v);
+          col+=vec3(.55,.94,1.)*smoothstep(.95,1.,v)*.78;
         }else{
-          // Crisp staggered dragon scales with iridescent amethyst-turquoise shift & frosted specular lips.
+          // Sculpted obsidian-sapphire dragon scales with glowing bioluminescent veins & metallic lips.
           vec2 cells=st*vec2(20.,24.);
           float footprint=max(fwidth(cells.x),fwidth(cells.y));
           float fade=(1.-smoothstep(.18,.52,footprint))*(1.-smoothstep(.06,.26,light));
@@ -65,20 +66,23 @@ export function createDragonScaleMaterial() {
           float x=fract(cells.x+.5*mod(row,2.))-.5;
           float arc=fract(cells.y)-.66+1.42*x*x;
           float lip=1.-smoothstep(.014,.1+footprint*.45,abs(arc));
-          float shade=1.-smoothstep(.02,.26,abs(arc-.12));
-          float irid=clamp(.5+.5*sin(point.y*1.6-point.x*1.1+(1.-clamp(dot(N,V),0.,1.))*2.4),0.,1.);
-          vec3 tint=mix(vec3(.14,.68,.88),vec3(.56,.26,.9),irid);
-          col=mix(col,col*mix(vec3(1.),tint*1.28,.42),fade);
-          col*=1.+fade*(.3*lip-.42*shade-.18*x*x);
-          col+=tint*fade*lip*(.18+.32*awakening);
-          float sheen=pow(max(dot(N,normalize(V+sun)),0.),24.);
-          col+=mix(accent,vec3(.92,.96,1.),.5)*sheen*(.09+.28*lip*fade);
-          col+=light*(pigment*.56+mix(accent,vec3(.68,.38,1.),.28)*.46)*(.84+.3*strength);
+          float shade=1.-smoothstep(.02,.28,abs(arc-.12));
+          float irid=clamp(.5+.5*sin(point.y*1.7-point.x*1.2+(1.-ndv)*2.8),0.,1.);
+          vec3 tint=mix(vec3(.08,.76,1.),vec3(.62,.24,1.),irid);
+          col=mix(col,col*mix(vec3(1.),tint*1.32,.48),fade);
+          col*=1.+fade*(.42*lip-.56*shade-.22*x*x);
+          col+=tint*fade*lip*(.28+.48*awakening);
+          float sheen=pow(max(dot(N,normalize(V+sun)),0.),32.);
+          col+=mix(accent,vec3(.92,.98,1.),.5)*sheen*(.14+.38*lip*fade);
+          // Living pulse on crystal spikes, throat reactor & dorsal spines!
+          float pulse=.86+.14*sin(uTime*3.8-point.y*2.2);
+          col+=light*(pigment*.48+mix(accent,vec3(.68,.32,1.),.32)*.72)*(.98+.42*strength)*pulse;
         }
-        // Cinematic Phase-2 energy scanline pulse sweeping smoothly across the dragon!
-        float phaseScan=pow(.5+.5*sin(point.y*3.2-uTime*5.4),10.)*awakening;
-        col+=mix(vec3(.65,.32,1.),accent,.65)*phaseScan*.58;
-        col+=rim*mix(vec3(.24,.58,.96),mix(vec3(.68,.34,1.),accent,.55),.42+awakening*.52)*.42;
+        // Flowing glacial energy wave + sharp razor rim backlight
+        float flowWave=pow(.5+.5*sin(point.y*3.2-uTime*5.4),9.)*(.16+.84*awakening);
+        col+=mix(vec3(.64,.26,1.),accent,.68)*flowWave*.64;
+        col+=rim*mix(vec3(.18,.74,1.),mix(vec3(.74,.28,1.),accent,.52),.38+awakening*.58)*(.78+.38*awakening);
+        col+=vec3(.72,.96,1.)*sharpRim*.45;
         col+=flash*vec3(.45,.21,.19);
         gl_FragColor=vec4(col,1.);
         #include <tonemapping_fragment>

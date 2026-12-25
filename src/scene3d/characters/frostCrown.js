@@ -2,89 +2,94 @@ import { joint } from './armorGeometry.js';
 import { smoothMesh } from './smoothGeometry.js';
 import { createFrostEyes } from './frostEyes.js';
 
-const obsidian=0x091330, indigo=0x1b3773, cobalt=0x2c8fb5;
-const silver=0xb8ebff, ice=0xe3fcff, steel=0x7c5ce6;
+const obsidian=0x040917, indigo=0x0b1c44, cobalt=0x155482;
+const silver=0x6eeeff, ice=0xdafcff, steel=0x8244ff;
 
 // Each ridge tapers along the bone. A dark root separates overlapping plates
 // even when viewed edge-on against the snow.
 function ridge(b,points,radii,color,tip=color,glow=0,steps=12){
   b.tube(points,radii,{
-    colorFn:t=>t<.18 ? indigo : t<.72 ? color : tip,
+    colorFn:t=>t<.18 ? obsidian : t<.7 ? color : tip,
     energyFn:t=>glow*t*t, radialSegs:10,tubularSegs:steps,
-    ridgeAmp:.06,ridgeCount:5
+    ridgeAmp:.08,ridgeCount:5
   });
 }
 
 export function createFrostCrown(head,mat) {
   const fury=createFrostEyes(head);
   smoothMesh(head,mat,b=>{
-    // Continuous bridge from the occiput to the hooked upper jaw.
-    b.tube([[0,0,-.38],[0,.025,-.13],[0,.043,.15],[0,.011,.38],
-      [0,-.038,.62],[0,-.048,.83],[0,-.044,1.016],[0,-.119,1.109]],
-      [[.172,.147],[.399,.322],[.39,.282],[.302,.19],
-        [.199,.124],[.189,.113],[.157,.123],[.016,.014]],
-      {colorFn:t=>t<.47 ? indigo : cobalt,radialSegs:24,tubularSegs:32,ridgeAmp:.049,ridgeCount:6});
+    // Longer, sharper armored skull wedge from occiput to fierce hooked snout.
+    b.tube([[0,0,-.42],[0,.03,-.14],[0,.048,.15],[0,.016,.4],
+      [0,-.034,.66],[0,-.046,.9],[0,-.048,1.12],[0,-.132,1.22]],
+      [[.175,.148],[.392,.312],[.378,.274],[.285,.178],
+        [.184,.118],[.174,.106],[.144,.114],[.015,.014]],
+      {colorFn:t=>t<.52 ? indigo : cobalt,radialSegs:24,tubularSegs:34,ridgeAmp:.068,ridgeCount:6});
     b.orb(0,-.126,.552,.206,.066,.479,obsidian,0,20,10);
-    ridge(b,[[0,.22,-.09],[0,.319,.111],[0,.211,.393],[0,.088,.723]],
-      [[.11,.084],[.122,.052],[.057,.029],[.004,.003]],silver,steel);
-    ridge(b,[[0,.019,.827],[0,.081,.976],[0,.154,1.069]],
-      [.063,.051,.002],silver,ice,.14);
+    // Glowing ice-plasma reactor core deep inside the dragon's throat/maw!
+    b.orb(0,-.11,.36,.125,.068,.22,silver,.92,14,8);
+    ridge(b,[[0,.24,-.1],[0,.35,.12],[0,.24,.42],[0,.105,.78]],
+      [[.118,.092],[.13,.058],[.064,.032],[.004,.003]],cobalt,silver,.28);
+    ridge(b,[[0,.025,.92],[0,.098,1.08],[0,.185,1.18]],
+      [.068,.055,.002],steel,ice,.42);
     for(const s of [-1,1]){
-      // Orbital shelf and stacked cheek blades leave the sight line open.
-      b.orb(s*.27,.057,.305,.135,.089,.103,obsidian,0,20,10);
-      ridge(b,[[s*.11,.106,.569],[s*.24,.11,.469],[s*.376,.184,.301],
-        [s*.504,.244,.021],[s*.716,.38,-.449]],
-        [.019,.048,.089,.068,.002],silver,ice,.14,18);
-      ridge(b,[[s*.173,.005,.49],[s*.321,-.018,.36],[s*.413,.037,.209],
-        [s*.681,.126,-.206]],[.014,.025,.056,.003],steel,silver);
+      // Deep obsidian orbital socket + sharp swept predatory brow crest (keeps sight line open).
+      b.orb(s*.27,.057,.305,.138,.09,.106,obsidian,0,20,10);
+      ridge(b,[[s*.095,.128,.59],[s*.22,.138,.48],[s*.38,.225,.29],
+        [s*.54,.31,-.01],[s*.82,.49,-.52]],
+        [.022,.054,.098,.075,.002],steel,ice,.38,18);
+      ridge(b,[[s*.173,.005,.49],[s*.321,-.022,.36],[s*.43,.032,.205],
+        [s*.74,.145,-.24]],[.016,.028,.062,.003],indigo,silver,.2);
+      // Flowing ethereal Eastern dragon whiskers sweeping back from the snout!
+      b.tube([[s*.16,-.05,1.04],[s*.42,-.06,.86],[s*.76,.02,.46],[s*1.04,.16,-.08]],
+        [.026,.019,.011,.002],{radialSegs:8,tubularSegs:18,colorFn:t=>t<.4 ? silver : ice,energyFn:t=>.25+.45*t});
       for(let i=0;i<3;i++){
-        const y=.061-i*.106;
-        ridge(b,[[s*.273,y,.165],[s*.417,y,.027],[s*.537,y+.023,-.16],
-          [s*(.82-i*.077),y+.19-i*.156,-.679+i*.107]],
-          [.099,.123,.085,.002],i===1 ? steel : cobalt,i===1 ? ice : silver,.09);
+        const y=.068-i*.108;
+        ridge(b,[[s*.273,y,.165],[s*.43,y,.02],[s*.57,y+.035,-.17],
+          [s*(.94-i*.085),y+.25-i*.17,-.76+i*.11]],
+          [.105,.13,.092,.002],i===1 ? steel : cobalt,i===1 ? ice : silver,.32);
       }
-      // Hooked nostril and a thin lip define the long muzzle in profile.
-      b.orb(s*.135,.002,.964,.051,.032,.073,obsidian);
-      ridge(b,[[s*.145,.007,1.025],[s*.142,.041,.947],[s*.185,.026,.832]],
-        [.006,.018,.007],steel,silver);
-      ridge(b,[[s*.116,-.099,1.034],[s*.184,-.101,.837],[s*.213,-.116,.594],
-        [s*.292,-.106,.364],[s*.398,-.091,.123],[s*.614,-.197,-.18]],
-        [.007,.03,.022,.037,.067,.002],steel,silver);
-      // A fluted pair of horns sweeps outwards and curls back in.
-      const path=[[s*.207,.137,.098],[s*.338,.377,-.183],
-        [s*.58,.537,-.451],[s*.678,.694,-.784],[s*.62,.967,-1.108]];
-      b.tube(path,[.167,.153,.109,.053,.002],{radialSegs:16,tubularSegs:28,
-        ridgeAmp:.14,ridgeCount:6,colorFn:t=>t<.4 ? steel : t<.68 ? silver : ice,
-        energyFn:t=>.19*t*t});
-      ridge(b,[[s*.168,.222,.026],[s*.188,.453,-.26],[s*.279,.652,-.663]],
-        [.095,.077,.002],cobalt,silver,.15);
+      // Flared nostril ridge + jagged lip armor.
+      b.orb(s*.135,.002,1.05,.052,.034,.076,obsidian);
+      ridge(b,[[s*.148,.009,1.12],[s*.146,.048,1.03],[s*.192,.032,.9]],
+        [.008,.022,.008],cobalt,silver,.24);
+      ridge(b,[[s*.114,-.099,1.12],[s*.184,-.101,.88],[s*.213,-.116,.61],
+        [s*.292,-.106,.37],[s*.405,-.091,.123],[s*.64,-.21,-.2]],
+        [.008,.034,.025,.04,.072,.002],indigo,silver,.16);
+      // Massive razor-fluted imperial crown horns sweeping wide and skyward!
+      const path=[[s*.205,.142,.095],[s*.36,.42,-.2],
+        [s*.66,.64,-.49],[s*.82,.86,-.84],[s*.76,1.22,-1.22]];
+      b.tube(path,[.182,.162,.118,.058,.002],{radialSegs:16,tubularSegs:30,
+        ridgeAmp:.18,ridgeCount:6,colorFn:t=>t<.35 ? obsidian : t<.68 ? steel : ice,
+        energyFn:t=>.58*t*t});
+      ridge(b,[[s*.168,.23,.02],[s*.21,.51,-.28],[s*.34,.78,-.74]],
+        [.105,.084,.002],steel,silver,.44);
       for(let i=0;i<9;i++){
-        const z=.296+.087*i, x=s*(.214-.056*z);
-        const length=i===6 ? .215 : .028+.037*(i%2);
-        b.tube([[x,-.108,z],[x,-.157-length*.29,z+.012],[x*.89,-.157-length,z-.039]],
-          [i===6 ? .047 : .029,.015,.002],{colorFn:()=>ice,radialSegs:7,tubularSegs:6});
+        const z=.32+.092*i, x=s*(.21-.052*z);
+        const length=i===6 ? .265 : .038+.048*(i%2);
+        b.tube([[x,-.108,z],[x,-.162-length*.29,z+.012],[x*.87,-.162-length,z-.042]],
+          [i===6 ? .052 : .031,.016,.002],{colorFn:()=>ice,energyFn:()=>.18,radialSegs:7,tubularSegs:6});
       }
     }
   },'rime-crown');
   const jaw=joint(head,'fang-jaw',0,-.146,.091);
   smoothMesh(jaw,mat,b=>{
-    ridge(b,[[0,0,-.184],[0,-.074,.157],[0,-.076,.518],[0,-.065,.829],[0,-.022,.941]],
-      [[.259,.123],[.242,.125],[.183,.066],[.15,.062],[.027,.024]],indigo,cobalt);
+    ridge(b,[[0,0,-.184],[0,-.074,.16],[0,-.078,.54],[0,-.068,.88],[0,-.02,1.02]],
+      [[.259,.123],[.242,.125],[.183,.066],[.15,.062],[.027,.024]],obsidian,cobalt);
     b.orb(0,.001,.438,.146,.035,.393,obsidian);
     for(const s of [-1,1]){
-      ridge(b,[[s*.197,-.051,.174],[s*.174,-.099,.536],[s*.091,-.088,.885]],
-        [.041,.033,.005],steel,silver);
-      ridge(b,[[s*.115,-.072,.524],[s*.098,-.181,.441],[s*.069,-.363,.184]],
-        [.068,.048,.004],steel,silver);
+      ridge(b,[[s*.197,-.051,.174],[s*.174,-.099,.56],[s*.091,-.088,.95]],
+        [.044,.035,.006],indigo,silver,.2);
+      ridge(b,[[s*.115,-.072,.54],[s*.098,-.205,.45],[s*.065,-.42,.16]],
+        [.074,.052,.004],steel,ice,.34);
       for(let i=0;i<5;i++){
-        const z=.41+i*.105;
-        ridge(b,[[s*.127,-.045,z],[s*.131,.018,z],[s*.136,.05,z-.023]],
-          [.022,.013,.002],ice,ice,0,5);
+        const z=.43+i*.112;
+        ridge(b,[[s*.127,-.045,z],[s*.131,.025,z],[s*.136,.064,z-.025]],
+          [.024,.014,.002],ice,ice,.18,5);
       }
     }
   },'ice-breath');
   return (phase,rage,windup,hit)=>{
     fury(rage);
-    jaw.rotation.x=.118+.48*windup+.61*hit+.038*Math.sin(phase);
+    jaw.rotation.x=.14+.52*windup+.62*hit+.045*Math.sin(phase);
   };
 }

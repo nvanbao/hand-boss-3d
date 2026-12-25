@@ -27,8 +27,15 @@ export function createDuskValley(scene, uniforms) {
         color += vec3(.48,.23,.072)*exp(-sun*6.);
         color = mix(color,vec3(1.,.835,.47),1.-smoothstep(.045,.047,sun));
         if(realm==1.){
-          color = mix(vec3(.33,.61,.86),vec3(.038,.102,.25),smoothstep(0.,.43,altitude));
-          color += vec3(.14,.32,.29)*smoothstep(.3,1.6,streak)*altitude;
+          // Dramatic midnight Arctic Twilight + shimmering Emerald/Cyan/Violet Aurora Borealis & starfield!
+          vec3 cell=floor(d*340.);
+          float star=fract(sin(dot(cell,vec3(12.9,41.3,29.7)))*713.21);
+          color = mix(vec3(.075,.165,.32),vec3(.012,.026,.085),smoothstep(0.,.46,altitude));
+          float ribbon = sin(d.x*7.5 + clockTime*.18 + sin(d.z*5.2 + clockTime*.12)*1.6);
+          float aurora = smoothstep(.18, .92, ribbon) * smoothstep(.04, .34, altitude) * (1. - smoothstep(.38, .78, altitude));
+          vec3 auroraCol = mix(vec3(.06,.78,.72), vec3(.52,.22,.96), clamp(.5+.5*sin(d.x*3.4-clockTime*.22+rage*1.6),0.,1.));
+          color += auroraCol * aurora * (.42 + .36*rage);
+          color += vec3(.65,.88,1.) * smoothstep(.994, 1., star) * smoothstep(.08, .35, altitude);
         }else if(realm==2.){
           color = mix(vec3(.72,.103,.021),vec3(.041,.012,.049),smoothstep(0.,.28,altitude));
           color += vec3(.32,.064,.018)*exp(-sun*8.);
