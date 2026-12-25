@@ -152,7 +152,9 @@ export function createSealGuideHUD(hud, campaign, bindings) {
 
       const unlockedTier = Math.min(3, Math.floor(rage / 100));
       const guideTier = tier || unlockedTier || 1;
-      const showCard = hands && !channel && combat.canCast;
+      // Show the detailed 2-hand seal card ONLY when a tier is actually unlocked or actively held,
+      // keeping small/portrait screens clean so the hero & enemy stay fully visible!
+      const showCard = hands && !channel && combat.canCast && (unlockedTier > 0 || Boolean(tier));
       card.hidden = !showCard;
       card.dataset.tier = String(guideTier);
       card.classList.toggle('ready', unlockedTier >= guideTier);

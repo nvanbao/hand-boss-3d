@@ -148,6 +148,38 @@
 @media (orientation: landscape) and (max-width: 46rem) {
   .spirit-keys button { font-size: .53rem; }
   .spirit-hint { font-size: .54rem; }
+  .seal-btn-copy small { display: none; }
+}
+@media (orientation: portrait), (max-width: 56rem) {
+  .spirit-keys button {
+    padding: .18rem .06rem;
+    font-size: clamp(.5rem, 1.9vmin, .66rem);
+  }
+  .spirit-keys svg {
+    width: clamp(1.1rem, 3.8vmin, 1.55rem);
+    margin-bottom: .04rem;
+  }
+  .seal-btn-copy small { display: none; }
+  .seal-guide-card {
+    padding: .18rem .32rem;
+    gap: .32rem;
+    margin-bottom: .18rem;
+  }
+  .seal-guide-card svg {
+    flex: 0 0 clamp(2.1rem, 6.6vmin, 2.9rem);
+    width: clamp(2.1rem, 6.6vmin, 2.9rem);
+  }
+  .seal-guide-body {
+    font-size: clamp(.48rem, 1.45vmin, .6rem);
+    line-height: 1.15;
+    gap: .03rem;
+  }
+  .seal-guide-body strong {
+    font-size: clamp(.5rem, 1.55vmin, .64rem);
+  }
+  .spirit-hint {
+    display: none;
+  }
 }
 .spirit-status > :empty, .spirit-hint:empty { display: none; }
 @media (orientation: landscape) {
