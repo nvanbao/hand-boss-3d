@@ -160,20 +160,24 @@ export function createVoidEmperor(parent) {
     return {arm,orb,fan,side};
   });
   return {root,head,core,material,update({time,dt,windup,rage,strike,fallen,stunned,action}) {
-    trunk.position.y=approach(trunk.position.y,fallen ? .54 : stunned ? 1.43 : 1.71+.082*Math.sin(time*2.1),8,dt);
-    trunk.rotation.x=approach(trunk.rotation.x,fallen ? 1.19 : strike ? .218 : -.09*windup,9,dt);
+    const tf=action.transform || 0;
+    // Unique Phase-2: ascends into zero-gravity stillness, expands celestial halos & orbits void spheres!
+    trunk.position.y=approach(trunk.position.y,fallen ? .54 : stunned ? 1.43 : 1.71+.082*Math.sin(time*2.1)+.62*tf+.18*rage,8,dt);
+    trunk.rotation.x=approach(trunk.rotation.x,fallen ? 1.19 : strike ? .218 : -.09*windup-.18*tf,9,dt);
     head.rotation.y=Math.sin(time*1.19)*.123;
-    head.rotation.x=stunned ? .412 : .042;
-    outer.rotation.z-=dt*(.109+.354*rage+windup*.703);
-    inner.rotation.z+=dt*(.205+.592*rage+windup);
+    head.rotation.x=stunned ? .412 : .042-.14*tf;
+    outer.rotation.z-=dt*(.109+.52*rage+windup*.703+tf*3.4);
+    inner.rotation.z+=dt*(.205+.78*rage+windup+tf*4.6);
+    outer.scale.setScalar(1+.22*rage+.3*tf);
+    inner.scale.setScalar(1+.26*rage+.35*tf);
     for(const {arm,orb,fan,side} of sleeves) {
-      arm.rotation.z=approach(arm.rotation.z,side*(.08+.064*Math.sin(time*2)+(action.lift ? 1.16 : .68)*windup-.33*action.hit),8,dt);
-      arm.rotation.x=approach(arm.rotation.x,-1.13*action.hit-.26*windup,19,dt);
-      arm.rotation.y=side*(.34*windup-action.hit*.78);
-      orb.position.y=.14+.046*Math.sin(time*3+side);
-      orb.scale.setScalar(1+windup*.98-.43*action.hit);
-      fan.rotation.z=side*(.077*Math.sin(time*1.53)+.239*rage+.16*windup);
-      fan.scale.y=1+.21*rage;
+      arm.rotation.z=approach(arm.rotation.z,side*(.08+.064*Math.sin(time*2)+(action.lift ? 1.16 : .68)*windup-.33*action.hit+.95*tf),8,dt);
+      arm.rotation.x=approach(arm.rotation.x,-1.13*action.hit-.26*windup-.22*tf,19,dt);
+      arm.rotation.y=side*(.34*windup-action.hit*.78+.38*tf);
+      orb.position.y=.14+.046*Math.sin(time*3+side)+.32*tf*Math.sin(time*4.5+side);
+      orb.scale.setScalar(1+windup*.98-.43*action.hit+.75*tf);
+      fan.rotation.z=side*(.077*Math.sin(time*1.53)+.34*rage+.16*windup+.32*tf);
+      fan.scale.y=1+.34*rage+.25*tf;
     }
   }};
 }

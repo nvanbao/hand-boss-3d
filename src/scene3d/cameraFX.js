@@ -15,6 +15,8 @@ export function createCameraFX(camera) {
   let parallaxX = 0;
   let parallaxY = 0;
   let model = null;
+  let lastViewKey = '';
+  let zoomFactor = 1;
 
   const targetPos = new THREE.Vector3(0, 4.1, 10.6);
   const targetLook = new THREE.Vector3(0.2, 2.3, -4.6);
@@ -24,20 +26,29 @@ export function createCameraFX(camera) {
   camera.position.copy(targetPos);
   camera.lookAt(currentLook);
 
+  function clearOffset() {
+    if (camera.view?.enabled) camera.clearViewOffset();
+    lastViewKey = '';
+  }
+
   return {
     focusModel(group) {
       model = group;
-      if (!group) camera.clearViewOffset();
+      if (!group) clearOffset();
     },
     setMode(nextMode) {
       mode = nextMode;
+      if (nextMode !== 'INTRO') clearOffset();
+    },
+    setZoom(factor = 1) {
+      zoomFactor = THREE.MathUtils.clamp(factor, 0.85, 1.45);
     },
     setParallax(nx = 0, ny = 0) {
       parallaxX = Math.max(-1, Math.min(1, nx));
       parallaxY = Math.max(-1, Math.min(1, ny));
     },
     triggerShake(intensity = 0.24, duration = 0.2) {
-      shakeIntensity = Math.max(shakeIntensity, intensity);
+      shakeIntensity = Math.max(shakeIntensity, Math.min(0.85, intensity));
       shakeDuration = Math.max(shakeDuration, duration);
       shakeTimer = Math.max(shakeTimer, duration);
     },
@@ -52,40 +63,52 @@ export function createCameraFX(camera) {
       return false;
     },
     projectToScreen(worldVec) {
+      if (!worldVec) return { xPct: 50, yPct: 50, visible: false };
       const projected = worldVec.clone().project(camera);
+      const visible = Number.isFinite(projected.x) && Number.isFinite(projected.y) &&
+        projected.z >= -1 && projected.z <= 1;
       return {
-        xPct: (projected.x * 0.5 + 0.5) * 100,
-        yPct: (-projected.y * 0.5 + 0.5) * 100,
-        visible: projected.z >= -1 && projected.z <= 1
+        xPct: THREE.MathUtils.clamp((projected.x * 0.5 + 0.5) * 100, -15, 115),
+        yPct: THREE.MathUtils.clamp((-projected.y * 0.5 + 0.5) * 100, -15, 115),
+        visible
       };
     },
     update(dt) {
-      elapsed += dt;
+      const safeDt = Math.max(0, dt);
+      elapsed += safeDt;
+      const aspect = Math.max(0.35, camera.aspect || 1);
+
       if (model && mode === 'INTRO') {
-        // Shift the projection instead of tilting the lens away from the mask.
-        const aspect = camera.aspect;
+        // Shift projection cleanly without tilting the lens away from the face/crown.
         const portrait = aspect <= 1;
-        const scale = model.scale.y;
-        const spirit=model.userData.spirit;
-        const wingspan=spirit==='hawk' ? 11.4 : 8.2;
-        const height = spirit ? Math.max(portrait ? 11.2 : 8.2,wingspan*(portrait ? 1.18 : 1.78)/aspect)
+        const scale = Math.max(0.01, model.scale.y);
+        const spirit = model.userData.spirit;
+        const wingspan = spirit === 'hawk' ? 11.8 : 8.4;
+        const height = spirit
+          ? Math.max(portrait ? 11.4 : 8.5, wingspan * (portrait ? 1.18 : 1.78) / aspect)
           : model.userData.celestial
-          ? (portrait ? Math.max(6.5,4.35/aspect) : Math.max(4.32,7.32/aspect))
-          : (portrait ? Math.max(5.12,3.15/aspect) : Math.max(3.33,4.76/aspect));
-        const centerX = portrait ? .5 : .694;
-        const centerY = portrait ? .319 : .458;
+          ? (portrait ? Math.max(6.8, 4.55 / aspect) : Math.max(4.55, 7.6 / aspect))
+          : (portrait ? Math.max(5.3, 3.25 / aspect) : Math.max(3.48, 4.95 / aspect));
+        const centerX = portrait ? 0.5 : 0.694;
+        const centerY = portrait ? 0.319 : 0.458;
         targetLook.copy(model.position);
-        targetLook.y += scale * (spirit ? (spirit==='hawk' ? 2.55 : 2.15) : model.userData.celestial ? 1.72 : 1.315);
+        targetLook.y += scale * (spirit ? (spirit === 'hawk' ? 2.55 : 2.15) : model.userData.celestial ? 1.76 : 1.32);
         camera.position.copy(targetLook);
-        camera.position.z += scale * height / (2 * Math.tan(camera.fov * Math.PI/360));
-        camera.position.y += scale * .314;
+        camera.position.z += scale * height / (2 * Math.tan(camera.fov * Math.PI / 360));
+        camera.position.y += scale * 0.32;
         currentLook.copy(targetLook);
         camera.lookAt(currentLook);
-        if (!camera.view?.enabled || camera.view.fullWidth !== aspect) {
-          camera.setViewOffset(aspect, 1, aspect*(.5-centerX), .5-centerY, aspect, 1);
+        const viewKey = `${aspect.toFixed(3)}:${centerX}:${centerY}`;
+        if (lastViewKey !== viewKey) {
+          camera.setViewOffset(aspect, 1, aspect * (0.5 - centerX), 0.5 - centerY, aspect, 1);
+          lastViewKey = viewKey;
         }
         return;
       }
+
+      // Guarantee no stale INTRO projection offset survives into battle/hunt/clash.
+      clearOffset();
+
       if (mode === 'INTRO') {
         targetPos.set(
           Math.sin(elapsed * 0.25) * 4.8,
@@ -94,45 +117,49 @@ export function createCameraFX(camera) {
         );
         targetLook.set(0.2, 2.4, -4.6);
       } else if (mode === 'HUNT') {
-        // Follow the hero part way, keeping the wave and floor markings visible.
-        const back = Math.max(11.8,13.6/camera.aspect);
-        const x = parallaxX*2.4, z = parallaxY*3.2;
-        targetPos.set(x,back*.62,back+z);
-        targetLook.set(x,.6,z);
+        const back = Math.max(11.8, 13.6 / aspect) * zoomFactor;
+        const x = parallaxX * 2.4, z = parallaxY * 3.2;
+        targetPos.set(x, back * 0.62, back + z);
+        targetLook.set(x, 0.6, z);
       } else if (mode === 'CLASH') {
-        // Look across the beam at its midpoint, including when the player is at the rim.
-        const dx = parallaxX*ARENA.radius-.35, dz = parallaxY*ARENA.radius+5;
-        const length = Math.max(.01,Math.hypot(dx,dz));
-        const arm = Math.max(11.5,(length+2.9)*1.32/camera.aspect);
-        targetLook.set(.35+dx*.5,2.55,-5+dz*.5);
-        targetPos.set(targetLook.x+arm*dz/length,3.8,targetLook.z-arm*dx/length);
+        const dx = parallaxX * ARENA.radius - 0.35, dz = parallaxY * ARENA.radius + 5;
+        const length = Math.max(0.25, Math.hypot(dx, dz));
+        const arm = Math.max(11.5, (length + 2.9) * 1.32 / aspect);
+        targetLook.set(0.35 + dx * 0.5, 2.55, -5 + dz * 0.5);
+        targetPos.set(targetLook.x + arm * dz / length, 3.8, targetLook.z - arm * dx / length);
       } else if (mode === 'ULTIMATE') {
-        targetPos.set(parallaxX*4-1.15, 6, Math.max(13,13/camera.aspect)+parallaxY*2.4);
-        targetLook.set(parallaxX*2, 1.32, -1.4+parallaxY*1.8);
+        targetPos.set(parallaxX * 4 - 1.15, 6 * zoomFactor, Math.max(13, 13 / aspect) * zoomFactor + parallaxY * 2.4);
+        targetLook.set(parallaxX * 2, 1.4, -1.4 + parallaxY * 1.8);
       } else if (mode === 'RESULT') {
         targetPos.set(-3.8, 3.8, 9.2);
         targetLook.set(0.2, 2.0, -2.8);
       } else {
-        // Keep the floor warnings and both combatants in view at the arena edges.
-        const width = THREE.MathUtils.smoothstep(camera.aspect,.58,1.72);
-        targetPos.set(width*1.35 + parallaxX*4.1, 6.1-width*.5,
-          Math.max(14-width,13.6/camera.aspect)+parallaxY*2.4);
-        targetLook.set(parallaxX*2, 1.25+width*.38, -1.2+parallaxY*1.8);
+        const width = THREE.MathUtils.smoothstep(aspect, 0.58, 1.72);
+        targetPos.set(
+          width * 1.35 + parallaxX * 4.1,
+          (6.1 - width * 0.5) * zoomFactor,
+          Math.max(14 - width, 13.6 / aspect) * zoomFactor + parallaxY * 2.4
+        );
+        targetLook.set(parallaxX * 2, 1.25 + width * 0.38, -1.2 + parallaxY * 1.8);
       }
 
-      const alpha = Math.min(1, dt * (mode === 'BATTLE' ? 8 : 4.2));
+      // Frame-rate-independent exponential damping eliminates stutter on FPS dips.
+      const smoothSpeed = mode === 'BATTLE' ? 8.5 : 5.2;
+      const alpha = 1 - Math.exp(-smoothSpeed * safeDt);
       camera.position.lerp(targetPos, alpha);
+      camera.position.y = Math.max(1.55, camera.position.y);
       currentLook.lerp(targetLook, alpha);
 
+      // Smooth harmonic sinusoidal shake (no harsh random frame strobe).
       shakeOffset.set(0, 0, 0);
       if (shakeTimer > 0) {
-        shakeTimer = Math.max(0, shakeTimer - dt);
-        const falloff = shakeDuration > 0 ? shakeTimer / shakeDuration : 0;
+        shakeTimer = Math.max(0, shakeTimer - safeDt);
+        const falloff = shakeDuration > 0 ? Math.pow(shakeTimer / shakeDuration, 1.5) : 0;
         const mag = shakeIntensity * falloff;
         shakeOffset.set(
-          (Math.random() - 0.5) * 2 * mag,
-          (Math.random() - 0.5) * 2 * mag,
-          (Math.random() - 0.5) * mag
+          Math.sin(elapsed * 58) * mag,
+          Math.cos(elapsed * 49) * mag * 0.85,
+          Math.sin(elapsed * 37) * mag * 0.4
         );
         if (shakeTimer === 0) {
           shakeIntensity = 0;

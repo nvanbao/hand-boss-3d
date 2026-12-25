@@ -139,19 +139,22 @@ export function createStormLord(parent) {
   });
   return {root,head,core,material,update({time,dt,windup,rage,strike,fallen,stunned,action}) {
     const breath=Math.sin(time*2.4);
-    trunk.position.y=approach(trunk.position.y,fallen ? .48 : 1.47+.045*breath,9,dt);
-    trunk.rotation.x=approach(trunk.rotation.x,fallen ? 1.17 : stunned ? .4 : strike ? .22 : -.095*windup,10,dt);
+    const tf=action.transform || 0;
+    // Unique Phase-2: levitates high, turbo-spins thunder wheel, crosses halberds into X-slash!
+    trunk.position.y=approach(trunk.position.y,fallen ? .48 : 1.47+.045*breath+.58*tf+.16*rage,9,dt);
+    trunk.rotation.x=approach(trunk.rotation.x,fallen ? 1.17 : stunned ? .4 : strike ? .24 : -.095*windup-.16*tf,10,dt);
+    trunk.rotation.y=approach(trunk.rotation.y,tf*Math.sin(time*7)*.42,10,dt);
     head.rotation.y=.114*Math.sin(time*1.39);
-    head.rotation.x=stunned ? .42 : -.09*windup;
-    wheel.rotation.z+=dt*(.19+.39*rage+windup);
-    wheel.scale.setScalar(1+rage*.078+.042*windup);
+    head.rotation.x=stunned ? .42 : -.09*windup-.15*tf;
+    wheel.rotation.z+=dt*(.19+.52*rage+windup+tf*5.2);
+    wheel.scale.setScalar(1+rage*.16+.08*windup+.24*tf);
     for (const {arm,holder,side} of arms) {
       const lead=side===action.side;
       arm.rotation.x=approach(arm.rotation.x,-.08-.045*breath-windup*(lead ? 1.32 : .48)
-        -action.hit*(lead ? .78 : .33),17,dt);
-      arm.rotation.y=side*(.27*windup-.57*action.hit);
-      holder.rotation.x=approach(holder.rotation.x,(lead ? 2.41 : 1.28)*action.hit+.44*windup,24,dt);
-      holder.rotation.z=-side*(.59+rage*.072+.15*windup-.56*action.hit);
+        -action.hit*(lead ? .78 : .33)-tf*1.15,17,dt);
+      arm.rotation.y=side*(.27*windup-.57*action.hit-tf*.72);
+      holder.rotation.x=approach(holder.rotation.x,(lead ? 2.41 : 1.28)*action.hit+.44*windup+tf*.85,24,dt);
+      holder.rotation.z=-side*(.59+rage*.12+.15*windup-.56*action.hit+tf*.85);
     }
   }};
 }

@@ -48,6 +48,7 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
   const molten = new THREE.Color(0xff890e);
   let state = 'idle', timer = 0, progress = 0, time = 0;
   let enraged = false, rage = 0, windup = 0;
+  let baseScale = 2.45, transformTimer = 0, stageId = 'oni';
 
   function update(dt) {
     time += dt;
@@ -55,6 +56,9 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       preview=Math.max(0,preview-dt);
       progress=1-preview/.93;
       if(!preview){ state='attack'; timer=.37; motion.launch(timer); progress=0; }
+    }
+    if (transformTimer > 0) {
+      transformTimer = Math.max(0, transformTimer - dt);
     }
     if (timer > 0) {
       timer = Math.max(0,timer-dt);
@@ -66,58 +70,65 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
     const tell = state === 'telegraph';
     rage = approach(rage,enraged && !fallen ? 1 : 0,4.7,dt);
     windup = approach(windup,tell ? .364+.636*progress : 0,11,dt);
+    const transform = transformTimer > 0 ? Math.sin(Math.PI * (1 - transformTimer / 1.35)) : 0;
     const breath = Math.sin(time*(2.16+rage));
     const pulse = .5+.5*Math.sin(time*(6+progress*23));
     const action=motion.update(beast?.root || oni,dt,windup,stunned || fallen);
+    action.transform = transform;
+    // Grow visibly larger and more imposing during Phase 2 transformation.
+    group.scale.setScalar(baseScale * (1 + 0.16 * rage + 0.08 * transform));
     const activeMaterial=beast?.material || material;
-    activeMaterial.uniforms.awakening.value=rage*(.81+.19*pulse);
+    if (activeMaterial.uniforms.uTime) activeMaterial.uniforms.uTime.value = time;
+    activeMaterial.uniforms.awakening.value=rage*(.81+.19*pulse)+transform*.32;
     mantle?.(time,rage,windup,action.hit);
     if (shield.visible) {
       shield.rotation.y -= dt*1.1;
       shield.rotation.x += dt*.55;
     }
-    warning.scale.setScalar(1+.42*windup);
+    warning.scale.setScalar(1+.42*windup+.25*transform);
     warning.material.opacity = .388+windup*pulse*.61;
     if (beast) {
       const uniforms = beast.material.uniforms;
-      uniforms.strength.value = 1.36+windup*pulse*1.64+rage*(1.55+.68*pulse);
+      uniforms.strength.value = 1.36+windup*pulse*1.64+rage*(1.55+.68*pulse)+transform*.9;
       uniforms.flash.value = Math.max(0,uniforms.flash.value-dt*4.7);
       uniforms.accent.value.copy(fire).lerp(molten,rage);
       beast.update({time,dt,windup,rage,strike,fallen,stunned,action});
       return;
     }
+    // Unique Oni Lord (Dạ Xoa) Phase-2: leans back roaring, spins torso, spreads fiery dorsal crown!
     const bend = fallen ? 2.15 : .53+.059*breath+.29*windup+(stunned ? .84 : 0);
-    torso.position.y = poseLegs(legs,.149,.261,bend,.062*breath,dt);
-    const tilt = fallen ? 1.211 : stunned ? .557 : state==='hit' ? -.19 : strike ? .25 : .081-.19*windup;
+    torso.position.y = poseLegs(legs,.149,.261,bend,.062*breath,dt) + transform * 0.24;
+    const tilt = fallen ? 1.211 : stunned ? .557 : state==='hit' ? -.19 : strike ? .25 : .081-.19*windup-.28*transform;
     torso.rotation.x = approach(torso.rotation.x,tilt,11,dt);
+    torso.rotation.y = approach(torso.rotation.y,transform * Math.sin(time * 8.5) * 0.45,12,dt);
     torso.rotation.z = approach(torso.rotation.z,stunned ? .19*Math.sin(time*8) : .023*breath,8,dt);
-    head.rotation.x = approach(head.rotation.x,stunned || fallen ? .548 : .106 + .29*windup,10,dt);
+    head.rotation.x = approach(head.rotation.x,stunned || fallen ? .548 : .106 + .29*windup - .36*transform,10,dt);
     head.rotation.y = Math.sin(time*1.207)*.114;
-    core.rotation.z += dt*(1.317+3*rage+windup*4);
+    core.rotation.z += dt*(1.317+3*rage+windup*4+transform*6);
 
     for (const {side,shoulder,elbow,hand,mantle} of arms) {
       const lead=side===action.side;
       const lift=stunned || fallen ? .503 : -.22-windup*(lead ? 2.33 : 1.29)
-        -action.hit*(lead ? 1.43 : .68)-(strike ? .24 : 0);
+        -action.hit*(lead ? 1.43 : .68)-(strike ? .24 : 0)-transform*.35;
       const flex = strike || fallen ? .141 : .537+.064*breath+.287*windup;
       shoulder.rotation.x = approach(shoulder.rotation.x,lift,14,dt);
-      shoulder.rotation.y = approach(shoulder.rotation.y,side*(.143+windup*.51-action.hit*(lead ? 1.04 : .48)),15,dt);
-      shoulder.rotation.z = side*(.239+.082*rage+windup*.35);
+      shoulder.rotation.y = approach(shoulder.rotation.y,side*(.143+windup*.51-action.hit*(lead ? 1.04 : .48)-transform*.65),15,dt);
+      shoulder.rotation.z = side*(.239+.14*rage+windup*.35+transform*.92);
       elbow.rotation.x = approach(elbow.rotation.x,-flex,14,dt);
       hand.rotation.y = side*(.29+.14*breath+.73*windup);
-      mantle.rotation.z = side*(.09+rage*.548+windup*.246);
+      mantle.rotation.z = side*(.09+rage*.548+windup*.246+transform*.42);
     }
     // The second phase opens the armor: pauldrons rise, gold horns extend,
-    // and the four rear blades unfold into a second crown.
+    // and the four rear blades unfold into a huge blazing crown.
     for (const {horn,side} of horns) {
-      horn.scale.setScalar(.877+.364*rage);
-      horn.rotation.z = side*(-.16+.32*rage);
+      horn.scale.setScalar(.877+.46*rage+.22*transform);
+      horn.rotation.z = side*(-.16+.36*rage+.16*transform);
     }
     for (const {blade,side,tier} of blades) {
-      blade.rotation.z = -side*(.39+tier*.491+rage*(tier ? .48 : -.156));
-      blade.position.y = .367-tier*.302+.052*Math.sin(time*3+side+tier);
-      blade.position.x = side*(.665+tier*.301+.326*rage);
-      blade.scale.y = .866+.456*rage+.102*windup;
+      blade.rotation.z = -side*(.39+tier*.491+rage*(tier ? .58 : -.12)+transform*.42);
+      blade.position.y = .367-tier*.302+.052*Math.sin(time*3+side+tier)+transform*.18;
+      blade.position.x = side*(.665+tier*.301+.42*rage+.24*transform);
+      blade.scale.y = .866+.62*rage+.14*windup+.28*transform;
     }
     accent.value.copy(fire).lerp(molten,rage);
     strength.value = 1.616+.139*breath+.53*rage+windup*pulse*2;
@@ -165,15 +176,20 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       );
       warning.material.color.setHex(stage.color);
       const celestial = stage.id==='storm' || stage.id==='void';
+      stageId = stage.id;
+      transformTimer = 0;
       group.userData.celestial = celestial;
-      group.scale.setScalar(celestial ? 2.06 : stage.id==='sand' ? 2.21 : 2.45);
+      baseScale = celestial ? 2.06 : stage.id==='sand' ? 2.21 : 2.45;
+      group.scale.setScalar(baseScale);
       update(0);
     },
     previewAttack(){
-      state='telegraph';
+      transformTimer = 1.35;
+      state='idle';
       timer=progress=0;
-      preview=.93;
-      motion.prepare('laser');
+      preview=0;
+      const move = stageId === 'sand' ? 'meteors' : stageId === 'frost' ? 'glacier' : stageId === 'void' ? 'eclipse' : 'cross';
+      motion.prepare(move);
     },
     setState(next,seconds=0,kind='') {
       preview=0;
@@ -184,7 +200,10 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       timer = seconds;
       if (next !== 'telegraph') progress = 0;
     },
-    setEnraged(active) { enraged = active; },
+    setEnraged(active) {
+      if (active && !enraged) transformTimer = 1.35;
+      enraged = active;
+    },
     setAdaptiveShield(active) { shield.visible = Boolean(active); },
     setTelegraphProgress(value) { progress = THREE.MathUtils.clamp(value,0,1); },
     flashHit() { (beast ? beast.material.uniforms.flash : flash).value = .742; },

@@ -557,6 +557,7 @@ export function createCombatSystem({
           const target=hunt.active ? (hunt.enemy ? scout.anchor() : null) : bossRig.getAnchor('chest');
           spirit.update(simDt,hero,tier,target);
         }
+        cameraFX.setZoom?.(spirit.transformed ? 1.18 : 1);
         if(matchState!=='PLAYING') {
           return {playerHp,playerMaxHp,bossHp,bossMaxHp:stage.hp,attackCd,attackMaxCd:atkMaxCd,
             ultCd,ultMaxCd,guarding:false,dashCooldown:0,chargeProgress:0,equipped,...powerStatus()};

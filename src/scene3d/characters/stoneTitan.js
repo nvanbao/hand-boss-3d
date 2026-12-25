@@ -87,15 +87,19 @@ export function createStoneTitan(parent) {
   return {root,head,core,material,
     update({time,dt,windup,rage,strike,fallen,stunned,action}) {
       slam = approach(slam,action.hit,strike ? 28 : 12,dt);
-      trunk.position.y = 1.31+.047*Math.sin(time*2.3)-.29*slam-(fallen ? .53 : 0);
-      trunk.rotation.x = stunned ? .36 : .29*slam-.14*windup;
+      const tf = action.transform || 0;
+      const chestBeat = tf * Math.sin(time * 13);
+      trunk.position.y = 1.31+.047*Math.sin(time*2.3)+.28*tf-.34*slam-(fallen ? .53 : 0);
+      trunk.rotation.x = stunned ? .36 : .34*slam-.18*windup-.22*tf;
+      trunk.rotation.z = chestBeat * 0.08;
       head.rotation.y = .19*Math.sin(time*1.32);
       for (const {boulder,side} of arms) {
-        boulder.position.y = .94+.09*Math.sin(time*2.32+side)+windup*(side===action.side ? 1.17 : .78)-.19*slam;
-        boulder.position.x = side*(1.03+.13*rage+.12*windup);
-        boulder.position.z = .2+.96*slam-.24*windup;
-        boulder.rotation.z = side*(.11+.54*windup+.16*rage);
-        boulder.rotation.x = -.18-1.07*windup+.78*slam;
+        // Unique Phase-2: pounds chest furiously then slams both boulders into the floor!
+        boulder.position.y = .94+.09*Math.sin(time*2.32+side)+windup*(side===action.side ? 1.17 : .78)+.42*tf-.24*slam;
+        boulder.position.x = side*(1.03+.18*rage+.14*windup-.42*Math.max(0,chestBeat));
+        boulder.position.z = .2+.96*slam-.24*windup+.55*Math.max(0,chestBeat);
+        boulder.rotation.z = side*(.11+.54*windup+.2*rage+.38*tf);
+        boulder.rotation.x = -.18-1.07*windup+.88*slam+.45*tf;
       }
     }
   };
