@@ -1,11 +1,29 @@
 import * as THREE from 'three';
 
+const FINISH_MAP = { fur: 0, silk: 1, feather: 2, metal: 3 };
+
 /**
- * Silky, velvety celestial spirit shader with wrap diffuse lighting,
- * dual-layer Fresnel rim aura, and animated flowing energy ribbons.
- * Avoids hard plastic specular hotspots completely.
+ * Multi-finish celestial spirit shader separating SOFT organic fur/silk/feathers
+ * (velvety matte sheen, micro-fiber/barb grain, GPU soft-body traveling wave)
+ * from HARD forged metallic armor/antlers/claws (sharp GGX specular & high-contrast bevels).
  */
-export function createSpiritMaterial(accentHex = 0x3ef4ff, secondaryHex = 0x9c7cff, strength = 1.6) {
+export function createSpiritMaterial(
+  accentHex = 0x3ef4ff,
+  secondaryHex = 0x9c7cff,
+  strength = 1.6,
+  options = {}
+) {
+  const {
+    finish = 'fur',
+    waveAmp = 0.0,
+    waveFreq = 3.8,
+    waveSpeed = 3.6,
+    phaseOffset = 0.0,
+    waveByDistance = 0.0,
+    waveScale = 3.4,
+    flutterAxis = [1.0, 0.28, 0.36]
+  } = options;
+
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     transparent: false,
@@ -17,25 +35,71 @@ export function createSpiritMaterial(accentHex = 0x3ef4ff, secondaryHex = 0x9c7c
       strength: { value: strength },
       exposure: { value: 1.0 },
       awakening: { value: 0.0 },
-      flash: { value: 0.0 }
+      flash: { value: 0.0 },
+      uFinish: { value: FINISH_MAP[finish] ?? 0 },
+      uWaveAmp: { value: waveAmp },
+      uWaveFreq: { value: waveFreq },
+      uWaveSpeed: { value: waveSpeed },
+      uPhase: { value: phaseOffset },
+      uMotion: { value: 0.0 },
+      uWaveByDist: { value: waveByDistance },
+      uWaveScale: { value: waveScale },
+      uFlutterAxis: { value: new THREE.Vector3(flutterAxis[0], flutterAxis[1], flutterAxis[2]) }
     },
     vertexShader: /* glsl */ `
       attribute vec3 paint;
       attribute float energy;
+
+      uniform float uTime;
+      uniform float uWaveAmp;
+      uniform float uWaveFreq;
+      uniform float uWaveSpeed;
+      uniform float uPhase;
+      uniform float uMotion;
+      uniform float uWaveByDist;
+      uniform float uWaveScale;
+      uniform vec3 uFlutterAxis;
 
       varying vec3 vPaint;
       varying float vEnergy;
       varying vec3 vWorldNormal;
       varying vec3 vWorldPos;
       varying vec2 vUv;
+      varying float vFlex;
 
       void main() {
         vPaint = paint;
         vEnergy = energy;
         vUv = uv;
-        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+
+        vec3 localPos = position;
+        vec3 localNorm = normal;
+        float span = mix(clamp(uv.y, 0.0, 1.0), clamp(length(position) / max(0.2, uWaveScale), 0.0, 1.0), uWaveByDist);
+        float flex = pow(span, 1.55);
+        vFlex = flex;
+
+        if (uWaveAmp > 0.0001) {
+          float speedBoost = 1.0 + uMotion * 0.55;
+          float amp = uWaveAmp * (1.0 + uMotion * 0.85) * flex;
+          float tPhase = span * uWaveFreq - uTime * uWaveSpeed * speedBoost + uPhase;
+          float wave1 = sin(tPhase);
+          float wave2 = cos(tPhase * 1.75 + uPhase * 0.65 + uv.x * 3.14159) * 0.34;
+          float drift = wave1 + wave2;
+          localPos += vec3(
+            uFlutterAxis.x * drift * amp,
+            uFlutterAxis.y * sin(tPhase * 1.3 + 0.9) * amp * 0.65,
+            uFlutterAxis.z * cos(tPhase * 0.92 + 0.4) * amp
+          );
+          // Subtle soft wind ripple on thin plume tips (extra airy wisp feel).
+          localPos += localNorm * (sin(uv.y * 14.0 - uTime * 6.2 + uPhase) * amp * 0.14 * uv.y);
+          // Tilt normal softly along wave slope so light rolls smoothly across silk & fur.
+          float slope = cos(tPhase) * amp * 0.55;
+          localNorm = normalize(localNorm + vec3(-uFlutterAxis.x * slope, 0.0, -uFlutterAxis.z * slope * 0.6));
+        }
+
+        vec4 worldPos = modelMatrix * vec4(localPos, 1.0);
         vWorldPos = worldPos.xyz;
-        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        vWorldNormal = normalize(mat3(modelMatrix) * localNorm);
         gl_Position = projectionMatrix * viewMatrix * worldPos;
       }
     `,
@@ -47,12 +111,15 @@ export function createSpiritMaterial(accentHex = 0x3ef4ff, secondaryHex = 0x9c7c
       uniform float exposure;
       uniform float awakening;
       uniform float flash;
+      uniform float uFinish;
+      uniform float uMotion;
 
       varying vec3 vPaint;
       varying float vEnergy;
       varying vec3 vWorldNormal;
       varying vec3 vWorldPos;
       varying vec2 vUv;
+      varying float vFlex;
 
       float hash21(vec2 p) {
         p = fract(p * vec2(123.34, 456.21));
@@ -63,58 +130,105 @@ export function createSpiritMaterial(accentHex = 0x3ef4ff, secondaryHex = 0x9c7c
       void main() {
         vec3 N = normalize(gl_FrontFacing ? vWorldNormal : -vWorldNormal);
         vec3 V = normalize(cameraPosition - vWorldPos);
-        vec3 L1 = normalize(vec3(0.42, 0.78, 0.46));
-        vec3 L2 = normalize(vec3(-0.68, 0.32, -0.66));
+        vec3 L1 = normalize(vec3(0.45, 0.82, 0.42));
+        vec3 L2 = normalize(vec3(-0.68, 0.28, -0.66));
+        vec3 H1 = normalize(L1 + V);
+        vec3 H2 = normalize(L2 + V);
 
-        // Soft velvety wrap diffuse (no harsh plastic terminator).
-        float wrap1 = clamp((dot(N, L1) + 0.52) / 1.52, 0.0, 1.0);
-        float wrap2 = clamp((dot(N, L2) + 0.48) / 1.48, 0.0, 1.0);
+        float ndl1 = max(dot(N, L1), 0.0);
+        float ndv = clamp(dot(N, V), 0.0, 1.0);
         float hemi = 0.5 + 0.5 * N.y;
 
-        // Ethereal dual-layer Fresnel rim + cosmic mirage fade (hư thực thiên hà).
-        float ndv = clamp(dot(N, V), 0.0, 1.0);
-        float fresnelSoft = pow(1.0 - ndv, 2.0);
-        float fresnelEdge = pow(1.0 - ndv, 3.8);
-        float velvet = pow(1.0 - ndv, 2.8) * (0.3 + 0.3 * wrap1);
+        // Finish weights: 0=fur, 1=silk, 2=feather, 3=hard metal
+        float isMetal = smoothstep(2.4, 2.9, uFinish);
+        float isFeather = smoothstep(1.4, 1.9, uFinish) * (1.0 - isMetal);
+        float isSilk = smoothstep(0.4, 0.9, uFinish) * (1.0 - smoothstep(1.4, 1.9, uFinish));
+        float isFur = 1.0 - smoothstep(0.4, 0.9, uFinish);
 
-        // Swirling galaxy nebula ribbons flowing along world/UV space.
-        float swirl = sin(vWorldPos.y * 2.6 - uTime * 1.8 + sin(vWorldPos.x * 2.2 + vWorldPos.z * 1.8) * 1.6);
-        float nebula = smoothstep(-0.15, 0.92, swirl);
-        float waveA = 0.5 + 0.5 * sin(vUv.y * 12.0 - uTime * 3.1 + vUv.x * 6.28318);
-        float waveB = 0.5 + 0.5 * sin(vUv.y * 22.0 - uTime * 5.2 - vWorldPos.y * 1.1);
-        float flow = smoothstep(0.52, 0.98, waveA * 0.65 + waveB * 0.35);
+        // Soft plush wrap diffuse for fur/silk/feathers vs crisp directional diffuse for hard armor.
+        float wrapBias = mix(0.62, 0.14, isMetal);
+        float wrap1 = clamp((dot(N, L1) + wrapBias) / (1.0 + wrapBias), 0.0, 1.0);
+        float wrap2 = clamp((dot(N, L2) + mix(0.54, 0.12, isMetal)) / (1.0 + mix(0.54, 0.12, isMetal)), 0.0, 1.0);
 
-        // Subtle twinkling galaxy stardust flecks inside shadowed cosmic regions.
+        // Micro-surface texture: plush fur strands, silk weave ripples, angled feather barbs, or brushed metal.
+        float furGrain = 0.5 + 0.5 * sin(vUv.x * 78.0 + sin(vUv.y * 22.0 + vWorldPos.y * 3.0) * 2.2);
+        float furTuft = 0.5 + 0.5 * sin(vUv.x * 32.0 - vUv.y * 18.0 + vWorldPos.x * 4.0);
+        float furSoft = mix(0.86, 1.12, furGrain * 0.6 + furTuft * 0.4);
+
+        float featherSide = abs(vUv.x - 0.5) * 2.0;
+        float barbLine = 0.5 + 0.5 * sin((vUv.y * 38.0 - featherSide * 14.0) * 2.2);
+        float quill = smoothstep(0.11, 0.02, featherSide);
+        float featherTex = mix(0.84, 1.14, barbLine * 0.72 + quill * 0.28);
+
+        float silkFold = 0.5 + 0.5 * sin(vUv.y * 16.0 - uTime * 3.8 + sin(vUv.x * 8.0) * 1.2);
+        float silkAniso = pow(1.0 - abs(dot(N, H1) - 0.25), 4.0) * 0.28;
+
+        float surfaceMod = isFur * furSoft + isFeather * featherTex + isSilk * mix(0.88, 1.15, silkFold) + isMetal;
+
+        // Soft peach-fuzz velvet sheen (high grazing softness, ZERO plastic glare) vs crisp GGX metal specular.
+        float fresnelSoft = pow(1.0 - ndv, 1.75);
+        float fresnelEdge = pow(1.0 - ndv, 3.6);
+        float velvetSheen = pow(1.0 - ndv, 1.45) * (0.48 + 0.52 * wrap1) * (isFur * 1.15 + isFeather * 0.9 + isSilk * 0.72);
+        float metalSpec = (pow(max(dot(N, H1), 0.0), 44.0) * 1.35 + pow(max(dot(N, H2), 0.0), 22.0) * 0.45) * isMetal;
+
+        // Flowing celestial nebula & soft ethereal mirage at flexible tips (hư thực thiên hà).
+        float swirl = sin(vWorldPos.y * 2.4 - uTime * 1.7 + sin(vWorldPos.x * 2.1 + vWorldPos.z * 1.7) * 1.4);
+        float nebula = smoothstep(-0.18, 0.92, swirl);
+        float waveA = 0.5 + 0.5 * sin(vUv.y * 11.0 - uTime * 2.9 + vUv.x * 6.28318);
+        float waveB = 0.5 + 0.5 * sin(vUv.y * 20.0 - uTime * 4.8 - vWorldPos.y * 1.1);
+        float flow = smoothstep(0.5, 0.98, waveA * 0.65 + waveB * 0.35);
+
         vec2 starCell = floor((vWorldPos.xy + vec2(vWorldPos.z * 0.65)) * 18.0);
         float starSeed = hash21(starCell);
         float twinkle = 0.5 + 0.5 * sin(uTime * 4.5 + starSeed * 31.4);
-        float star = smoothstep(0.968, 0.996, starSeed) * twinkle * (0.45 + 0.85 * fresnelSoft + 0.65 * awakening);
+        float star = smoothstep(0.972, 0.996, starSeed) * twinkle * (0.35 + 0.85 * fresnelSoft + 0.65 * awakening + 0.4 * vFlex);
 
-        // Deep cosmic recess vs luminous foreground (sculpted dark-fantasy spirit contrast).
-        vec3 voidTint = mix(vec3(0.025, 0.035, 0.12), secondary * 0.28, nebula);
-        vec3 baseShade = mix(voidTint, vPaint, 0.56 + 0.44 * wrap1);
-        vec3 lit = baseShade * (0.34 + 0.72 * wrap1 + 0.22 * hemi);
-        lit += secondary * wrap2 * (0.22 + 0.20 * nebula);
+        // Deep velvet shadows for soft fur/feathers vs sharp forged dark troughs for hard metal.
+        vec3 deepShade = mix(mix(vec3(0.04, 0.06, 0.16), secondary * 0.3, nebula), vec3(0.02, 0.025, 0.06), isMetal);
+        vec3 paintCol = vPaint * surfaceMod;
+        vec3 baseShade = mix(deepShade, paintCol, mix(0.52 + 0.48 * wrap1, 0.32 + 0.68 * ndl1, isMetal));
+        vec3 lit = baseShade * mix(0.44 + 0.62 * wrap1 + 0.24 * hemi, 0.28 + 0.92 * ndl1 + 0.16 * hemi, isMetal);
+        lit += secondary * wrap2 * (0.2 + 0.18 * nebula);
 
-        // Ethereal dual-tone galaxy rim aura + razor Fresnel edge highlight.
-        vec3 galaxyHue = mix(secondary, accent, 0.5 + 0.5 * sin(vUv.y * 4.2 - uTime * 1.7 + vWorldPos.x * 0.8));
-        float rimBoost = 0.92 + 0.34 * strength + 0.68 * awakening;
-        lit += galaxyHue * (fresnelSoft * 0.54 + fresnelEdge * 1.08 + velvet * 0.28) * rimBoost;
+        // Apply soft airy velvet edge glow to fur/feathers/silk vs hard crisp metallic glint to armor!
+        vec3 galaxyHue = mix(secondary, accent, 0.5 + 0.5 * sin(vUv.y * 4.0 - uTime * 1.6 + vWorldPos.x * 0.75));
+        float rimBoost = 0.86 + 0.3 * strength + 0.6 * awakening + 0.35 * uMotion;
+        lit += mix(vPaint, galaxyHue, 0.58) * velvetSheen * (0.42 + 0.35 * vFlex) * rimBoost;
+        lit += galaxyHue * (fresnelSoft * mix(0.36, 0.24, isMetal) + fresnelEdge * mix(0.82, 1.35, isMetal)) * rimBoost;
+        lit += mix(vPaint, vec3(1.0, 0.97, 0.88), 0.72) * metalSpec * (1.1 + 0.3 * strength);
+        lit += mix(vPaint, accent, 0.4) * silkAniso * isSilk;
 
-        // Inner spirit luminescence driven by vertex energy gradient (tips, eyes, runes, halos).
-        float glowBoost = vEnergy * (0.86 + 0.52 * flow) * (0.84 + 0.4 * strength + 0.34 * awakening);
-        vec3 coreGlow = mix(vPaint, mix(accent, vec3(0.98, 0.99, 1.0), 0.5), 0.72);
-        lit = mix(lit, coreGlow * 1.24, clamp(vEnergy * 0.74, 0.0, 0.94));
-        lit += galaxyHue * glowBoost * 0.64;
+        // Soft translucent wispy glow along flexible fur tips & feather edges.
+        float tipFeatherFade = vFlex * (isFur * 0.24 + isFeather * 0.22 + isSilk * 0.28);
+        lit += mix(accent, vec3(0.96, 0.99, 1.0), 0.45) * tipFeatherFade * (0.65 + 0.5 * flow + 0.45 * uMotion);
 
-        // Twinkling stardust + nebula veil + hit flash.
-        lit += mix(accent, vec3(1.0), 0.68) * star * 1.5;
-        lit += accent * flow * vEnergy * 0.34 * strength;
+        // Vertex energy core glow (eyes, rune gems, glowing tail/feather tips).
+        float glowBoost = vEnergy * (0.82 + 0.5 * flow) * (0.82 + 0.38 * strength + 0.34 * awakening);
+        vec3 coreGlow = mix(vPaint, mix(accent, vec3(0.98, 0.99, 1.0), 0.48), 0.68);
+        lit = mix(lit, coreGlow * 1.22, clamp(vEnergy * 0.72, 0.0, 0.93));
+        lit += galaxyHue * glowBoost * 0.58;
+
+        lit += mix(accent, vec3(1.0), 0.68) * star * 1.35;
+        lit += accent * flow * vEnergy * 0.3 * strength;
         lit += vec3(0.42, 0.18, 0.12) * flash;
 
         gl_FragColor = vec4(lit * exposure, 1.0);
       }
     `
+  });
+}
+
+export function createHardArmorMaterial(accentHex = 0x3ef4ff, secondaryHex = 0xffc864, strength = 1.65) {
+  return createSpiritMaterial(accentHex, secondaryHex, strength, { finish: 'metal', waveAmp: 0 });
+}
+
+export function createSoftPlumeMaterial(accentHex = 0x3ef4ff, secondaryHex = 0x9c7cff, strength = 1.65, opts = {}) {
+  return createSpiritMaterial(accentHex, secondaryHex, strength, {
+    finish: 'fur',
+    waveAmp: 0.32,
+    waveFreq: 3.8,
+    waveSpeed: 3.5,
+    ...opts
   });
 }
 

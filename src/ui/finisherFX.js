@@ -23,6 +23,7 @@ export function createFinisherFX(parent) {
   `;
   parent.appendChild(root);
 
+  const subtitleEl = root.querySelector('small');
   const titleEl = root.querySelector('strong');
   const beatEl = document.createElement('div');
   beatEl.className = 'rhythm-beat-cue';
@@ -39,9 +40,11 @@ export function createFinisherFX(parent) {
       root.classList.remove('active', 'hero-fox', 'hero-hawk');
       beatEl.classList.remove('active');
     },
-    trigger(skillName = 'THIÊN HỒ', heroId = 'fox', durationMs = 1250) {
+    trigger(skillName = 'THIÊN HỒ', heroId = 'fox', durationMs = 2350, subtitle = 'KẾT LIỄU · LINH THÚ') {
       clearTimeout(timer);
+      subtitleEl.textContent = subtitle.toUpperCase();
       titleEl.textContent = skillName.toUpperCase();
+      root.style.setProperty('--finisher-ms', `${Math.max(1100, durationMs)}ms`);
       root.classList.remove('active', 'hero-fox', 'hero-hawk');
       void root.offsetWidth; // restart CSS keyframe burst cleanly
       root.classList.add('active', heroId === 'hawk' ? 'hero-hawk' : 'hero-fox');

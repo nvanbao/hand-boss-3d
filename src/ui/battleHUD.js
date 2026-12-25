@@ -250,7 +250,7 @@ export function createBattleHUD({
       bossBar.style.setProperty('--realm',heraldry[stage.id].tint);
       emblem.innerHTML=sealIcon(stage.id);
     }
-    const fighting=combat.objective===stage.boss && combat.bossHp>0;
+    const fighting=combat.objective===stage.boss && combat.bossHp>0 && !combat.finishing;
     const rage=fighting && combat.bossHp<=stage.hp*.35;
     if (fighting) bossBar.dataset.phase=rage ? 'rage' : 'normal';
     else delete bossBar.dataset.phase;
@@ -544,7 +544,8 @@ export function createBattleHUD({
       const remaining = combat.dashCooldown;
       dash.style.setProperty('--cd-pct', (100-100*remaining/DASH_COOLDOWN)+'%');
       dashTime.textContent = remaining > 0 ? Math.max(.1,remaining).toFixed(1) : bindings.name('DASH');
-      const bossPct = Math.max(0, (combat.bossHp / combat.bossMaxHp) * 100);
+      const visibleBossHp = combat.finishing ? 0 : combat.bossHp;
+      const bossPct = Math.max(0, (visibleBossHp / combat.bossMaxHp) * 100);
       const playerPct = Math.max(0, (combat.playerHp / combat.playerMaxHp) * 100);
 
       const bossDisplayPct = pickup ? combat.pickupProgress*100 : bossPct;
@@ -552,7 +553,7 @@ export function createBattleHUD({
       bossHpTrail.style.width = bossDisplayPct+'%';
       bossHpFill.style.background = pickup ? '#ffd573' : '';
       bossHpText.textContent = pickup ? combat.pickupSeconds.toFixed(1)+' s' :
-        Math.ceil(combat.bossHp)+' / '+combat.bossMaxHp;
+        Math.ceil(visibleBossHp)+' / '+combat.bossMaxHp;
       playerHpFill.style.width = `${playerPct}%`;
       playerHpTrail.style.width = `${playerPct}%`;
       playerHpText.textContent = `${Math.ceil(combat.playerHp)} / ${combat.playerMaxHp}`;

@@ -4,6 +4,7 @@ import { createSpiritClaws } from './spiritClaws.js';
 import { createSpiritForms } from './spiritForms.js';
 import { createDangerZones } from './dangerZones.js';
 import { createCombatParticles } from './combatParticles.js';
+import { createBeastSkillVFX } from './beastSkillVFX.js';
 
 /**
  * Hệ thống VFX 3D:
@@ -204,6 +205,17 @@ export function createVFXSystem(scene) {
       }
     });
   }
+
+  const beastVFX = createBeastSkillVFX({
+    scene,
+    effects,
+    claws,
+    spawnSparks,
+    spawnTrailParticle,
+    spawnRing,
+    spawnBolt,
+    disposeMesh
+  });
 
   return {
     spirits:createSpiritForms(scene),
@@ -558,70 +570,19 @@ export function createVFXSystem(scene) {
       });
     },
     spawnSpiritBasicAttack(from, to, beast, heavy, chain = 0, onHit) {
-      const start = from.clone();
-      const end = to.clone();
-      const speed = Math.max(24, start.distanceTo(end) / 0.19);
-      if (beast === 'fox') {
-        claws.strike(start,end,heavy,chain,()=>{
-          spawnSparks(end,heavy ? 0xff9144 : 0xffdd7f,heavy ? 24 : 14);
-          spawnRing(end,0xffc75d,heavy ? 3.9 : 2.3,.31);
-          onHit?.();
-        });
-        return;
-      }
-
-      // Thiên Ưng: Lôi Trảm Thiên Phạt + Mưa Lông Sấm Sét
-      const violet = 0xc084fc;
-      const cyan = 0x7bfaff;
-      const gold = 0xfef08a;
-      const drawLightning = (p0, p1, color, radius) => {
-        const pts = [];
-        for (let k = 0; k <= 12; k += 1) {
-          const u = k / 12;
-          const p = p0.clone().lerp(p1, u);
-          const amp = Math.sin(Math.PI * u) * (heavy ? 0.72 : 0.46);
-          p.x += Math.sin(k * 9.3 + chain * 3.1) * amp;
-          p.y += Math.cos(k * 7.7 + chain * 2.3) * amp * 0.7;
-          pts.push(p);
-        }
-        const bolt = new THREE.Mesh(
-          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, radius, 6, false),
-          new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1, depthWrite: false })
-        );
-        bolt.material.depthTest=false;
-        bolt.renderOrder=11;
-        scene.add(bolt);
-        let age = 0;
-        effects.push({
-          update(dt) {
-            age += dt;
-            bolt.material.opacity = Math.max(0, 1 - age / 0.26);
-            if (age < 0.26) return true;
-            disposeMesh(bolt);
-            return false;
-          }
-        });
-      };
-
-      drawLightning(start, end, heavy ? gold : cyan, heavy ? 0.14 : 0.085);
-      drawLightning(
-        end.clone().add(new THREE.Vector3((chain % 2 ? 1 : -1) * 0.9, 6.2, 0.4)),
-        end,
-        violet,
-        heavy ? 0.12 : 0.07
-      );
-      const count = heavy ? 3 : 2;
-      for (let i = 0; i < count; i += 1) {
-        const spread = (i - (count - 1) * 0.5) * 0.95;
-        const fromPt = start.clone().add(new THREE.Vector3(spread, 0.55 + Math.abs(spread) * 0.35, 0));
-        spawnBolt(fromPt, end, i === 0 ? gold : cyan, heavy ? 0.24 : 0.18, speed * 1.15, true,
-          i === 0 ? () => {
-            spawnRing(end, cyan, heavy ? 5.6 : 3.5, 0.36);
-            spawnSparks(end, violet, heavy ? 26 : 14);
-            onHit?.();
-          } : undefined);
-      }
-      spawnRing(start, cyan, heavy ? 2.6 : 1.9, 0.24);
+      beastVFX.spawnBasicCombo(from, to, beast, heavy, chain, onHit);
+    },
+    spawnBeastArtHit(from, to, beast, tier, index, final) {
+      beastVFX.spawnBeastArtHit(from, to, beast, tier, index, final);
+    },
+    spawnBeastParryCounter(from, to, beast) {
+      beastVFX.spawnParryCounter(from, to, beast);
+    },
+    spawnFinisherBeat(beatIdx, bossCenter, heroId) {
+      beastVFX.spawnFinisherBeat(beatIdx, bossCenter, heroId);
+    },
+    spawnFinisherSupernova(bossCenter, heroId) {
+      beastVFX.spawnFinisherSupernova(bossCenter, heroId);
     },
     sliceBossProjectiles() {
       let slicedCount = 0;

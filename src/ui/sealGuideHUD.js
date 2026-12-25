@@ -1,4 +1,5 @@
 import { arts } from '../core/rageSystem.js';
+import { BEAST_ARTS } from '../core/beastMoveset.js';
 import '../styles/spirit.css';
 
 // Clear two-hand Naruto 3-tier seal diagrams matching handSealDetector.js exactly.
@@ -136,7 +137,9 @@ export function createSealGuideHUD(hud, campaign, bindings) {
     read() { const value = tap; tap = 0; return value; },
     reset() { tap = 0; },
     update(combat, hands) {
-      const list = arts[campaign.hero.id];
+      const heroId = campaign.hero.id;
+      const inBeastForm = Boolean(combat.spiritActive && combat.channel?.form);
+      const list = inBeastForm ? BEAST_ARTS[heroId] : arts[heroId];
       const rage = combat.rage || 0;
       const { channel, selection, realm } = combat;
       const tier = selection?.tier;
@@ -145,16 +148,15 @@ export function createSealGuideHUD(hud, campaign, bindings) {
         const meta = SEAL_META[i];
         const key = hands ? meta.roman + '·' + meta.sign : bindings.name('RAGE' + (i + 1));
         label(item.topLine, key + ' · ' + list[i].name);
-        label(item.subLine, meta.fx);
+        label(item.subLine, inBeastForm ? list[i].fx : meta.fx);
         item.btn.disabled = !combat.canCast || rage < (i + 1) * 100;
-        item.btn.classList.toggle('focused', tier === i + 1 || channel?.tier === i + 1);
+        item.btn.classList.toggle('focused', tier === i + 1 || (channel?.castingBeastArt && channel?.tier === i + 1) || (!inBeastForm && channel?.tier === i + 1));
       }
 
       const unlockedTier = Math.min(3, Math.floor(rage / 100));
       const guideTier = tier || unlockedTier || 1;
-      // Show the detailed 2-hand seal card ONLY when a tier is actually unlocked or actively held,
-      // keeping small/portrait screens clean so the hero & enemy stay fully visible!
-      const showCard = hands && !channel && combat.canCast && (unlockedTier > 0 || Boolean(tier));
+      // Show the detailed 2-hand seal card whenever a tier is unlocked or held (including in free-roam Beast Form!).
+      const showCard = hands && combat.canCast && (!channel || channel.form) && (unlockedTier > 0 || Boolean(tier));
       card.hidden = !showCard;
       card.dataset.tier = String(guideTier);
       card.classList.toggle('ready', unlockedTier >= guideTier);
@@ -166,22 +168,27 @@ export function createSealGuideHUD(hud, campaign, bindings) {
       if (showCard) {
         const meta = SEAL_META[guideTier - 1];
         const readyTag = unlockedTier >= guideTier ? 'SẴN SÀNG' : 'CẦN ' + (guideTier * 100) + ' NỘ';
-        label(cardTitle, 'Ấn ' + meta.roman + ' · ' + meta.label + ' [' + readyTag + ']');
+        const modePrefix = inBeastForm ? 'Linh Thú · Ấn ' : 'Ấn ';
+        label(cardTitle, modePrefix + meta.roman + ' · ' + meta.label + ' [' + readyTag + ']');
         label(cardLeft, meta.left);
         label(cardRight, meta.right);
-        label(cardSkill, '→ ' + list[guideTier - 1].name + ' · ' + meta.fx);
+        label(cardSkill, '→ ' + list[guideTier - 1].name + ' · ' + (inBeastForm ? list[guideTier - 1].fx : meta.fx));
       }
 
-      label(note, hands && unlockedTier > 0 && !channel
-        ? 'Xanh = Tay trái · Vàng = Tay phải · Giữ 0.22s để tung chiêu'
+      label(note, hands && unlockedTier > 0 && combat.canCast
+        ? (inBeastForm
+          ? 'Dạng Linh Thú: Kết ấn để tung Chiêu Độc Bản! · Giữ 0.22s'
+          : 'Xanh = Tay trái · Vàng = Tay phải · Giữ 0.22s để tung chiêu')
         : '');
       label(hazard, realm || '');
 
       let message = '';
       if (channel) {
-        message = channel.form
-          ? channel.name + ' · Dạng Linh Thú · ' + channel.left.toFixed(1) + 's · Tự do ra đòn!'
-          : channel.name + ' · ' + channel.hits + '/' + channel.total + ' đòn · ' + channel.left.toFixed(1) + 's';
+        message = channel.castingBeastArt
+          ? '✦ ' + channel.name + ' · ' + channel.hits + '/' + channel.total + ' đòn · Linh Thú còn ' + channel.left.toFixed(1) + 's'
+          : channel.form
+            ? channel.name + ' · Dạng Linh Thú · ' + channel.left.toFixed(1) + 's · Combo 3 đòn & Kết Ấn Độc Bản!'
+            : channel.name + ' · ' + channel.hits + '/' + channel.total + ' đòn · ' + channel.left.toFixed(1) + 's';
       } else if (tier && combat.canCast) {
         const sign = SEAL_META[tier - 1].sign;
         message = sign + ' · ' + list[tier - 1].name + ' · ' + (rage < 100 * tier ? 'Thiếu nộ' :

@@ -1,4 +1,5 @@
 .finisher-overlay {
+  --finisher-ms: 2350ms;
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -13,48 +14,68 @@
 .finisher-flash {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle, #ffffff 0%, #72f3ff 42%, #1b0a2e 100%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.92) 0%, rgba(114, 243, 255, 0.55) 42%, transparent 86%);
   opacity: 0;
 }
 .finisher-overlay.hero-hawk .finisher-flash {
-  background: radial-gradient(circle, #ffffff 0%, #e879f9 42%, #110829 100%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.92) 0%, rgba(232, 121, 249, 0.52) 42%, transparent 86%);
 }
 .finisher-overlay.hero-fox .finisher-flash {
-  background: radial-gradient(circle, #fff8dc 0%, #ff8c3b 42%, #240914 100%);
+  background: radial-gradient(circle, rgba(255, 248, 220, 0.92) 0%, rgba(255, 140, 59, 0.5) 42%, transparent 86%);
 }
 .finisher-overlay.active .finisher-flash {
-  animation: animeImpactFlash 0.34s ease-out forwards;
+  animation: animeImpactFlash 0.28s ease-out forwards;
 }
 
+/* Peripheral speed-lines vignette with clear center window so viewers see the entire 3D Boss supernova! */
 .finisher-lines {
   position: absolute;
-  inset: -20%;
+  inset: -18%;
   background: repeating-conic-gradient(
     from 0deg,
-    rgba(255, 255, 255, 0.28) 0deg 2deg,
-    transparent 2deg 9deg
+    rgba(255, 255, 255, 0.24) 0deg 1.8deg,
+    transparent 1.8deg 9.5deg
   );
+  -webkit-mask-image: radial-gradient(circle, transparent 34%, rgba(0, 0, 0, 0.92) 78%);
+  mask-image: radial-gradient(circle, transparent 34%, rgba(0, 0, 0, 0.92) 78%);
   opacity: 0;
   mix-blend-mode: screen;
 }
 .finisher-overlay.active .finisher-lines {
-  animation: animeSpeedSpin 1.2s ease-out forwards;
+  animation: animeSpeedSpin var(--finisher-ms) cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
 }
 
 .finisher-bar {
   position: absolute;
   left: 0;
   right: 0;
-  height: 11dvh;
-  background: rgba(5, 8, 20, 0.92);
+  height: 7.5dvh;
+  background: linear-gradient(180deg, rgba(4, 7, 18, 0.96), rgba(4, 7, 18, 0.82));
   transform: scaleY(0);
 }
-.finisher-bar.top { top: 0; transform-origin: top; }
-.finisher-bar.bottom { bottom: 0; transform-origin: bottom; }
+.finisher-bar.top {
+  top: 0;
+  transform-origin: top;
+  border-bottom: 0.08rem solid rgba(114, 243, 255, 0.35);
+}
+.finisher-bar.bottom {
+  bottom: 0;
+  transform-origin: bottom;
+  border-top: 0.08rem solid rgba(114, 243, 255, 0.35);
+}
+.finisher-overlay.hero-fox .finisher-bar.top,
+.finisher-overlay.hero-fox .finisher-bar.bottom {
+  border-color: rgba(255, 198, 102, 0.45);
+}
+.finisher-overlay.hero-hawk .finisher-bar.top,
+.finisher-overlay.hero-hawk .finisher-bar.bottom {
+  border-color: rgba(216, 128, 255, 0.48);
+}
 .finisher-overlay.active .finisher-bar {
-  animation: animeLetterbox 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: animeLetterbox var(--finisher-ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* Title slams briefly then glides smoothly to the top cinema margin so the 3D Boss stays 100% unobstructed! */
 .finisher-title {
   position: absolute;
   top: 50%;
@@ -62,36 +83,36 @@
   transform: translate(-50%, -50%) skewX(-8deg);
   text-align: center;
   display: grid;
-  gap: 0.25rem;
+  gap: 0.2rem;
   opacity: 0;
-  width: min(92dvw, 44rem);
+  width: min(90dvw, 44rem);
 }
 .finisher-title small {
-  font: 800 clamp(0.7rem, 2vmin, 1.05rem)/1.1 system-ui, sans-serif;
+  font: 800 clamp(0.66rem, 1.75vmin, 0.95rem)/1.1 'Chakra Petch', system-ui, sans-serif;
   letter-spacing: 0.28em;
   color: #ffe8a3;
-  text-shadow: 0 0 0.8rem rgba(255, 196, 80, 0.85);
+  text-shadow: 0 0 0.7rem rgba(255, 196, 80, 0.85);
 }
 .finisher-title strong {
-  font: 900 clamp(2.1rem, 8.8vmin, 5.2rem)/1 system-ui, sans-serif;
+  font: 900 clamp(1.85rem, 7.6vmin, 4.4rem)/1 'Chakra Petch', system-ui, sans-serif;
   letter-spacing: 0.08em;
   color: #ffffff;
   text-shadow:
     0 0 1.4rem rgba(114, 243, 255, 0.95),
-    0 0.28rem 0 rgba(10, 18, 38, 0.95);
+    0 0.24rem 0 rgba(10, 18, 38, 0.95);
 }
 .finisher-overlay.hero-fox .finisher-title strong {
   text-shadow:
     0 0 1.4rem rgba(255, 140, 56, 0.95),
-    0 0.28rem 0 rgba(36, 8, 16, 0.95);
+    0 0.24rem 0 rgba(36, 8, 16, 0.95);
 }
 .finisher-overlay.hero-hawk .finisher-title strong {
   text-shadow:
     0 0 1.4rem rgba(224, 121, 249, 0.95),
-    0 0.28rem 0 rgba(20, 8, 42, 0.95);
+    0 0.24rem 0 rgba(20, 8, 42, 0.95);
 }
 .finisher-overlay.active .finisher-title {
-  animation: animeTitleSlam 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: animeTitleGlide var(--finisher-ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .rhythm-beat-cue {
@@ -115,24 +136,46 @@
 }
 
 @keyframes animeImpactFlash {
-  0% { opacity: 0.98; }
-  35% { opacity: 0.6; }
+  0% { opacity: 0.9; }
+  40% { opacity: 0.45; }
   100% { opacity: 0; }
 }
 @keyframes animeSpeedSpin {
-  0% { opacity: 0.9; transform: rotate(0deg) scale(1.25); }
-  100% { opacity: 0; transform: rotate(38deg) scale(1); }
+  0% { opacity: 0.82; transform: rotate(0deg) scale(1.22); }
+  28% { opacity: 0.42; transform: rotate(18deg) scale(1.06); }
+  82% { opacity: 0.24; transform: rotate(46deg) scale(1.02); }
+  100% { opacity: 0; transform: rotate(62deg) scale(1); }
 }
 @keyframes animeLetterbox {
   0% { transform: scaleY(0); }
-  14%, 76% { transform: scaleY(1); }
+  10%, 86% { transform: scaleY(1); }
   100% { transform: scaleY(0); }
 }
-@keyframes animeTitleSlam {
-  0% { opacity: 0; transform: translate(-50%, -50%) skewX(-8deg) scale(1.75); }
-  16% { opacity: 1; transform: translate(-50%, -50%) skewX(-8deg) scale(1); }
-  78% { opacity: 1; transform: translate(-50%, -50%) skewX(-8deg) scale(1.04); }
-  100% { opacity: 0; transform: translate(-50%, -50%) skewX(-8deg) scale(0.96); }
+@keyframes animeTitleGlide {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) skewX(-8deg) scale(1.55);
+  }
+  11% {
+    opacity: 1;
+    transform: translate(-50%, -50%) skewX(-8deg) scale(1);
+  }
+  26% {
+    opacity: 1;
+    transform: translate(-50%, -50%) skewX(-8deg) scale(1.02);
+  }
+  40% {
+    opacity: 0.96;
+    transform: translate(-50%, -36dvh) skewX(-6deg) scale(0.56);
+  }
+  86% {
+    opacity: 0.94;
+    transform: translate(-50%, -36dvh) skewX(-6deg) scale(0.56);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -40dvh) skewX(-6deg) scale(0.52);
+  }
 }
 @keyframes beatPop {
   0% { opacity: 0; transform: translateX(-50%) scale(0.75); }
