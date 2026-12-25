@@ -1,3 +1,4 @@
+import { regalia } from './regalia.js';
 import { armor, ENERGY, joint } from './armorGeometry.js';
 import { createArmorMaterial } from './armorMaterial.js';
 import { approach } from './stance.js';
@@ -8,7 +9,17 @@ export function createFrostSerpent(parent) {
   const material = createArmorMaterial(0x55f5ff);
   const head = joint(root,'cobra-skull',0,2.01,.15);
   const jaw = joint(head,'fang-jaw',0,-.07,.05);
-  armor(head,material,({loft,plate,pair,gem})=>{
+  armor(head,material,g=>{
+    const {loft,plate,pair,gem}=g, {ribbon}=regalia(g);
+    pair(()=>{
+      ribbon(frost,[[.155,.035,.569,.03],[.326,-.077,.507,.022],[.488,-.14,.339,.018],
+        [.665,-.096,.184,.013],[.75,.031,.065,.001]],ivory);
+      for (let j=0;j<3;j++) {
+        const x=.238+.061*j;
+        loft(frost,[[.181,.048,.044,.132-j*.066,x],[.328,.037,.024,.055-j*.065,x+.078],
+          [.39+j*.068,.001,.001,-.06-j*.14,x+.188]],5);
+      }
+    });
     loft(night,[[-.065,.236,.47,.18],[.097,.29,.425,.141],[.265,.19,.29,.056]],8);
     plate(blue,[[0,.32,-.2],[.22,.197,.25],[.13,.11,.605],[0,.08,.68],[-.13,.11,.605],[-.22,.197,.25]],
       [0,.26,.286],.068);
@@ -34,6 +45,9 @@ export function createFrostSerpent(parent) {
         const left = [side*.68*Math.cos(a-.28),.68*Math.sin(a-.28),-.1];
         const right = [side*.68*Math.cos(a+.28),.68*Math.sin(a+.28),-.1];
         plate(j%2 ? blue : frost,[[0,0,0],left,tip,right],[tip[0]*.67,tip[1]*.67,.06],.048);
+        const x=tip[0], y=tip[1];
+        plate(ivory,[[x*.83,y*.83,.046],[x*.64-side*.04,y*.64,.081],[x*.54,y*.54,.058],
+          [x*.64+side*.04,y*.64,.081]],[x*.64,y*.64,.116]);
         plate(ENERGY,[[0,-.01,.04],[tip[0]*.83,tip[1]*.83,.04],[side*.12,.016,.048]],
           [tip[0]*.38,tip[1]*.38,.088]);
       }

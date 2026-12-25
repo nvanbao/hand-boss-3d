@@ -8,10 +8,10 @@ import { createHuntLoot, drops } from '../src/core/huntLoot.js';
 
 test('each boss has a separate animated body, live head and heart, and reusable geometry',()=>{
   const rig = createBossRig(new THREE.Scene());
-  const names = ['basalt-colossus','glacial-coil','eclipse-warlord'];
-  for (const i of [0,1,2,1,0]) {
+  const names = ['basalt-colossus','glacial-coil','eclipse-warlord','storm-lord','void-emperor'];
+  for (const i of [0,1,2,3,4,3,4,2,1,0]) {
     rig.setBoss(stages[i]);
-    for (let j=0;j<3;j++) {
+    for (let j=0;j<names.length;j++) {
       assert.equal(!!rig.group.getObjectByName(names[j])?.visible,i===j);
       assert.ok(rig.group.getObjectsByProperty('name',names[j]).length<=1);
     }
@@ -24,6 +24,22 @@ test('each boss has a separate animated body, live head and heart, and reusable 
     rig.update(.1);
     assert.ok(head.distanceTo(rig.getAnchor('head'))>.001);
     assert.ok(rig.getAnchor('chest').y>0);
+  }
+  for (const name of ['storm-gauntlet','raijin-halberd','imperial-sleeve','void-orb','phoenix-fan']) {
+    assert.equal(rig.group.getObjectsByProperty('name',name).length,2);
+  }
+  for (const name of names.slice(3)) {
+    const model=rig.group.getObjectByName(name);
+    const meshes=model.getObjectsByProperty('isMesh',true);
+    assert.ok(meshes.length<=12);
+    const count=meshes.reduce((sum,mesh)=>{
+      const {position,normal}=mesh.geometry.attributes;
+      assert.ok(position.array.every(Number.isFinite));
+      assert.ok(normal.array.every(Number.isFinite));
+      assert.equal(mesh.material.defines.RELIC,1);
+      return sum+position.count/3;
+    },0);
+    assert.ok(count<9000 && count>0);
   }
   assert.equal(rig.group.getObjectsByProperty('name','stone-hammer').length,2);
   assert.equal(rig.group.getObjectsByProperty('name','crystal-hood').length,2);

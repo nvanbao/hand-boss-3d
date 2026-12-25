@@ -1,0 +1,124 @@
+.boss-gallery,
+.show-boss .intro-content > :not(.boss-gallery) {
+  display: none;
+}
+.showcase-active .intro-screen.show-boss {
+  --accent: var(--realm);
+  background: linear-gradient(90deg,#050717fa 3%,#080b1eeb 27%,transparent 59%),
+    linear-gradient(0deg,#040818ed,transparent 20%);
+}
+.show-boss .boss-gallery {
+  display: grid;
+  gap: clamp(.7rem,2.9dvh,2rem);
+  width: 100%;
+  max-width: 31rem;
+  margin: auto 0;
+}
+.seal-row, .gallery-actions {
+  display: flex;
+  gap: clamp(.35rem,1.2vmin,.8rem);
+}
+.boss-gallery button {
+  min-width: 0;
+  border: .07rem solid #a2bdef57;
+  border-radius: .38rem;
+  color: #e8f1ff;
+  padding: .78rem .48rem;
+  background: #0c1125e6;
+  font-size: clamp(.76rem,1.75vmin,1rem);
+  font-weight: 750;
+}
+.seal-row button {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: .35rem;
+  color: var(--seal);
+  font-size: .68rem;
+  letter-spacing: .08rem;
+  border-radius: 2.4rem 2.4rem .36rem .36rem;
+}
+.seal-row svg { width: clamp(1.32rem,3.6vmin,2.32rem); }
+.seal-row button[aria-pressed="true"] {
+  border-color: currentColor;
+  background: linear-gradient(0deg,color-mix(in srgb,var(--seal) 22%,#090e21),#090e21);
+  box-shadow: inset 0 -.19rem var(--seal);
+}
+.boss-gallery button:hover:not(:disabled), .boss-gallery button:focus-visible { border-color: white; }
+.realm-profile { display: grid; gap: clamp(.5rem,1.65dvh,1rem); }
+.realm-profile small, .realm-profile b {
+  color: var(--realm);
+  font-weight: 750;
+  font-size: clamp(.71rem,1.76vmin,1rem);
+}
+.realm-profile small { text-transform: uppercase; letter-spacing: .17rem; }
+.realm-profile h2 {
+  color: #fff7e5;
+  margin: 0;
+  font: 700 clamp(2rem,4.68dvw,5rem)/1.15 Georgia,serif;
+  letter-spacing: -.075rem;
+}
+.realm-profile p {
+  color: #d6def0;
+  line-height: 1.52;
+  border-top: .065rem solid #b1bfe548;
+  margin: 0;
+  padding-top: 1.3dvh;
+  font-size: clamp(.84rem,1.92vmin,1.14rem);
+}
+.gallery-actions button:first-child { flex: 1; }
+.gallery-actions button:last-child { flex: 2; }
+.gallery-actions button:disabled { color: #b3bdd4; }
+.gallery-actions button:last-child:enabled { background: var(--realm); color: #10132a; }
+
+.battle-hud .boss-hp-wrap {
+  border-color: var(--realm);
+  padding-left: 3.45rem;
+  position: relative;
+  background: linear-gradient(110deg,#0a1024f5,#050816db);
+}
+.boss-hp-wrap .realm-seal {
+  position: absolute;
+  color: var(--realm);
+  left: .72rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2rem;
+  line-height: 0;
+}
+.realm-seal svg { width: 100%; }
+.battle-hud .boss-hp-wrap .boss-label { color: var(--realm); }
+.boss-hp-wrap .hp-fill-boss { background: linear-gradient(90deg,var(--realm),#fff2d9); }
+.boss-hp-wrap .hp-track { position: relative; }
+.boss-hp-wrap[data-phase] .hp-track::after {
+  content: '';
+  position: absolute;
+  inset: 0 65% 0 auto;
+  width: .15rem;
+  background: #370d29;
+  border-inline: .06rem solid #ffd5bf;
+}
+.boss-hp-wrap[data-phase="rage"] .hp-fill-boss { background: linear-gradient(90deg,#b52538,#ff8751); }
+@media (orientation: landscape) {
+  .app-shell:not(.manual-mode) .battle-hud .boss-hp-wrap {
+    width: min(64%,calc(100% - var(--camera-width) - 3dvw));
+    align-self: flex-start;
+  }
+}
+@media (orientation: portrait) {
+  .showcase-active .intro-screen.show-boss {
+    background: linear-gradient(0deg,#060b1a 25%,#060b1af2 34%,transparent 54%);
+  }
+  .showcase-active .model-controls { gap: .29rem; }
+  .model-controls .model-label { width: clamp(5.4rem,30dvw,9rem); }
+  .model-controls [data-preview] { min-width: 5.9rem; padding-inline: .36rem; }
+  .model-label strong { font-size: clamp(.81rem,3.55dvw,1.35rem); }
+  .show-boss .boss-gallery, .realm-profile { gap: .37rem; }
+  .show-boss .boss-gallery { margin: auto; }
+  .boss-gallery button { padding: .47rem .27rem; }
+  .seal-row button { display: flex; align-items: center; justify-content: center; border-radius: .4rem; }
+  .realm-profile small { display: none; }
+  .realm-profile h2 { font-size: 1.55rem; }
+  .realm-profile p { padding-top: .36rem; line-height: 1.33; font-size: .8rem; }
+  .battle-hud .boss-hp-wrap { width: 100%; }
+}

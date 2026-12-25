@@ -1,3 +1,4 @@
+import { regalia } from './regalia.js';
 import { armor, ENERGY, joint } from './armorGeometry.js';
 import { createArmorMaterial } from './armorMaterial.js';
 
@@ -9,7 +10,17 @@ const SCARLET = 0xf13035;
 const GOLD = 0xf69a36;
 const BONE = 0xffdea0;
 
-function demon({ loft, plate, pair, gem }) {
+function demon(g) {
+  const {loft,plate,pair,gem}=g, {ribbon,ring}=regalia(g);
+  pair(()=>{
+    ring(GOLD,.287,-.146,.145,.073,.018,16);
+    gem(SCARLET,.287,-.255,.15,.028,.066);
+    for (let i=0;i<4;i++) {
+      const y=.186-i*.092;
+      ribbon(i%2 ? IRON : CRIMSON,[[.15,y,-.072,.066],[.282,y+.04,-.132,.081],
+        [.39,y+.114,-.235,.043],[.415+i*.036,y+.262-i*.038,-.26,.002]],GOLD);
+    }
+  });
   loft(OBSIDIAN, [[-.226,.144,.164,.065],[-.097,.236,.23,.024],[.068,.254,.224],[.212,.186,.177],[.265,.095,.117]], 9);
   loft(CRIMSON, [[-.248,.068,.08,.169],[-.18,.183,.12,.153],[-.114,.204,.097,.113]], 7);
   pair(() => {

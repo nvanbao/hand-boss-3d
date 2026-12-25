@@ -1,3 +1,4 @@
+import { heraldry,sealIcon } from './bossHeraldry.js';
 /**
  * Battle HUD nâng cấp:
  * - Thanh máu Boss 80%, thanh máu Player, 3 vòng tròn hồi chiêu (Radial Cooldown)
@@ -75,6 +76,7 @@ export function createBattleHUD({
   hudEl.className = 'battle-hud hidden';
   hudEl.innerHTML = `
     <div class="boss-hp-wrap">
+      <span class="realm-seal"></span>
       <div class="hp-meta">
         <span class="boss-label">Dạ Xoa</span>
         <span data-boss-hp-text>1000 / 1000</span>
@@ -203,6 +205,21 @@ export function createBattleHUD({
 
   const lootStats = hudEl.querySelector('.loot-stats');
   const objective = hudEl.querySelector('.boss-label');
+  const bossBar = hudEl.querySelector('.boss-hp-wrap');
+  const emblem = bossBar.querySelector('.realm-seal');
+  let displayedRealm;
+  function updateRealm(stage,combat) {
+    if (displayedRealm!==stage.id) {
+      displayedRealm=stage.id;
+      bossBar.style.setProperty('--realm',heraldry[stage.id].tint);
+      emblem.innerHTML=sealIcon(stage.id);
+    }
+    const fighting=combat.objective===stage.boss && combat.bossHp>0;
+    const rage=fighting && combat.bossHp<=stage.hp*.35;
+    if (fighting) bossBar.dataset.phase=rage ? 'rage' : 'normal';
+    else delete bossBar.dataset.phase;
+    objective.textContent=rage ? stage.boss+' · Cuồng nộ' : combat.objective || stage.boss;
+  }
   const hero = hudEl.querySelector('.player-label');
   const advanceBtn = resultEl.querySelector('[data-next]');
   advanceBtn.onclick = () => onRestart(true);
@@ -369,7 +386,7 @@ export function createBattleHUD({
       resultEl.classList.add('hidden');
     },
     update({ combat, fps, vision, visionLatencyMs = 0 }) {
-      objective.textContent = combat.objective || campaign.stage.boss;
+      updateRealm(campaign.stage,combat);
       const pickup = combat.pickupSeconds>0;
       const sign = ({DOUBLE_PINCH:'✌ Kéo',DOUBLE_FIST:'✊ Búa',DOUBLE_OPEN_PALM:'🖐 Bao'})[vision.rawGesture];
       moveRole.textContent = !vision.moveState ? 'Đưa tay vào đây' :

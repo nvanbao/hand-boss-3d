@@ -13,6 +13,9 @@ export function createArmorMaterial(accent, exposure = 1) {
       flash: { value: 0 }
     },
     vertexShader: `
+      #ifdef RELIC
+        varying vec3 localPoint;
+      #endif
       attribute vec3 paint;
       attribute float energy;
       uniform float armorStyle;
@@ -20,6 +23,9 @@ export function createArmorMaterial(accent, exposure = 1) {
       varying float vEnergy;
       void main() {
         vec4 view = modelViewMatrix * vec4(position, 1.0);
+        #ifdef RELIC
+          localPoint = position;
+        #endif
         vView = -view.xyz;
         vNormal = normalMatrix * normal;
         vPaint = paint;
@@ -32,6 +38,9 @@ export function createArmorMaterial(accent, exposure = 1) {
       }
     `,
     fragmentShader: `
+      #ifdef RELIC
+        varying vec3 localPoint;
+      #endif
       varying vec3 vPaint, vNormal, vView;
       varying float vEnergy;
       uniform vec3 accent;
@@ -47,6 +56,16 @@ export function createArmorMaterial(accent, exposure = 1) {
         vec3 color = vPaint * (sky + vec3(0.83, 0.81, 0.80) * light);
         color += vec3(0.55, 0.72, 1.0) * glint * 0.16;
         color += mix(vec3(0.29, 0.51, 0.86), accent, 0.52) * rim * 0.32;
+        #ifdef RELIC
+          // Gilded edges, woven cloth and hammered metal have distinct responses.
+          float gilt = smoothstep(.09,.43,vPaint.r-vPaint.b);
+          float grain = fract(sin(dot(floor(localPoint*122.),vec3(17.13,61.7,35.9)))*693.17);
+          float weave = sin(localPoint.y*184.+sin(localPoint.x*33.)*2.);
+          vec3 metalTint = mix(vec3(.49,.65,.87),vec3(1.,.71,.32),gilt);
+          color = vPaint*(sky+vec3(.94,.88,.82)*light)*(.96+.12*grain+.038*weave);
+          color += metalTint*(glint*(.046+.34*gilt)+rim*(.09+.17*gilt));
+          color += accent*rim*.085;
+        #endif
         color = mix(color, accent * (strength * 0.69) + vec3(0.018), vEnergy);
         color *= exposure;
         color += vec3(0.42, 0.15, 0.08) * flash;

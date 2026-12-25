@@ -1,3 +1,4 @@
+import { regalia } from './regalia.js';
 import { armor, ENERGY, joint } from './armorGeometry.js';
 import { createArmorMaterial } from './armorMaterial.js';
 import { approach } from './stance.js';
@@ -31,7 +32,24 @@ export function createStoneTitan(parent) {
     gem(basalt,0,-.04,.615,.187,.256);
     gem(ENERGY,0,-.04,.645,.101,.17,.06);
   });
-  armor(head,material,({loft,disc,plate,pair})=>{
+  armor(head,material,tools=>{
+    const {loft,disc,plate,pair,gem}=tools;
+    const {ring,studs}=regalia(tools);
+    // A recessed solar dial carved into the stone face.
+    ring(gold,0,.04,.364,.246,.015,24);
+    studs(gold,0,.04,.368,.207,12,.016);
+    for (let i=0;i<8;i++) {
+      const a=i*Math.PI/4;
+      gem(ENERGY,.159*Math.cos(a),.04+.159*Math.sin(a),.37,.012,.022);
+    }
+    pair(()=>{
+      for(let i=0;i<3;i++) {
+        const y=.04-i*.119;
+        plate(ochre,[[.242,y,.24],[.376,y+.055,.13],[.32,y-.137,.194]],
+          [.305,y-.019,.281],.064);
+        gem(gold,.316,y,.279,.022,.035);
+      }
+    });
     loft(basalt,[[-.23,.22,.22],[.14,.36,.28],[.33,.29,.26]],6);
     disc(ochre,0,.04,.286,.248,.04,10);
     disc(basalt,0,.04,.332,.193,.03);

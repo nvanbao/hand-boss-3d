@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 
 // Camera-relative sky and sun. All colours below are in linear space.
-export function createDuskValley(scene, rage, winter) {
+export function createDuskValley(scene, uniforms) {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(90,40,22),new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite:false, uniforms:{ rage, winter },
+    side: THREE.BackSide, depthWrite:false, uniforms,
     vertexShader:`
       varying vec3 ray;
       void main() {
@@ -11,7 +11,7 @@ export function createDuskValley(scene, rage, winter) {
         gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition,1.);
       }`,
     fragmentShader:`
-      uniform float rage, winter;
+      uniform float rage, realm, clockTime;
       varying vec3 ray;
       void main() {
         vec3 d = normalize(ray);
@@ -26,7 +26,21 @@ export function createDuskValley(scene, rage, winter) {
         color += vec3(.11,.048,.032)*smoothstep(.55,1.5,streak)*smoothstep(.01,.24,altitude);
         color += vec3(.48,.23,.072)*exp(-sun*6.);
         color = mix(color,vec3(1.,.835,.47),1.-smoothstep(.045,.047,sun));
-        color = mix(color,color.bgr*vec3(.75,1.3,1.05),winter);
+        if(realm==1.){
+          color = mix(vec3(.33,.61,.86),vec3(.038,.102,.25),smoothstep(0.,.43,altitude));
+          color += vec3(.14,.32,.29)*smoothstep(.3,1.6,streak)*altitude;
+        }else if(realm==2.){
+          color = mix(vec3(.72,.103,.021),vec3(.041,.012,.049),smoothstep(0.,.28,altitude));
+          color += vec3(.32,.064,.018)*exp(-sun*8.);
+        }else if(realm==3.){
+          float cloud = .5+.25*sin(17.*d.x+clockTime*.26+drift)+.25*sin(31.*d.y+drift);
+          color = mix(vec3(.074,.084,.225),vec3(.009,.011,.04),smoothstep(0.,.36,altitude))* (.55+cloud);
+        }else if(realm==4.){
+          vec3 cell=floor(d*385.);
+          float star=fract(sin(dot(cell,vec3(13.1,43.6,27.9)))*778.19);
+          color=mix(vec3(.094,.028,.162),vec3(.008,.004,.035),smoothstep(0.,.32,altitude));
+          color+=vec3(.79,.57,.34)*smoothstep(.996,1.,star);
+        }
         gl_FragColor = vec4(color,1.);
         #include <colorspace_fragment>
       }`
@@ -48,7 +62,7 @@ export function createDuskValley(scene, rage, winter) {
   }
   dunes.computeVertexNormals();
   const sand = new THREE.Mesh(dunes,new THREE.ShaderMaterial({
-    uniforms:{ rage, winter },
+    uniforms,
     vertexShader:`
       varying vec3 p, n;
       void main() {
@@ -57,7 +71,7 @@ export function createDuskValley(scene, rage, winter) {
         gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
     fragmentShader:`
-      uniform float rage, winter;
+      uniform float rage, realm, clockTime;
       varying vec3 p, n;
       void main() {
         float r = length(p.xz);
@@ -78,7 +92,27 @@ export function createDuskValley(scene, rage, winter) {
         float inlay = max(ticks,1.-smoothstep(.02,.055,rings));
         color = mix(color,vec3(.72,.33,.105),inlay*.77);
         color = mix(color,vec3(.64,.285,.162),smoothstep(15.,66.,dist)*.81);
-        color = mix(color,color.bgr*vec3(.91,1.55,1.31),winter);
+        if(realm==1.){
+          vec3 ice=mix(vec3(.041,.105,.19),vec3(.33,.58,.75),key);
+          float seam=abs(sin(p.x*.96+p.z*.76+sin(p.z*2.1))+.45*cos(p.x*2.2));
+          color=ice+vec3(.14,.29,.32)*(.08+.32*ridge)*(1.-smoothstep(.005,.06,seam));
+          color+=vec3(.45,.61,.62)*inlay;
+        }else if(realm==2.){
+          // Black basalt in the playable area. Moving hot seams and a lava moat outside.
+          color=vec3(.044,.017,.027)+vec3(.115,.044,.031)*key+vec3(.008)*wind;
+          float flow=sin(p.x*1.48+sin(p.z*1.79+clockTime*.61))+cos(p.z*1.63+sin(p.x+clockTime*.77));
+          float lava=1.-smoothstep(.09,.49,abs(flow));
+          float moat=1.-smoothstep(.39,.91,abs(r-8.19+.21*flow));
+          float heat=smoothstep(6.93,7.36,r)*max(lava,moat)*(.76+.21*sin(flow*3.+clockTime));
+          color+=vec3(1.,.148,.012)*heat+vec3(.31,.35,.041)*pow(heat,5.);
+          color+=vec3(.63,.219,.067)*inlay;
+        }else if(realm>=3.){
+          vec3 glow=realm==3. ? vec3(.174,.51,.91) : vec3(.89,.544,.168);
+          color=(realm==3. ? vec3(.041,.054,.134) : vec3(.047,.014,.093))*(.69+key+.06*wind);
+          float arc=1.-smoothstep(.02,.064,abs(r-7.55-.38*sin(angle*8.+clockTime*.52)));
+          color+=glow*(inlay*.86+arc*.58);
+          if(realm==4.) color+=vec3(.11,.041,.19)*(.5+.5*sin(3.*angle+r*2.-clockTime))*ridge;
+        }
         gl_FragColor=vec4(color,1.);
         #include <colorspace_fragment>
       }`
