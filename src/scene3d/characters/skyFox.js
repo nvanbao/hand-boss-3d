@@ -9,14 +9,14 @@ import {
   createSpiritMaterial
 } from './spiritMaterial.js';
 
-const FUR_LIGHT = 0xf2f7ff;
-const FUR_SOFT = 0xc5daf8;
-const FUR_SHADE = 0x4b63a8;
-const FUR_DEEP = 0x1b2957;
-const GOLD = 0xffc864;
-const CRIMSON = 0xd93556;
-const CYAN_CORE = 0x7ef8ff;
-const INK_NOSE = 0x101830;
+const FUR_LIGHT = 0xdbeafe;
+const FUR_SOFT = 0x7ba4e0;
+const FUR_SHADE = 0x24346c;
+const FUR_DEEP = 0x0b1330;
+const GOLD = 0xd98a1e;
+const CRIMSON = 0xa8132e;
+const CYAN_CORE = 0x3ef2ff;
+const INK_NOSE = 0x090e20;
 
 function joint(parent, name, x = 0, y = 0, z = 0) {
   const g = new THREE.Group();

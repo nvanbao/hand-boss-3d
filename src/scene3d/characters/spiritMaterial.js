@@ -146,74 +146,77 @@ export function createSpiritMaterial(
         float isFur = 1.0 - smoothstep(0.4, 0.9, uFinish);
 
         // Soft plush wrap diffuse for fur/silk/feathers vs crisp directional diffuse for hard armor.
-        float wrapBias = mix(0.62, 0.14, isMetal);
+        float wrapBias = mix(0.38, 0.06, isMetal);
         float wrap1 = clamp((dot(N, L1) + wrapBias) / (1.0 + wrapBias), 0.0, 1.0);
-        float wrap2 = clamp((dot(N, L2) + mix(0.54, 0.12, isMetal)) / (1.0 + mix(0.54, 0.12, isMetal)), 0.0, 1.0);
+        float wrap2 = clamp((dot(N, L2) + mix(0.28, 0.05, isMetal)) / (1.0 + mix(0.28, 0.05, isMetal)), 0.0, 1.0);
+        // Sculpted ambient occlusion in underbellies, mane folds & overlapping tail layers (kills flat chalky look!).
+        float hemiAO = mix(0.24, 1.0, smoothstep(-0.78, 0.68, N.y));
 
-        // Micro-surface texture: plush fur strands, silk weave ripples, angled feather barbs, or brushed metal.
-        float furGrain = 0.5 + 0.5 * sin(vUv.x * 78.0 + sin(vUv.y * 22.0 + vWorldPos.y * 3.0) * 2.2);
-        float furTuft = 0.5 + 0.5 * sin(vUv.x * 32.0 - vUv.y * 18.0 + vWorldPos.x * 4.0);
-        float furSoft = mix(0.86, 1.12, furGrain * 0.6 + furTuft * 0.4);
+        // Micro-surface texture: plush fur strands, silk weave ripples, angled feather barbs, or brushed forged metal.
+        float furGrain = 0.5 + 0.5 * sin(vUv.x * 84.0 + sin(vUv.y * 26.0 + vWorldPos.y * 3.4) * 2.4);
+        float furTuft = 0.5 + 0.5 * sin(vUv.x * 36.0 - vUv.y * 22.0 + vWorldPos.x * 4.5);
+        float furSoft = mix(0.66, 1.14, furGrain * 0.62 + furTuft * 0.38);
 
         float featherSide = abs(vUv.x - 0.5) * 2.0;
-        float barbLine = 0.5 + 0.5 * sin((vUv.y * 38.0 - featherSide * 14.0) * 2.2);
+        float barbLine = 0.5 + 0.5 * sin((vUv.y * 44.0 - featherSide * 16.0) * 2.3);
         float quill = 1.0 - smoothstep(0.02, 0.11, featherSide);
-        float featherTex = mix(0.84, 1.14, barbLine * 0.72 + quill * 0.28);
+        float featherTex = mix(0.64, 1.16, barbLine * 0.72 + quill * 0.28);
 
-        float silkFold = 0.5 + 0.5 * sin(vUv.y * 16.0 - uTime * 3.8 + sin(vUv.x * 8.0) * 1.2);
-        float silkAniso = pow(max(0., 1.0 - abs(dot(N, H1) - 0.25)), 4.0) * 0.28;
+        float silkFold = 0.5 + 0.5 * sin(vUv.y * 18.0 - uTime * 3.8 + sin(vUv.x * 8.0) * 1.2);
+        float silkAniso = pow(max(0., 1.0 - abs(dot(N, H1) - 0.22)), 5.0) * 0.26;
+        float metalBrush = 0.86 + 0.24 * sin(vUv.x * 96.0 + vWorldPos.y * 18.0);
 
-        float surfaceMod = isFur * furSoft + isFeather * featherTex + isSilk * mix(0.88, 1.15, silkFold) + isMetal;
+        float surfaceMod = isFur * furSoft + isFeather * featherTex + isSilk * mix(0.74, 1.15, silkFold) + isMetal * metalBrush;
 
         // Fade sub-pixel fur and quill patterns as the camera pulls back.
         surfaceMod=mix(surfaceMod,1.,smoothstep(.013,.085,length(fwidth(vUv))));
 
-        // Soft peach-fuzz velvet sheen (high grazing softness, ZERO plastic glare) vs crisp GGX metal specular.
-        float fresnelSoft = pow(1.0 - ndv, 1.75);
-        float fresnelEdge = pow(1.0 - ndv, 3.6);
-        float velvetSheen = pow(1.0 - ndv, 1.45) * (0.48 + 0.52 * wrap1) * (isFur * 1.15 + isFeather * 0.9 + isSilk * 0.72);
-        float metalSpec = (pow(max(dot(N, H1), 0.0), 44.0) * 1.35 + pow(max(dot(N, H2), 0.0), 22.0) * 0.45) * isMetal;
+        // Grazing velvet fuzz (ZERO plastic glare) vs razor-sharp forged metallic specular!
+        float fresnelSoft = pow(1.0 - ndv, 2.4);
+        float fresnelEdge = pow(1.0 - ndv, 4.4);
+        float velvetSheen = pow(1.0 - ndv, 2.2) * (0.32 + 0.68 * wrap1) * (isFur * 0.72 + isFeather * 0.62 + isSilk * 0.52);
+        float metalSpec = (pow(max(dot(N, H1), 0.0), 64.0) * 1.75 + pow(max(dot(N, H2), 0.0), 28.0) * 0.52) * isMetal;
 
-        // Flowing celestial nebula & soft ethereal mirage at flexible tips (hư thực thiên hà).
+        // Flowing celestial nebula & soft ethereal mirage at flexible tips.
         float swirl = sin(vWorldPos.y * 2.4 - uTime * 1.7 + sin(vWorldPos.x * 2.1 + vWorldPos.z * 1.7) * 1.4);
         float nebula = smoothstep(-0.18, 0.92, swirl);
         float waveA = 0.5 + 0.5 * sin(vUv.y * 11.0 - uTime * 2.9 + vUv.x * 6.28318);
         float waveB = 0.5 + 0.5 * sin(vUv.y * 20.0 - uTime * 4.8 - vWorldPos.y * 1.1);
-        float flow = smoothstep(0.5, 0.98, waveA * 0.65 + waveB * 0.35);
+        float flow = smoothstep(0.55, 0.98, waveA * 0.65 + waveB * 0.35);
 
         vec2 starCell = floor((vWorldPos.xy + vec2(vWorldPos.z * 0.65)) * 18.0);
         float starSeed = hash21(starCell);
         float twinkle = 0.5 + 0.5 * sin(uTime * 4.5 + starSeed * 31.4);
-        float star = smoothstep(0.972, 0.996, starSeed) * twinkle * (0.35 + 0.85 * fresnelSoft + 0.65 * awakening + 0.4 * vFlex);
+        float star = smoothstep(0.978, 0.997, starSeed) * twinkle * (0.18 + 0.68 * fresnelSoft + 0.5 * awakening + 0.32 * vFlex);
 
-        // Deep velvet shadows for soft fur/feathers vs sharp forged dark troughs for hard metal.
-        vec3 deepShade = mix(mix(vec3(0.04, 0.06, 0.16), secondary * 0.3, nebula), vec3(0.02, 0.025, 0.06), isMetal);
+        // Rich dark-fantasy shadow contrast & saturated pigments (NO chalky whiteout!).
+        vec3 deepShade = mix(mix(vec3(0.015, 0.022, 0.068), secondary * 0.18, nebula), vec3(0.01, 0.012, 0.026), isMetal);
         vec3 paintCol = vPaint * surfaceMod;
-        vec3 baseShade = mix(deepShade, paintCol, mix(0.52 + 0.48 * wrap1, 0.32 + 0.68 * ndl1, isMetal));
-        vec3 lit = baseShade * mix(0.44 + 0.62 * wrap1 + 0.24 * hemi, 0.28 + 0.92 * ndl1 + 0.16 * hemi, isMetal);
-        lit += secondary * wrap2 * (0.2 + 0.18 * nebula);
+        vec3 baseShade = mix(deepShade, paintCol, mix(0.22 + 0.78 * wrap1, 0.12 + 0.88 * ndl1, isMetal));
+        vec3 lit = baseShade * hemiAO * mix(0.28 + 0.74 * wrap1 + 0.12 * hemi, 0.16 + 0.98 * ndl1 + 0.06 * hemi, isMetal);
+        lit += secondary * wrap2 * hemiAO * (0.12 + 0.12 * nebula);
 
-        // Apply soft airy velvet edge glow to fur/feathers/silk vs hard crisp metallic glint to armor!
+        // Crisp controlled rim accent + sharp forged metal reflection (keeps rich color saturation!).
         vec3 galaxyHue = mix(secondary, accent, 0.5 + 0.5 * sin(vUv.y * 4.0 - uTime * 1.6 + vWorldPos.x * 0.75));
-        float rimBoost = 0.57 + 0.18 * strength + 0.36 * awakening + 0.19 * uMotion;
-        lit += mix(vPaint, galaxyHue, 0.58) * velvetSheen * (0.42 + 0.35 * vFlex) * rimBoost;
-        lit += galaxyHue * (fresnelSoft * mix(0.36, 0.24, isMetal) + fresnelEdge * mix(0.82, 1.35, isMetal)) * rimBoost;
-        lit += mix(vPaint, vec3(1.0, 0.97, 0.88), 0.72) * metalSpec * (.59 + .15 * strength);
-        lit += mix(vPaint, accent, 0.4) * silkAniso * isSilk;
+        float rimBoost = 0.44 + 0.16 * strength + 0.36 * awakening + 0.2 * uMotion;
+        lit += mix(vPaint, galaxyHue, 0.68) * velvetSheen * (0.26 + 0.24 * vFlex) * rimBoost;
+        lit += galaxyHue * (fresnelSoft * mix(0.18, 0.12, isMetal) + fresnelEdge * mix(0.72, 1.12, isMetal)) * rimBoost;
+        lit += mix(vPaint * 1.25, vec3(1.0, 0.93, 0.74), 0.52) * metalSpec * (0.72 + 0.16 * strength);
+        lit += mix(vPaint, accent, 0.35) * silkAniso * isSilk;
 
-        // Soft translucent wispy glow along flexible fur tips & feather edges.
-        float tipFeatherFade = vFlex * (isFur * 0.24 + isFeather * 0.22 + isSilk * 0.28);
-        lit += mix(accent, vec3(0.96, 0.99, 1.0), 0.45) * tipFeatherFade * (0.65 + 0.5 * flow + 0.45 * uMotion);
+        // Luminous ethereal shimmer strictly along wispy flexible tips.
+        float tipFeatherFade = pow(vFlex, 1.5) * (isFur * 0.14 + isFeather * 0.16 + isSilk * 0.18);
+        lit += mix(galaxyHue, accent, 0.65) * tipFeatherFade * (0.48 + 0.44 * flow + 0.38 * uMotion);
 
         // Vertex energy core glow (eyes, rune gems, glowing tail/feather tips).
-        float glowBoost = vEnergy * (0.82 + 0.5 * flow) * (0.82 + 0.38 * strength + 0.34 * awakening);
-        vec3 coreGlow = mix(vPaint, mix(accent, vec3(0.98, 0.99, 1.0), 0.48), 0.68);
-        lit = mix(lit, coreGlow * 1.22, clamp(vEnergy * 0.72, 0.0, 0.93));
-        lit += galaxyHue * glowBoost * 0.58;
+        float glowBoost = vEnergy * (0.52 + 0.38 * flow) * (0.62 + 0.24 * strength + 0.28 * awakening);
+        vec3 coreGlow = mix(vPaint, mix(accent, vec3(1.0, 0.97, 0.9), 0.28), 0.62);
+        lit = mix(lit, coreGlow * 0.96, clamp(vEnergy * 0.68, 0.0, 0.88));
+        lit += galaxyHue * glowBoost * 0.34;
 
-        lit += mix(accent, vec3(1.0), 0.68) * star * 1.35;
-        lit += accent * flow * vEnergy * 0.3 * strength;
-        lit += vec3(0.42, 0.18, 0.12) * flash;
+        lit += mix(accent, vec3(1.0), 0.55) * star * 0.85;
+        lit += accent * flow * vEnergy * 0.18 * strength;
+        lit += vec3(0.42, 0.16, 0.1) * flash;
 
         // Use the same display transform as the knight, bosses and dragon.
         lit=max(lit*exposure,vec3(0.));

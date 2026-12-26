@@ -17,7 +17,7 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
   const { torso,head,core,arms,legs,sword,scarf,wings,drones,material } = createFoxKnight(group);
   const setHelm = createHuntHelms(head,material);
   const bow=createThunderBow(arms[1].hand,material);
-  let hawk=false, style=0, nextStyle=0, pitch=0;
+  let hawk=false, flame=false, style=0, nextStyle=0, pitch=0;
   const ring = addFooting(group,.79,0x2fcfff);
   const trail = createSwordTrail(group,sword);
   const { accent, strength, flash } = material.uniforms;
@@ -44,7 +44,8 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
     else aim.set(-.92,-.35+.055*Math.sin(time*2.1),.24);
     rotation.setFromUnitVectors(up,aim.normalize()).premultiply(grip);
     sword.quaternion.slerp(rotation,1-Math.exp(-dt*(state==='slash' ? 42 : 15)));
-    sword.scale.y = approach(sword.scale.y,casting ? .26 : 1,18,dt);
+    const bladeScaleY = flame ? 1.16 : 1;
+    sword.scale.set(flame ? 1.24 : 1, approach(sword.scale.y, casting ? .26 : bladeScaleY, 18, dt), flame ? 1.22 : 1);
   }
 
   function update(dt) {
@@ -139,7 +140,7 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
     }
     if (hawk) bow.aim(torso,arms[1],strike ? pitch : guard ? .6 : -.29,recoil);
     else animateSword(dt,stroke,guard,casting);
-    trail(!hawk && slash,dt,style);
+    trail(!hawk && slash,dt,flame ? 2 : style);
     spread = approach(spread,ultimate ? 1 : Math.max(charge,.59*swing),10,dt);
     for (const {wing,side,tier} of wings) {
       const angle = 2.02+tier*.261 - spread*(1.424-.302*tier);
@@ -155,7 +156,7 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
     }
     scarf(time,lean,Math.max(spread,run*.5));
     ring.scale.setScalar(motion?.invulnerable ? 1.34 : 1);
-    const tint = struck ? 0xff493d : casting ? 0xce42ff : guard ? 0xffb329 : 0x20eaff;
+    const tint = struck ? 0xff493d : casting ? 0xce42ff : guard ? 0xffb329 : flame ? 0xff5a24 : 0x20eaff;
     accent.value.setHex(hawk && tint===0x20eaff ? 0xe581ff : tint);
     ring.material.color.copy(accent.value);
     strength.value = 1.54+.19*wind+spread*1.47;
@@ -175,6 +176,7 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
     setHero(hero) {
       group.name = hero.name;
       hawk = hero.id==='hawk';
+      flame = hero.id==='flame';
       group.userData.hero=hero.id;
       setHelm(hero.id);
       sword.visible=!hawk;

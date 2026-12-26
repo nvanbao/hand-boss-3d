@@ -66,7 +66,7 @@ test('all six arts spend only their own cost, time their hits and restore the he
   globalThis.window={};
   t.after(()=>{delete globalThis.window;});
   const noop=()=>{};
-  for(const hero of ['fox','hawk']) for(const tier of [1,2,3]){
+  for(const hero of ['fox','hawk','flame']) for(const tier of [1,2,3]){
     const hits=[], rageSystem=createRageSystem();
     const playerRig={group:{visible:true},getAnchor:noop,setState:noop};
     const art=createSpiritArts({rageSystem,playerRig,heal:noop,deal:n=>hits.push(n),
@@ -90,7 +90,7 @@ test('all six arts spend only their own cost, time their hits and restore the he
 });
 
 test('realm warnings precede damage, immunity and cleanup apply to every realm',()=>{
-  for(const id of ['sand','frost','storm','oni','void']){
+  for(const id of ['sand','frost','storm','oni','void','abyss']){
     const r=createRealmUltimate();
     const p={x:0,z:1,invulnerable:true};
     let hits=0, warned=false, active=false;

@@ -9,12 +9,12 @@ import {
   createSpiritMaterial
 } from './spiritMaterial.js';
 
-const INDIGO_DEEP = 0x1c144a;
-const INDIGO_MID = 0x3b2a8c;
-const VIOLET_LIGHT = 0xa98aff;
-const SILVER_HEAD = 0xebeaff;
-const GOLD = 0xffc65e;
-const CYAN_BOLT = 0x62f4ff;
+const INDIGO_DEEP = 0x0f0a2c;
+const INDIGO_MID = 0x261a6c;
+const VIOLET_LIGHT = 0x7a52f5;
+const SILVER_HEAD = 0xd5dcff;
+const GOLD = 0xd98a1c;
+const CYAN_BOLT = 0x3eeeff;
 
 function joint(parent, name, x = 0, y = 0, z = 0) {
   const g = new THREE.Group();
@@ -230,11 +230,28 @@ export function createThunderHawk(scene) {
     const fan = joint(wing, 'primary-feathers', side * 1.56, 0.56, -0.14);
 
     smoothMesh(wing, metalMat, b => {
+      // Sleek sculpted dark-obsidian & forged-gold wing blade spar (no chunky white pipe!).
       b.tube(
         [[0, 0, 0.22], [side * 0.65, 0.34, 0.3], [side * 1.24, 0.52, 0.16], [side * 1.62, 0.56, -0.12]],
-        [[0.19, 0.18], [0.16, 0.15], [0.12, 0.11], [0.095, 0.09]],
-        { radialSegs: 12, tubularSegs: 20, colorFn: t => lerpHex(GOLD, CYAN_BOLT, Math.pow(t, 2.2) * 0.45), energyFn: t => 0.22 + t * 0.4 }
+        [[0.115, 0.13], [0.095, 0.11], [0.075, 0.085], [0.055, 0.065]],
+        { radialSegs: 12, tubularSegs: 20, colorFn: t => lerpHex(INDIGO_DEEP, GOLD, Math.pow(t, 0.65)), energyFn: t => 0.12 + t * 0.28 }
       );
+      b.feather({
+        origin: [side * 0.12, 0.06, 0.24],
+        dir: [side * 0.92, 0.34, -0.18],
+        normal: [0, 0.9, 0.4],
+        length: 1.56,
+        width: 0.34,
+        arch: 0.14,
+        sweep: 0.08 * side,
+        camber: 0.05,
+        colorBase: GOLD,
+        colorTip: CYAN_BOLT,
+        energyBase: 0.16,
+        energyTip: 0.62,
+        segL: 14,
+        segW: 3
+      });
     }, 'hawk-wing-spar');
 
     smoothMesh(wing, featherMat, b => {

@@ -98,22 +98,27 @@ export function createShowcasePerformance({playerRig,bossRig,spirits,cameraFX,gr
           lightning.lightning(mouth,impact,0x9deaff,.059,.51,sign);
         }else if(id==='void'){
           waves.slash(core,impact,gold,sign*.8,2.1,.51);
-        }else if(id==='oni'){
-          lightning.pillar(impact,0xff6221,.82,6,.58);
+        }else if(id==='oni' || id==='abyss'){
+          lightning.pillar(impact,id==='abyss' ? 0xff2846 : 0xff6221,.88,id==='abyss' ? 8.5 : 6,.6);
+          if(id==='abyss') waves.slash(core,impact,0xff4928,sign*.76,2.35,.5);
         }
       }
       if(id==='storm') lightning.lightning(core.clone().setY(12),core,gold,.12,.43,5);
       return;
     }
     const beast=kind==='spirit';
-    if(id==='fox'){
+    if(id==='fox' || id==='flame'){
+      const isFlame=id==='flame';
       const start=beast ? spirits.origin(index) : playerRig.getAnchor('front');
       const end=point(side*(beast ? .8 : .56),beast ? 1.34 : 1.16,beast ? 1.68 : .72);
       const tint=final ? gold : color;
-      if(beast) claws.strike(start,end,final,index);
-      waves.slash(start,end,tint,final ? 0 : side*.79,beast ? 2.1 : .75,.36);
-      particles.spawnSparks(end,tint,final ? 24 : 10);
-      if(final) waves.ring(point(0,.05,0),gold,beast ? 9 : 3.5,.56,true);
+      if(beast) claws.strike(start,end,final || isFlame,index);
+      waves.slash(start,end,tint,final ? 0 : side*.79,beast ? 2.2 : .84,.36);
+      particles.spawnSparks(end,tint,final ? 24 : 12);
+      if(final) {
+        waves.ring(point(0,.05,0),gold,beast ? 9 : 3.8,.56,true);
+        if(isFlame) lightning.pillar(end,0xff6229,beast ? .82 : .42,beast ? 10 : 5.5,.5);
+      }
     }else{
       const start=beast ? spirits.origin(index) : playerRig.getAnchor('muzzle');
       const end=point(side*(beast ? 1.32 : .68),beast ? 1.15 : 1.03,beast ? 1.98 : 1.67);
@@ -184,9 +189,9 @@ export function createShowcasePerformance({playerRig,bossRig,spirits,cameraFX,gr
     show(model,id,kind,color){
       stop();
       const move=kind==='boss' ? planAttack(0,true,model.position,id) : null;
-      const fox=id==='fox';
-      const title=move?.name ?? (kind==='hero' ? (fox ? 'Liên hoàn kiếm' : 'Lôi Kích') :
-        fox ? 'Hồ Hỏa Liên Trảo' : 'Thiên Phạt Lôi Mâu');
+      const fox=id==='fox', flame=id==='flame';
+      const title=move?.name ?? (kind==='hero' ? (flame ? 'Hỏa Đế Liên Trảm' : fox ? 'Liên hoàn kiếm' : 'Lôi Kích') :
+        flame ? 'Hỏa Lân Phần Thiên' : fox ? 'Hồ Hỏa Liên Trảo' : 'Thiên Phạt Lôi Mâu');
       actor={model,id,kind,color,move,title};
       stage.present(model,id,kind,color,graphics?.reduced);
     },

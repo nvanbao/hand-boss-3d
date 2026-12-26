@@ -42,8 +42,10 @@ export function createScarf(torso, material) {
         float braid=1.-smoothstep(.035,.07+aa,abs(cell-.65));
         float knot=1.-smoothstep(.0,.35,cell);
         float shine=abs(dot(normalize(clothNormal),normalize(vec3(.42,.84,.5))));
-        vec3 silk=mix(vec3(.76,.012,.047),vec3(.21,.021,.52),styleId);
-        vec3 trim=mix(vec3(1.,.51,.068),vec3(.31,.8,1.),styleId);
+        float isFlame=step(1.5,styleId);
+        float isHawk=step(.5,styleId)*(1.-isFlame);
+        vec3 silk=mix(mix(vec3(.76,.012,.047),vec3(.21,.021,.52),isHawk),vec3(.12,.025,.05),isFlame);
+        vec3 trim=mix(mix(vec3(1.,.51,.068),vec3(.31,.8,1.),isHawk),vec3(1.,.46,.08),isFlame);
         float pattern=max(hem,.31*seam+(.24*braid+.66*knot)*(1.-smoothstep(.12,.32,aa)));
         vec3 color=mix(silk,trim,clamp(pattern,0.,1.));
         color*=.51+.75*shine;

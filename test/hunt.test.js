@@ -21,14 +21,14 @@ test('quick fight cannot unlock stages, victories save the highest gate',()=>{
   game.select(-1);
   assert.equal(game.complete(),false);
   assert.equal(game.unlocked,0);
-  for (const i of [0,1,2,3,4]) {
+  for (const i of [0,1,2,3,4,5]) {
     game.select(i);
     assert.equal(game.index,i);
-    assert.equal(game.complete(),i<4);
+    assert.equal(game.complete(),i<5);
   }
   game.select(0);
   game.complete();
-  assert.equal(createHuntCampaign(storage).unlocked,4);
+  assert.equal(createHuntCampaign(storage).unlocked,5);
 });
 
 test('stone and frost mark different escape routes',()=>{
@@ -43,7 +43,7 @@ test('stone and frost mark different escape routes',()=>{
 
 test('each awakening opens with its own move, increases damage and reduces recovery',()=>{
   const player={x:0,z:1};
-  const specials=['upheaval','glacier','inferno','tempest','eclipse'];
+  const specials=['upheaval','glacier','inferno','tempest','eclipse','bloodmoon'];
   for (const [i,stage] of stages.entries()) {
     const cycle=rage=>Array.from({length:8},(_,j)=>planAttack(j,rage,player,stage.id));
     const base=cycle(false), fury=cycle(true);
@@ -69,7 +69,7 @@ test('skills are exclusive and charge resets between hunts',()=>{
     for (let i=0;i<3;i++) damage+=skills.shot(target,10);
   }
   assert.equal(hp,6);
-  assert.equal(damage,44+60+54);
+  assert.equal(damage,44+90+54+52+48);
 });
 
 test('auto-approach and manual hunts survive wave transitions and lead to winnable bosses', t=>{

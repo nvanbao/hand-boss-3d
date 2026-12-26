@@ -1,4 +1,4 @@
-import { hawkInlay } from './heroInlays.js';
+import { hawkInlay, flameInlay } from './heroInlays.js';
 import { armor, ENERGY } from './armorGeometry.js';
 
 function hawk(g) {
@@ -19,14 +19,28 @@ function hawk(g) {
   gem(ENERGY,0,.24,.196,.055,.17);
 }
 
-const helm = {hawk};
+function flame(g) {
+  const {loft,plate,pair,gem}=g;
+  flameInlay(g);
+  // Sculpted volcanic obsidian war-dragon helm with towering curved crimson-gold horns & glowing slit visor!
+  loft(0x140b16,[[-.21,.14,.15],[-.08,.24,.22],[.15,.26,.24],[.29,.12,.13]]);
+  plate(0x8f0d26,[[-.12,-.02,.24],[0,.09,.27],[.12,-.02,.24],[0,-.21,.28]],[0,-.06,.34],.08);
+  pair(()=>{
+    plate(0xe59624,[[.02,.12,.25],[.18,.28,.16],[.38,.58,-.2],[.22,.16,.14]],[.2,.26,.18],.07);
+    plate(0xb8162c,[[.12,.04,.23],[.28,.12,.18],[.42,.26,-.28],[.24,-.06,.14]],[.28,.08,.12],.06);
+    plate(ENERGY,[[.04,.025,.268],[.21,.075,.23],[.15,-.02,.255]],[.12,.03,.29]);
+  });
+  gem(ENERGY,0,.24,.21,.05,.15);
+}
+
+const helm = {hawk, flame};
 
 // Reuse the articulated skeleton and material. Only build a new head once.
 export function createHuntHelms(head,material) {
   const base = head.children[0];
   const masks = new Map();
   return id => {
-    material.uniforms.armorStyle.value = id === 'hawk' ? 1 : 0;
+    material.uniforms.armorStyle.value = id === 'flame' ? 2 : id === 'hawk' ? 1 : 0;
     if (helm[id] && !masks.has(id)) masks.set(id,armor(head,material,helm[id]));
     base.visible = !masks.has(id);
     for (const [key,mask] of masks) mask.visible = key===id;

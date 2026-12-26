@@ -26,6 +26,10 @@ const patterns = {
     name:'Nhật thực', hint:'Lướt chéo qua giao điểm', damage:34, windup:1.72, flight:.28,
     zones:(x,z)=>[row(z),column(x),disc(x,z,1.74)]
   },
+  bloodmoon: {
+    name:'Huyết nguyệt', hint:'Lướt nhanh ra rìa ngoài tâm đỏ', damage:36, windup:1.62, flight:.26,
+    zones:(x,z)=>[disc(x,z,1.72),column(x-2.3),column(x+2.3),row(z+(z>1 ? -2.2 : 2.2))]
+  },
   fault: {
     name: 'Nứt địa tầng', hint: 'Tiến hoặc lùi qua khe đá', damage: 16, windup: 1.46, flight: .35,
     zones: (x,z) => [row(z),row(z>1.4 ? z-2.46 : z+2.46)]
@@ -67,14 +71,15 @@ const sequences = {
   frost: [['shards','bolt','laser','meteors'],['glacier','shards','meteors','cross','bolt','fault']],
   oni: [normal,fury],
   storm: [['laser','shards','bolt','meteors'],['tempest','cross','laser','shards','meteors','bolt','glacier']],
-  void: [['meteors','cross','laser','fault'],['eclipse','meteors','shards','quake','tempest','inferno','laser','bolt']]
+  void: [['meteors','cross','laser','fault'],['eclipse','meteors','shards','quake','tempest','inferno','laser','bolt']],
+  abyss: [['cross','meteors','inferno','bolt'],['bloodmoon','cross','inferno','meteors','tempest','eclipse','laser','bolt']]
 };
 
 export function planAttack(index, enraged, target, boss = 'oni') {
   const order = (sequences[boss] || sequences.oni)[enraged ? 1 : 0];
   const id = order[index % order.length];
   const skill = patterns[id];
-  const stageScale = boss === 'void' ? 1.32 : boss === 'storm' ? 1.2 : boss === 'oni' ? 1.12 : 1.05;
+  const stageScale = boss === 'abyss' ? 1.42 : boss === 'void' ? 1.32 : boss === 'storm' ? 1.2 : boss === 'oni' ? 1.12 : 1.05;
   const rageDamage = enraged ? 1.42 : 1;
   return {
     ...skill,

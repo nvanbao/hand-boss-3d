@@ -14,7 +14,7 @@ const roster=[
 const labels={hero:'Chiến binh',spirit:'Linh thú',boss:'Boss'};
 
 export function signatureColor(id) {
-  return id==='fox' ? 0x54efff : 0xc699ff;
+  return id==='flame' ? 0xff7a2e : id==='fox' ? 0x54efff : 0xc699ff;
 }
 
 // Browse the rigs without changing the campaign selection or its unlocks.
@@ -91,12 +91,13 @@ export function createExhibition(el,{playerRig,bossRig,spirits,cameraFX,environm
       playerRig.setHero(hero);
       playerRig.setState('idle');
       model=spirit ? spirits.start({tier:3,hero:id},actor) : actor;
-      face=model.getObjectByName(spirit ? id==='fox' ? 'fox-crown' : 'eagle-crest' : 'fox-mask');
+      face=model.getObjectByName(spirit ? (id==='flame' ? 'qilin-crown' : id==='fox' ? 'fox-crown' : 'eagle-crest') : 'fox-mask');
     }
     demo.show(model,id,kind,color);
     focus(false);
     caption.textContent=name;
-    sub.textContent=labels[kind]+'  ·  0'+(index+1)+' / 09';
+    const pad=n=>String(n).padStart(2,'0');
+    sub.textContent=labels[kind]+'  ·  '+pad(index+1)+' / '+pad(roster.length);
     badge.textContent=demo.title;
     play.setAttribute('aria-label','Thi triển '+demo.title);
     if(!cameraFX.calm) demo.play();

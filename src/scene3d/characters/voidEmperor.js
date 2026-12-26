@@ -3,8 +3,8 @@ import { createArmorMaterial } from './armorMaterial.js';
 import { regalia } from './regalia.js';
 import { approach } from './stance.js';
 
-const ink=0x131226, plum=0x392451, purple=0x644187, gold=0xecac55;
-const amber=0x9a4b26, pearl=0xffe7ad, jade=0x48c9bb, red=0xa23142;
+const ink=0x0c0a1a, plum=0x26153c, purple=0x4c2c70, gold=0xd99232;
+const amber=0x7c3618, pearl=0xf0d296, jade=0x2ea099, red=0x851c2e;
 
 function imperialCrown(g) {
   const {loft,plate,gem,pair,disc}=g, {ribbon}=regalia(g);

@@ -5,7 +5,8 @@ const AURA_PALETTES = {
   frost: { primary: 0x38f2ff, secondary: 0x9d5cff, speed: 1.2 },
   oni: { primary: 0xff2248, secondary: 0xff7b1c, speed: 1.35 },
   storm: { primary: 0x4be8ff, secondary: 0x8b5cf6, speed: 1.85 },
-  void: { primary: 0xffcc4d, secondary: 0xc084fc, speed: 1.15 }
+  void: { primary: 0xffcc4d, secondary: 0xc084fc, speed: 1.15 },
+  abyss: { primary: 0xff1e42, secondary: 0xff9a2e, speed: 1.65 }
 };
 
 const noopRaycast = () => {};

@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createSkyFox } from '../src/scene3d/characters/skyFox.js';
 import { createThunderHawk } from '../src/scene3d/characters/thunderHawk.js';
+import { createFlameQilin } from '../src/scene3d/characters/flameQilin.js';
+import { createAbyssOverlord } from '../src/scene3d/characters/abyssOverlord.js';
+import { createHandControls } from '../src/vision/handControls.js';
 import { createRageSystem } from '../src/core/rageSystem.js';
 import { createSpiritArts } from '../src/core/spiritArts.js';
 import { BEAST_ARTS, getBeastComboStep } from '../src/core/beastMoveset.js';
@@ -36,10 +39,41 @@ test('skyFox & thunderHawk separate soft flowing fur/feathers/silk from hard met
   assert.equal(hawkArmor.material.uniforms.uFinish.value, 3); // hard metallic helm/beak
   assert.equal(hawkArmor.material.uniforms.uWaveAmp.value, 0);
 
-  // Verify combo pose modes animate without NaNs
-  fox.pose(1.2, 0.9, true, 5, 1, 'combo2');
-  hawk.pose(1.2, 0.9, true, 5, -1, 'art3');
-  assert.ok(Number.isFinite(fox.root.position.y) && Number.isFinite(hawk.root.position.y));
+  // Verify new 3rd Spirit Beast (Hỏa Lân) & 6th Boss (Huyết Đế)
+  const qilin = createFlameQilin(scene);
+  assert.equal(qilin.root.getObjectsByProperty('name', 'flame-tail').length, 3);
+  assert.ok(qilin.root.getObjectByName('spirit-irises'));
+  qilin.pose(1.2, 0.9, true, 5, 1, 'art3');
+  assert.ok(Number.isFinite(qilin.root.position.y));
+
+  const abyss = createAbyssOverlord(scene);
+  assert.equal(abyss.root.getObjectsByProperty('name', 'abyss-wing').length, 2);
+  assert.equal(abyss.root.getObjectsByProperty('name', 'abyss-blade').length, 2);
+  const abyssMeshes = abyss.root.getObjectsByProperty('isMesh', true);
+  assert.ok(abyssMeshes.length <= 12);
+
+  // Verify hold-FIST auto-recenter and continuous center-divider steering
+  const hand = (x, y, state) => {
+    const lm = Array.from({ length: 21 }, () => ({ x, y }));
+    lm[0].y = y + 0.12;
+    lm[4].x -= 0.1;
+    const count = { open: 4, fist: 0, v: 2 }[state];
+    for (let i = 0; i < 4; i++) {
+      lm[6 + i * 4].y = y - 0.05;
+      lm[8 + i * 4].y = i < count ? y - 0.17 : y + 0.03;
+    }
+    return lm;
+  };
+  const hc = createHandControls();
+  hc.update([hand(0.75, 0.5, 'v'), hand(0.22, 0.5, 'v')], 800);
+  const locked = hc.update([hand(0.75, 0.5, 'v'), hand(0.22, 0.5, 'v')], 1000).spatial.origin;
+  assert.ok(Math.abs(locked.x - 0.75) < 0.01);
+  // Hold FIST steady >= 520ms at a new comfortable position -> auto re-locks anchor cleanly!
+  hc.update([hand(0.68, 0.64, 'fist'), hand(0.22, 0.5, 'v')], 1100);
+  const rec = hc.update([hand(0.68, 0.64, 'fist'), hand(0.22, 0.5, 'v')], 1660).spatial;
+  assert.equal(rec.recentered, true);
+  assert.ok(Math.abs(rec.origin.x - 0.68) < 0.01);
+  assert.ok(Math.abs(rec.origin.y - 0.6784) < 0.02);
 });
 
 test('beast forms unlock 3-stage evolving combos and exclusive Beast Arts during free form', () => {

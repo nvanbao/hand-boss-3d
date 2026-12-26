@@ -53,6 +53,11 @@ export function createDuskValley(scene, uniforms) {
           float star=fract(sin(dot(cell,vec3(13.1,43.6,27.9)))*778.19);
           color=mix(vec3(.094,.028,.162),vec3(.008,.004,.035),smoothstep(0.,.32,altitude));
           color+=vec3(.79,.57,.34)*smoothstep(.996,1.,star);
+        }else if(realm==5.){
+          // Huyết Ngục: Dark volcanic obsidian twilight with pulsing crimson rift aurora & ember haze!
+          color=mix(vec3(.42,.035,.068),vec3(.028,.006,.022),smoothstep(0.,.34,altitude));
+          float rift=smoothstep(.15,.9,sin(d.x*6.2+clockTime*.22+sin(d.z*4.8)*1.5))*smoothstep(.04,.32,altitude)*(1.-smoothstep(.35,.72,altitude));
+          color+=vec3(.72,.08,.14)*rift*(.42+.38*rage);
         }
         gl_FragColor = vec4(atmosphere(color,d),1.);
         #include <colorspace_fragment>

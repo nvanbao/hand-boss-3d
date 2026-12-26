@@ -2,13 +2,13 @@ import { regalia } from './regalia.js';
 import { armor, ENERGY, joint } from './armorGeometry.js';
 import { createArmorMaterial } from './armorMaterial.js';
 
-const OBSIDIAN = 0x150f29;
-const IRON = 0x453763;
-const EDGE = 0x987bb9;
-const CRIMSON = 0xb61739;
-const SCARLET = 0xf13035;
-const GOLD = 0xf69a36;
-const BONE = 0xffdea0;
+const OBSIDIAN = 0x0e091b;
+const IRON = 0x2b2042;
+const EDGE = 0x735699;
+const CRIMSON = 0x8f0d26;
+const SCARLET = 0xd92028;
+const GOLD = 0xe08620;
+const BONE = 0xf2cb88;
 
 function demon(g) {
   const {loft,plate,pair,gem}=g, {ribbon,ring}=regalia(g);

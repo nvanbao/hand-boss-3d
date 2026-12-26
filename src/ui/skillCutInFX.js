@@ -92,6 +92,42 @@ const HERO_PORTRAITS = {
         <path d="M158 108 L140 98 L146 114 L128 104" fill="none" stroke="#c084fc" stroke-width="2.4" stroke-linecap="round"/>
       </svg>
     `
+  },
+  flame: {
+    code: 'HỎA LÂN // THÁI DƯƠNG PHẦN THIÊN',
+    short: 'HỎA LÂN',
+    sub: 'Viêm Thú Linh Thú · 120s',
+    svg: `
+      <svg viewBox="0 0 180 150" aria-hidden="true">
+        <defs>
+          <linearGradient id="flameMetal" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#2c1018"/>
+            <stop offset="55%" stop-color="#140910"/>
+            <stop offset="100%" stop-color="#07040a"/>
+          </linearGradient>
+          <linearGradient id="flameEye" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#ff2846"/>
+            <stop offset="50%" stop-color="#ff9a2e"/>
+            <stop offset="100%" stop-color="#fff4b8"/>
+          </linearGradient>
+        </defs>
+        <!-- Blazing Qilin Dragon Horns & Lion Flame Mane -->
+        <path d="M58 46 L26 6 L68 32 L46 28 L76 42 Z" fill="#f59e0b" stroke="#fff4b8" stroke-width="1.6"/>
+        <path d="M122 46 L154 6 L112 32 L134 28 L104 42 Z" fill="#f59e0b" stroke="#fff4b8" stroke-width="1.6"/>
+        <path d="M38 62 L8 50 L30 78 L6 96 L46 108 Z" fill="#dc2626" stroke="#fb923c" stroke-width="1.8"/>
+        <path d="M142 62 L172 50 L150 78 L174 96 L134 108 Z" fill="#dc2626" stroke="#fb923c" stroke-width="1.8"/>
+        <!-- Armored Obsidian Qilin Face -->
+        <path d="M38 58 L64 32 L90 24 L116 32 L142 58 L130 106 L90 142 L50 106 Z" fill="url(#flameMetal)" stroke="#f59e0b" stroke-width="2.5"/>
+        <!-- Heavy Golden Brow & Predator Fire Slit Eyes -->
+        <path d="M44 62 L84 76 L78 88 L48 76 Z" fill="#050308"/>
+        <path d="M136 62 L96 76 L102 88 L132 76 Z" fill="#050308"/>
+        <path class="portrait-eye" d="M50 68 L80 78 L75 84 L54 75 Z" fill="url(#flameEye)"/>
+        <path class="portrait-eye" d="M130 68 L100 78 L105 84 L126 75 Z" fill="url(#flameEye)"/>
+        <!-- Solar Forehead Gem & Molten Fangs -->
+        <polygon points="90,34 99,52 90,66 81,52" fill="#ff9a2e" stroke="#fff4b8" stroke-width="1.8"/>
+        <path d="M68 114 L78 134 L86 118 L94 118 L102 134 L112 114" fill="#fde68a" stroke="#0b0509" stroke-width="2.2" stroke-linejoin="round"/>
+      </svg>
+    `
   }
 };
 
@@ -162,13 +198,13 @@ export function createSkillCutInFX(parentEl) {
     reset() {
       clearTimeout(cutInTimer);
       clearTimeout(strikeTimer);
-      cutIn.classList.remove('active', 'is-transform', 'hero-fox', 'hero-hawk');
+      cutIn.classList.remove('active', 'is-transform', 'hero-fox', 'hero-hawk', 'hero-flame');
       dock.classList.add('hidden');
-      dock.classList.remove('strike-flash', 'hero-fox', 'hero-hawk');
+      dock.classList.remove('strike-flash', 'hero-fox', 'hero-hawk', 'hero-flame');
       activeDockHero = '';
     },
     triggerCutIn({ heroId = 'fox', tier = 3, transform = false, skillName = 'THIÊN HỒ' } = {}) {
-      const hero = heroId === 'hawk' ? 'hawk' : 'fox';
+      const hero = HERO_PORTRAITS[heroId] ? heroId : 'fox';
       const meta = HERO_PORTRAITS[hero];
       const isTransform = transform && tier === 3;
       clearTimeout(cutInTimer);
@@ -182,7 +218,7 @@ export function createSkillCutInFX(parentEl) {
         ? 'BIẾN HÌNH LINH THÚ · SỨC MẠNH CỰC ĐẠI'
         : ['BÙNG NỔ LINH LỰC', 'PHÁ GIÁP · LIÊN HOÀN ĐÒN', 'TUYỆT KỸ LINH THÚ'][tier - 1];
 
-      cutIn.classList.remove('active', 'is-transform', 'hero-fox', 'hero-hawk');
+      cutIn.classList.remove('active', 'is-transform', 'hero-fox', 'hero-hawk', 'hero-flame');
       void cutIn.offsetWidth;
       cutIn.classList.add('active', `hero-${hero}`);
       if (isTransform) {
@@ -204,14 +240,14 @@ export function createSkillCutInFX(parentEl) {
         }
         return;
       }
-      const hero = heroId === 'hawk' ? 'hawk' : 'fox';
+      const hero = HERO_PORTRAITS[heroId] ? heroId : 'fox';
       if (activeDockHero !== hero) {
         activeDockHero = hero;
         const meta = HERO_PORTRAITS[hero];
         // The banner and the dock can share the screen. Keep gradient IDs distinct.
         dockFace.innerHTML = meta.svg.replace(/(id="|url\(#)/g, '$1dock-');
         dockName.textContent = meta.short;
-        dock.classList.remove('hero-fox', 'hero-hawk');
+        dock.classList.remove('hero-fox', 'hero-hawk', 'hero-flame');
         dock.classList.add(`hero-${hero}`);
       }
       dock.classList.remove('hidden');

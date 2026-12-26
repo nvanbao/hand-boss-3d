@@ -34,6 +34,13 @@ export function createArmorMaterial(accent, exposure = 1) {
           // Silver ceramic, violet enamel and warm brass stay distinct on the archer.
           vPaint = metal * (paint.r>.25 ? vec3(.58,.65,.96) :
             paint.g>paint.r ? vec3(.24,.085,.62) : vec3(.46,.14,.91));
+        } else if (armorStyle == 2.0) {
+          // Viêm Hoàng: volcanic obsidian plate, blazing crimson lacquer & molten imperial gold.
+          vPaint = paint.b > paint.r + 0.08
+            ? metal * (paint.r > .28 ? vec3(.24,.18,.22) : vec3(.66,.08,.11))
+            : paint.r > .55 && paint.g > .45
+              ? vec3(.95,.64,.16)
+              : mix(paint, vec3(.14,.09,.12), 0.35);
         }
         vEnergy = energy;
         gl_Position = projectionMatrix * view;
@@ -100,23 +107,32 @@ export function createArmorMaterial(accent, exposure = 1) {
         color += vec3(0.92, 0.96, 1.0) * microRim * 0.28;
         color += mix(accent, vec3(1.0), 0.6) * stars * (0.08 + 0.32 * rim + 0.46 * awakening);
         #else
-          // Battle-forged obsidian alloy, molten gold inlays & intense elemental rim lighting.
+          // Heavyweight dark-fantasy forged obsidian steel, molten gold inlays & fierce elemental fissures.
           float gilt = smoothstep(.09,.43,vPaint.r-vPaint.b);
+          float bossAO = mix(0.20, 1.0, smoothstep(-0.78, 0.62, n.y));
           float grain = fract(sin(dot(floor(localPoint*122.),vec3(17.13,61.7,35.9)))*693.17);
+          float forgePit = sin(localPoint.x*58.+sin(localPoint.y*44.+localPoint.z*39.)*2.2);
           float weave = sin(localPoint.y*184.+sin(localPoint.x*33.)*2.);
-          vec3 metalTint = mix(vec3(.56,.78,1.),vec3(1.,.78,.36),gilt);
-          color = vPaint*(sky+bounce+vec3(1.08,.98,.92)*wrap+vec3(.20,.26,.38)*fillLight)*ao*(1.+(.062*(grain-.5)+.021*weave)*(1.-smoothstep(.002,.014,length(fwidth(localPoint)))));
-          color += metalTint*(sheen*(.09+.18*gilt)+spec*(.20+.46*gilt)+rim*(.18+.26*gilt));
-          color = mix(color, nebulaHue * (0.60 + 0.78 * rim), clamp(lowerMist * 0.22 + rim * (0.16 + 0.30 * awakening), 0.0, 0.58));
+          float detailMask = 1.-smoothstep(.002,.016,length(fwidth(localPoint)));
+          float metalRough = 1.+(.095*(grain-.5)+.042*forgePit+.022*weave)*detailMask;
+          float razorSpec = pow(ndh, 92.0);
+          vec3 metalTint = mix(vec3(.52,.74,1.),vec3(1.,.74,.28),gilt);
+          vec3 darkSky = sky * 0.56;
+          vec3 darkBounce = bounce * 0.52;
+          // Deepen shadow side to kill any pastel plastic appearance while letting forged highlights pop!
+          vec3 baseAlloy = mix(vPaint * 0.58, vPaint * 0.96, wrap);
+          color = baseAlloy*(darkSky+darkBounce+vec3(1.12,.98,.9)*pow(wrap,1.18)+vec3(.14,.18,.28)*fillLight)*bossAO*metalRough;
+          color += metalTint*(sheen*(.08+.22*gilt)+spec*(.26+.54*gilt)+razorSpec*(.48+.72*gilt)+rim*(.14+.22*gilt));
+          color = mix(color, nebulaHue * (0.48 + 0.72 * rim), clamp(lowerMist * 0.22 + rim * (0.14 + 0.28 * awakening), 0.0, 0.52));
           // Menacing boss backlight halo around silhouette even in Phase 1
-          color += accent*rim*(.34 + .46 * awakening);
-          color += mix(accent, vec3(1.0), 0.58) * stars * (0.20 + 0.48 * rim + 0.95 * awakening);
-          // Luminous arcane veins pulse subtly at idle and erupt fiercely in Phase 2!
-          float etch=abs(sin(localPoint.y*28.+abs(localPoint.x)*13.+localPoint.z*5. - uTime*(0.9 + 1.8*awakening)));
-          float veins=(1.-smoothstep(.018,.12,etch))*(1.-smoothstep(.1,.64,fwidth(etch)));
-          float phaseScan=pow(.5+.5*sin(vWorldPos.y*3.2-uTime*5.2),9.)*(.12 + .88*awakening);
-          color+=accent*(veins*(.08+.38*awakening)+phaseScan*.42);
-          color+=awakening*(accent*(rim*.78+.08)+metalTint*gilt*.24+nebulaHue*.18*nebula);
+          color += accent*rim*(.38 + .52 * awakening);
+          color += mix(accent, vec3(1.0), 0.55) * stars * (0.14 + 0.42 * rim + 0.88 * awakening);
+          // Deep forged molten/arcane veins pulsing beneath armor seams and erupting in Phase 2!
+          float etch=abs(sin(localPoint.y*28.+abs(localPoint.x)*13.+localPoint.z*5. - uTime*(0.95 + 1.9*awakening)));
+          float veins=(1.-smoothstep(.016,.115,etch))*(1.-smoothstep(.1,.64,fwidth(etch)));
+          float phaseScan=pow(.5+.5*sin(vWorldPos.y*3.2-uTime*5.2),9.)*(.16 + .84*awakening);
+          color+=accent*(veins*(.14+.46*awakening)+phaseScan*.48);
+          color+=awakening*(accent*(rim*.86+.1)+metalTint*gilt*.28+nebulaHue*.18*nebula);
         #endif
         // White-hot glowing eyes, runes & weapon cores!
         vec3 hotCore = accent * (strength * 0.92) + vec3(0.18, 0.16, 0.14) * max(0.0, strength - 1.1);

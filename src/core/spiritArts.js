@@ -78,7 +78,7 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
     }
     if (!cast) return;
     elapsed+=dt;
-    const fox=cast.hero==='fox';
+    const meleeHero=cast.hero==='fox' || cast.hero==='flame';
     const hit=cast.hits[index];
     const final=index===cast.hits.length-1;
     const remaining=hit ? hit[0]-elapsed : Infinity;
@@ -99,16 +99,16 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
         const subRem = subHit ? subHit[0] - subCast.elapsed : Infinity;
         if (subHit && !subCast.launched && subRem <= 0.16) {
           subCast.launched = true;
-          if (fox) playSlash();
+          if (meleeHero) playSlash();
           else playThunderBarrage();
           vfx.spirits.pulseAttack?.(subFinal ? 1.25 : 0.96, subCast.index, subCast.mode);
           hud.pulseBeastDock?.();
-          const origin = vfx.spirits.origin?.(subCast.index) || playerRig.getAnchor(fox ? 'front' : 'muzzle');
+          const origin = vfx.spirits.origin?.(subCast.index) || playerRig.getAnchor(meleeHero ? 'front' : 'muzzle');
           vfx.spawnBeastArtHit?.(origin, target, cast.hero, subCast.tier, subCast.index, subFinal);
         }
         if (subHit && subRem <= 0) {
           const burst = subFinal && subCast.tier >= 2;
-          vfx.spiritImpact?.(target, fox, burst);
+          vfx.spiritImpact?.(target, meleeHero, burst);
           cameraFX.triggerShake?.(burst ? 0.4 : 0.16, burst ? 0.28 : 0.14);
           if (burst) playClashBurst();
           subCast.launched = false;
@@ -123,11 +123,11 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
 
     if (hit && target && !launched && remaining<=.22) {
       launched=true;
-      if (fox) playSlash();
+      if (meleeHero) playSlash();
       else if (index===0 || final) playThunderBarrage();
-      if(cast.tier<3) playerRig.setState(fox ? 'slash' : 'attack',.38,index%3);
-      const origin=cast.tier===3 ? vfx.spirits.origin() : playerRig.getAnchor(fox ? 'front' : 'muzzle');
-      if (fox && cast.tier!==2) {
+      if(cast.tier<3) playerRig.setState(meleeHero ? 'slash' : 'attack',.38,index%3);
+      const origin=cast.tier===3 ? vfx.spirits.origin() : playerRig.getAnchor(meleeHero ? 'front' : 'muzzle');
+      if (meleeHero && cast.tier!==2) {
         vfx.spawnSlashArc(origin,target,index%2 ? -2.4 : .52);
         if(final && cast.tier===3) vfx.spawnSlashArc(origin,target,-2.42);
       } else {
@@ -136,7 +136,7 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
     }
     if (hit && target && remaining<=0) {
       const burst=final && cast.tier>=2;
-      vfx.spiritImpact(target,fox,burst);
+      vfx.spiritImpact(target,meleeHero,burst);
       cameraFX.triggerShake(burst ? .36 : .12,burst ? .26 : .13);
       if (burst) playClashBurst();
       launched=false;

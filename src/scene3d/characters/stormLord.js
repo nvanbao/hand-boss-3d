@@ -3,8 +3,8 @@ import { createArmorMaterial } from './armorMaterial.js';
 import { regalia } from './regalia.js';
 import { approach } from './stance.js';
 
-const iron=0x10172b, indigo=0x1f3159, jade=0x1e8f96, bronze=0x8f491e;
-const gold=0xffca6b, silk=0xb52432, ivory=0xfce6bb, mane=0x9ec4d8;
+const iron=0x0b1020, indigo=0x162245, jade=0x166d78, bronze=0x733512;
+const gold=0xe5a43b, silk=0x8f1824, ivory=0xebd3a4, mane=0x7ea2b8;
 
 function thunderMask(g) {
   const {loft,plate,pair,gem,disc}=g;

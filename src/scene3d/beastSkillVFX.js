@@ -20,20 +20,21 @@ export function createBeastSkillVFX({
       const start = from.clone();
       const end = to.clone();
 
-      if (beast === 'fox') {
+      if (beast === 'fox' || beast === 'flame') {
+        const isFlame = beast === 'flame';
+        const cMain = isFlame ? 0xff4928 : 0x46f6ff;
+        const cWarm = isFlame ? 0xffc845 : 0xffc864;
         if (step === 0) {
-          // Đòn 1: Hồ Trảo Xé Không (Swift golden spirit claw rend)
-          claws.strike(start, end, heavy, 0, () => {
-            spawnSparks(end, 0xffdd7f, heavy ? 22 : 14);
-            spawnRing(end, 0x46f6ff, heavy ? 3.5 : 2.3, 0.3);
+          claws.strike(start, end, heavy || isFlame, 0, () => {
+            spawnSparks(end, isFlame ? 0xff6229 : 0xffdd7f, heavy ? 22 : 14);
+            spawnRing(end, cMain, heavy ? 3.8 : 2.5, 0.3);
             onHit?.();
           });
           return;
         }
         if (step === 1) {
-          // Đòn 2: Tam Vĩ Quét Nguyệt (Reverse claw sweep + wide cyan-gold crescent + 3 curving foxfire orbs)
-          claws.strike(start, end, false, 1);
-          drawArcSlash(start, end, 0x46f6ff, 0.25, 1.85, 0.3);
+          claws.strike(start, end, isFlame, 1);
+          drawArcSlash(start, end, cMain, 0.25, isFlame ? 2.1 : 1.85, 0.3);
           const offsets = [
             new THREE.Vector3(-2.1, 1.15, 0.2),
             new THREE.Vector3(0, 1.85, 0),
@@ -43,14 +44,14 @@ export function createBeastSkillVFX({
             drawCurvedOrb(
               start,
               end,
-              idx === 1 ? 0xffc864 : 0x46f6ff,
+              idx === 1 ? cWarm : cMain,
               off,
               0.27 + idx * 0.03,
-              0.22,
+              isFlame ? 0.25 : 0.22,
               idx === 0
                 ? () => {
-                    spawnSparks(end, 0x46f6ff, 20);
-                    spawnRing(end, 0xffc864, 3.6, 0.34);
+                    spawnSparks(end, cMain, 20);
+                    spawnRing(end, cWarm, 3.8, 0.34);
                     onHit?.();
                   }
                 : undefined
@@ -58,24 +59,24 @@ export function createBeastSkillVFX({
           });
           return;
         }
-        // Đòn 3 (Finisher): Cửu Vĩ Liên Kích (Twin X-slash + 5-tail foxfire barrage + golden shockwave!)
-        drawArcSlash(start, end, 0xff8057, 0.72, 2.25, 0.36);
-        drawArcSlash(start, end, 0x46f6ff, -0.72, 2.25, 0.36);
+        drawArcSlash(start, end, 0xff5a28, 0.72, 2.35, 0.36);
+        drawArcSlash(start, end, cMain, -0.72, 2.35, 0.36);
+        if (isFlame) drawZenithPillar(end, 0xff6b24, 0.76, 12.5, 0.52);
         claws.strike(start, end, true, 1, () => {
-          spawnSparks(end, 0xff9144, 30);
-          spawnSparks(end, 0x46f6ff, 18);
-          drawTiltedHalo(end, 0xffc864, 4.8, 0.44, 0.32, 0.25);
-          spawnRing(end, 0xff8057, 4.4, 0.36);
+          spawnSparks(end, 0xff7a28, 30);
+          spawnSparks(end, cMain, 18);
+          drawTiltedHalo(end, cWarm, 5.1, 0.44, 0.32, 0.25);
+          spawnRing(end, 0xff5a28, 4.6, 0.36);
           onHit?.();
         });
         for (let i = -2; i <= 2; i += 1) {
           drawCurvedOrb(
             start,
             end,
-            i % 2 === 0 ? 0xffc864 : 0x56f6ff,
+            i % 2 === 0 ? cWarm : cMain,
             new THREE.Vector3(i * 1.15, 1.65 + (2 - Math.abs(i)) * 0.45, 0),
             0.24 + Math.abs(i) * 0.035,
-            0.18
+            0.19
           );
         }
         return;
@@ -139,35 +140,34 @@ export function createBeastSkillVFX({
     spawnBeastArtHit(from, to, beast, tier, index, final) {
       const start = from.clone();
       const end = to.clone();
-      if (beast === 'fox') {
+      if (beast === 'fox' || beast === 'flame') {
+        const c1 = beast === 'flame' ? 0xff4928 : 0x46f6ff;
+        const c2 = beast === 'flame' ? 0xffc845 : 0xff5a7a;
         if (tier === 1) {
-          // Hồ Ảnh Huyễn Vũ: spiraling sapphire & crimson foxfire orbs
           for (let k = 0; k < 2; k += 1) {
             const ang = index * 1.9 + k * Math.PI;
             drawCurvedOrb(
               start,
               end,
-              k === 0 ? 0x46f6ff : 0xff5a7a,
+              k === 0 ? c1 : c2,
               new THREE.Vector3(Math.cos(ang) * 2.5, 1.5 + Math.sin(ang) * 0.9, Math.sin(ang) * 1.2),
               0.28,
               0.24
             );
           }
-          drawTiltedHalo(end, 0x46f6ff, 3.8, 0.36, 0.28, index * 0.7);
+          drawTiltedHalo(end, c1, 4.0, 0.36, 0.28, index * 0.7);
         } else if (tier === 2) {
-          // Cửu Vĩ Phần Thiên: giant sweeping twin tail flame vortex
-          drawArcSlash(start, end, index % 2 ? 0xffc864 : 0xff5a7a, (index % 2 ? 1 : -1) * 0.65, 2.5, 0.36);
-          drawTiltedHalo(end, 0xff8c3b, final ? 6.4 : 4.4, 0.48, 0.25, index * 0.55);
-          if (final) drawZenithPillar(end, 0xffc864, 0.9, 13, 0.62);
+          drawArcSlash(start, end, index % 2 ? 0xffc864 : c1, (index % 2 ? 1 : -1) * 0.65, 2.5, 0.36);
+          drawTiltedHalo(end, 0xff6229, final ? 6.6 : 4.5, 0.48, 0.25, index * 0.55);
+          if (final || beast === 'flame') drawZenithPillar(end, 0xff8c3b, final ? 0.95 : 0.62, 13, 0.62);
         } else {
-          // Thái Cổ Cửu Vĩ · Diệt Thế: celestial spirit-moon halo & cascading foxfire pillars
           const ang = index * 1.1;
           const pillarPos = end.clone().add(new THREE.Vector3(Math.cos(ang) * (final ? 0 : 1.7), 0, Math.sin(ang) * (final ? 0 : 1.4)));
-          drawZenithPillar(pillarPos, final ? 0xffc864 : index % 2 ? 0x46f6ff : 0xff5a7a, final ? 1.25 : 0.65, 14.5, 0.68);
-          drawTiltedHalo(end, final ? 0xffc864 : 0x46f6ff, final ? 7.8 : 5.2, 0.55, 0.42 * Math.sin(index), index * 0.6);
+          drawZenithPillar(pillarPos, final ? 0xffc864 : index % 2 ? c1 : c2, final ? 1.3 : 0.68, 14.5, 0.68);
+          drawTiltedHalo(end, final ? 0xffc864 : c1, final ? 8.0 : 5.4, 0.55, 0.42 * Math.sin(index), index * 0.6);
           drawArcSlash(start, end, 0xffc864, index * 0.8, 2.7, 0.38);
         }
-        spawnSparks(end, final ? 0xffc864 : 0x46f6ff, final ? 34 : 18);
+        spawnSparks(end, final ? 0xffc864 : c1, final ? 34 : 18);
         return;
       }
 
@@ -200,14 +200,15 @@ export function createBeastSkillVFX({
      * Distinct Beast Parry Counter VFX when perfect-parrying in Beast Form!
      */
     spawnParryCounter(from, to, beast) {
-      if (beast === 'fox') {
-        drawTiltedHalo(from, 0x46f6ff, 4.4, 0.48, 0.2, 0.1);
+      if (beast === 'fox' || beast === 'flame') {
+        const c1 = beast === 'flame' ? 0xff4928 : 0x46f6ff;
+        drawTiltedHalo(from, c1, 4.6, 0.48, 0.2, 0.1);
         for (let i = 0; i < 4; i += 1) {
           const ang = (i / 4) * Math.PI * 2;
           drawCurvedOrb(
             from,
             to,
-            i % 2 ? 0xffc864 : 0x46f6ff,
+            i % 2 ? 0xffc864 : c1,
             new THREE.Vector3(Math.cos(ang) * 2.6, 1.4 + Math.sin(ang) * 0.8, 0),
             0.34 + i * 0.04,
             0.22
@@ -227,9 +228,10 @@ export function createBeastSkillVFX({
      */
     spawnFinisherBeat(beatIdx, bossCenter, heroId = 'fox') {
       const fox = heroId === 'fox';
-      const primary = fox ? 0xffc864 : 0x7bfaff;
-      const secondary = fox ? 0x46f6ff : 0xc084fc;
-      const accent = fox ? 0xff5a7a : 0xfef08a;
+      const flame = heroId === 'flame';
+      const primary = flame ? 0xff4928 : fox ? 0xffc864 : 0x7bfaff;
+      const secondary = flame ? 0xffc845 : fox ? 0x46f6ff : 0xc084fc;
+      const accent = flame ? 0xff9a2e : fox ? 0xff5a7a : 0xfef08a;
 
       if (beatIdx === 0) {
         drawTiltedHalo(bossCenter, primary, 6.4, 0.85, 0.35, 0.25);
@@ -263,8 +265,9 @@ export function createBeastSkillVFX({
      */
     spawnFinisherSupernova(bossCenter, heroId = 'fox') {
       const fox = heroId === 'fox';
-      const c1 = fox ? 0xffc864 : 0x7bfaff;
-      const c2 = fox ? 0xff5a7a : 0xc084fc;
+      const flame = heroId === 'flame';
+      const c1 = flame ? 0xff5522 : fox ? 0xffc864 : 0x7bfaff;
+      const c2 = flame ? 0xffcf48 : fox ? 0xff5a7a : 0xc084fc;
       drawZenithPillar(bossCenter, 0xffffff, 1.65, 18, 0.95);
       drawTiltedHalo(bossCenter, c1, 10.5, 1.05, 0.12, 0);
       drawTiltedHalo(bossCenter, c2, 9.2, 0.98, 0.78, 0.55);

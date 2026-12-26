@@ -30,6 +30,7 @@ export function createBattleHUD({
   progression,
   onToggleMute,
   onOpenArmory,
+  onRecenter,
   onRestart
 }) {
   // Badge trên khung Camera
@@ -99,6 +100,7 @@ export function createBattleHUD({
       <div class="player-panel">
         <div class="cam-control-row">
           <button type="button" class="btn-cam-mini" data-settings>⚙ Cài đặt</button>
+          <button type="button" class="btn-cam-mini" data-recenter-btn title="Khóa lại tâm tay di chuyển" hidden>🎯 Tâm</button>
           <button type="button" class="btn-cam-mini" data-mute-btn>🔊</button>
           <button type="button" class="btn-cam-mini" data-armory-btn>⚡ Kho Skill</button>
           <span class="rhythm-pill" data-rhythm-pill><span class="rhythm-dot"></span>♪ NHỊP</span>
@@ -314,7 +316,12 @@ export function createBattleHUD({
   refreshArmoryBadge();
   progression?.onChange?.(refreshArmoryBadge);
 
+  const recenterBtn = hudEl.querySelector('[data-recenter-btn]');
   hudEl.querySelector('[data-settings]').onclick = onSettings;
+  recenterBtn.onclick = () => {
+    onRecenter?.();
+    recenterBtn.blur();
+  };
   resultEl.querySelector('[data-exit]').onclick = onExit;
   muteBtn.addEventListener('click', () => {
     const muted = onToggleMute?.();
@@ -531,9 +538,12 @@ export function createBattleHUD({
       const pickup = combat.pickupSeconds>0;
       const sign = ({DOUBLE_PINCH:'✌ Kéo',DOUBLE_FIST:'✊ Búa',DOUBLE_OPEN_PALM:'🖐 Bao'})[vision.rawGesture];
       moveRole.textContent = !vision.moveState ? 'Đưa tay vào đây' :
-        !vision.centerReady ? 'Giữ yên để khóa tâm' : vision.moveState==='VICTORY' ? '✌ Điều hướng' : 'Đã khóa tâm';
-      const attackLabel=campaign.hero.id==='fox' ? 'Chém' : 'Bắn nỏ';
+        !vision.centerReady ? 'Giữ yên để khóa tâm' :
+        vision.moveState==='FIST' ? '✊ Phanh · Giữ 0.5s khóa lại tâm' :
+        vision.moveState==='VICTORY' ? '✌ Điều hướng' : 'Đã khóa tâm';
+      const attackLabel=campaign.hero.id==='flame' ? 'Chém đao' : campaign.hero.id==='fox' ? 'Chém' : 'Bắn nỏ';
       hitRole.textContent = sign || (vision.attackIndex<0 ? 'Đưa tay vào đây' : '✌ '+attackLabel+' · ✊ Đỡ');
+      if (recenterBtn) recenterBtn.hidden = !handMode;
       if (handMode) {
         live.textContent = pickup ? 'Đang thu vật phẩm' : !vision.handsDetected ? 'Mỗi bên một tay' :
           vision.attackIndex<0 ? 'Thiếu tay chiến đấu' :

@@ -53,6 +53,30 @@ export const BEAST_COMBO = {
       tone: 'magenta',
       finisher: true
     }
+  ],
+  flame: [
+    {
+      name: 'Viêm Trảo Phá Sơn',
+      short: 'VIÊM TRẢO',
+      mult: 1.06,
+      mode: 'combo0',
+      tone: 'gold'
+    },
+    {
+      name: 'Liệt Diễm Xung Kích',
+      short: 'LIỆT DIỄM',
+      mult: 1.3,
+      mode: 'combo1',
+      tone: 'gold'
+    },
+    {
+      name: 'Phần Thiên Hỏa Lân',
+      short: '🔥 PHẦN THIÊN HỎA LÂN!',
+      mult: 1.66,
+      mode: 'combo2',
+      tone: 'magenta',
+      finisher: true
+    }
   ]
 };
 
@@ -122,6 +146,38 @@ export const BEAST_ARTS = {
       extendSec: 30,
       hits: [[0.3, 128], [0.68, 138], [1.06, 148], [1.44, 158], [1.84, 175], [2.24, 270]]
     }
+  ],
+  flame: [
+    {
+      tier: 1,
+      name: 'Hỏa Vũ Cuồng Phong',
+      fx: '6 cầu dung nham nổ',
+      duration: 1.15,
+      mode: 'art1',
+      heal: 0,
+      extendSec: 0,
+      hits: [[0.24, 108], [0.54, 118], [0.88, 142]]
+    },
+    {
+      tier: 2,
+      name: 'Dung Nham Phần Thiên',
+      fx: 'Phá giáp · Cột lửa Thái Dương',
+      duration: 1.92,
+      mode: 'art2',
+      heal: 14,
+      extendSec: 0,
+      hits: [[0.28, 104], [0.58, 114], [0.92, 124], [1.26, 138], [1.62, 195]]
+    },
+    {
+      tier: 3,
+      name: 'Thái Dương Hỏa Lân · Diệt Thế',
+      fx: 'Tối thượng +30s Linh Thú',
+      duration: 2.48,
+      mode: 'art3',
+      heal: 28,
+      extendSec: 30,
+      hits: [[0.3, 136], [0.68, 146], [1.06, 158], [1.44, 168], [1.84, 186], [2.24, 290]]
+    }
   ]
 };
 
@@ -137,6 +193,12 @@ export const BEAST_ULTIMATE = {
     meteorBanner: '⚡ VẠN LÔI TRỜI GIÁNG!',
     beamDmg: 350,
     meteorDmg: 465
+  },
+  flame: {
+    beamBanner: '🔥 THÁI DƯƠNG HỎA LÂN PHÁ!',
+    meteorBanner: '☄️ THIÊN HỎA DIỆT THẾ!',
+    beamDmg: 375,
+    meteorDmg: 495
   }
 };
 

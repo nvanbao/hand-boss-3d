@@ -3,7 +3,7 @@ import { heraldry,sealIcon } from './bossHeraldry.js';
 import { playUISwitch } from '../audio/uiSFX.js';
 import '../styles/bossGallery.css';
 
-const THREAT_STARS = { sand: '★★☆☆☆', frost: '★★★☆☆', oni: '★★★★☆', storm: '★★★★☆', void: '★★★★★' };
+const THREAT_STARS = { sand: '★★☆☆☆', frost: '★★★☆☆', oni: '★★★★☆', storm: '★★★★☆', void: '★★★★★', abyss: '★★★★★+' };
 
 export function createBossGallery(el,campaign,preview,back,focusFace) {
   const pane=document.createElement('section');
@@ -50,7 +50,7 @@ export function createBossGallery(el,campaign,preview,back,focusFace) {
     const locked=current>campaign.unlocked;
     el.style.setProperty('--realm',crest.tint);
     buttons.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===current)));
-    pane.querySelector('small').textContent='0'+(current+1)+' / 05   ·   '+stage.area;
+    pane.querySelector('small').textContent='0'+(current+1)+' / 0'+stages.length+'   ·   '+stage.area;
     pane.querySelector('h2').textContent=stage.boss.normalize('NFC');
     pane.querySelector('[data-threat] i').textContent=THREAT_STARS[stage.id]||'★★★☆☆';
     phase(false);
@@ -62,7 +62,7 @@ export function createBossGallery(el,campaign,preview,back,focusFace) {
   }
   function phase(on) {
     const stage=stages[current], crest=heraldry[stage.id];
-    const special={sand:'Sơn băng',frost:'Băng ngục',oni:'Hỏa ngục',storm:'Tam lôi',void:'Nhật thực'};
+    const special={sand:'Sơn băng',frost:'Băng ngục',oni:'Hỏa ngục',storm:'Tam lôi',void:'Nhật thực',abyss:'Huyết nguyệt'};
     pane.classList.toggle('is-awake',on);
     pane.querySelector('b').textContent=on
       ? 'CUỒNG NỘ · 35% HP · '+special[stage.id]

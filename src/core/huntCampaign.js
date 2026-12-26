@@ -3,12 +3,14 @@ export const stages = [
   { id:'frost', area:'Cầu Băng', boss:'Băng Long', hp:2100, count:4, color:0x64faff },
   { id:'oni', area:'Thành Đỏ', boss:'Dạ Xoa', hp:2900, count:5, color:0xff3958 },
   { id:'storm', area:'Lôi Đài', boss:'Lôi Thần', hp:3600, count:5, color:0x9d7dff },
-  { id:'void', area:'Hư Không', boss:'Hư Vô Đế', hp:4500, count:6, color:0xffd166 }
+  { id:'void', area:'Hư Không', boss:'Hư Vô Đế', hp:4500, count:6, color:0xffd166 },
+  { id:'abyss', area:'Huyết Ngục', boss:'Huyết Đế', hp:5200, count:6, color:0xff2846 }
 ];
 export const quick = { ...stages[2], area:'Đấu nhanh', hp:2000, count:0 };
 export const heroes = [
   { id:'fox', name:'Bạch Hồ', skill:'Hồ Ảnh', maxHp:200, shotDmg:84, shotCd:.46, slashDmg:116, hint:'200 HP · Giữ đánh để áp sát và liên hoàn kiếm.' },
-  { id:'hawk', name:'Lôi Ưng', skill:'Lôi Kích', maxHp:125, shotDmg:58, shotCd:.42, slashDmg:68, hint:'125 HP · Nỏ sét tầm xa, phát thứ ba gọi sét và hồi máu.' }
+  { id:'hawk', name:'Lôi Ưng', skill:'Lôi Kích', maxHp:125, shotDmg:58, shotCd:.42, slashDmg:68, hint:'125 HP · Nỏ sét tầm xa, phát thứ ba gọi sét và hồi máu.' },
+  { id:'flame', name:'Viêm Hoàng', skill:'Hỏa Đế', maxHp:170, shotDmg:96, shotCd:.5, slashDmg:138, hint:'170 HP · Cự đao hỏa diễm tầm trung, chém nổ diện rộng đốt cháy mục tiêu.' }
 ];
 
 const saveKey = 'handboss.hunt.v1';

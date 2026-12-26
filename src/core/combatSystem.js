@@ -27,7 +27,7 @@ import { inDanger } from './bossPatterns.js';
 import { createHuntLoot } from './huntLoot.js';
 import { createHeroAttack, approachTarget, bossReach } from './heroAttack.js';
 import { reach } from './scoutHunt.js';
-import { quick, heroes } from './huntCampaign.js';
+import { quick, heroes, stages } from './huntCampaign.js';
 import { createHuntEncounter } from './huntEncounter.js';
 import { createHeroSkills } from './heroSkills.js';
 
@@ -218,9 +218,10 @@ export function createCombatSystem({
     const rank = !won ? 'B' : durationSec <= 45 && parryCount >= 1 ? 'S' : durationSec <= 75 ? 'A' : 'B';
     const rewards = progression.recordMatch({ won, parries: parryCount });
 
+    const lastStageId = stages[stages.length - 1].id;
     if (won) {
       // Màn thường có màn kế tiếp: Rơi rương -> đi lại mở rương -> mở cổng -> bước vào cổng tự qua màn (KHÔNG cần click!)
-      if (stage.count > 0 && stage.id !== 'void' && campaign) {
+      if (stage.count > 0 && stage.id !== lastStageId && campaign) {
         matchState = 'LOOTING';
         postBossPhase = 'CHEST';
         clearAttack();
@@ -243,7 +244,7 @@ export function createCombatSystem({
     hud.showResult({
       type: resultType,
       advance: won && campaign?.complete(),
-      finale: won && stage.count > 0 && stage.id === 'void',
+      finale: won && stage.count > 0 && stage.id === lastStageId,
       rank,
       durationSec,
       parries: parryCount,
@@ -316,12 +317,12 @@ export function createCombatSystem({
         (spirit.transformed
           ? arts[heroId]?.[2]?.name
           : variant === 'ultimate'
-            ? (heroId === 'fox' ? 'CỬU VĨ NGUYỆT PHÁ' : 'THIÊN LÔI PHÁN QUYẾT')
+            ? (heroId === 'flame' ? 'THÁI DƯƠNG HỎA LÂN' : heroId === 'fox' ? 'CỬU VĨ NGUYỆT PHÁ' : 'THIÊN LÔI PHÁN QUYẾT')
             : variant === 'parry'
               ? 'PHẢN SÁT CHÍ MẠNG'
-              : (heroId === 'fox' ? 'TUYỆT TRẢM HỒ ẢNH' : 'TUYỆT TIỄN LÔI ƯNG'));
+              : (heroId === 'flame' ? 'LIỆT DIỄM PHÁ THIÊN' : heroId === 'fox' ? 'TUYỆT TRẢM HỒ ẢNH' : 'TUYỆT TIỄN LÔI ƯNG'));
       const subtitle = spirit.transformed
-        ? (heroId === 'fox' ? 'KẾT LIỄU · THIÊN HỒ THỨC TỈNH' : 'KẾT LIỄU · THIÊN ƯNG THỨC TỈNH')
+        ? (heroId === 'flame' ? 'KẾT LIỄU · HỎA LÂN THỨC TỈNH' : heroId === 'fox' ? 'KẾT LIỄU · THIÊN HỒ THỨC TỈNH' : 'KẾT LIỄU · THIÊN ƯNG THỨC TỈNH')
         : variant === 'ultimate'
           ? 'KẾT LIỄU · TUYỆT CHIÊU TỐI THƯỢNG'
           : 'KẾT LIỄU · HẠ GỤC THỦ LĨNH';
@@ -404,7 +405,7 @@ export function createCombatSystem({
       vfx.spawnBeastParryCounter?.(shieldPos, bossPos, spirit.beast);
       hud.pulseBeastDock?.();
       hud.showBanner(
-        spirit.beast === 'fox' ? '🦊 HỒ ẢNH PHẢN PHỆ!' : '🦅 LÔI VŨ PHẢN SÁT!',
+        spirit.beast === 'flame' ? '🔥 HỎA LÂN PHẢN PHỆ!' : spirit.beast === 'fox' ? '🦊 HỒ ẢNH PHẢN PHỆ!' : '🦅 LÔI VŨ PHẢN SÁT!',
         'parry',
         1150
       );
@@ -613,9 +614,9 @@ export function createCombatSystem({
       const canMove = (matchState === 'PLAYING' || matchState === 'LOOTING') && !beamClash.isActive();
       playerRig.setArmPose(canMove ? spatialState?.arms : null);
       const hero=campaign?.hero || heroes[0];
-      const chase=!spirit.introActive && !spirit.beast && matchState==='PLAYING' && hero.id==='fox' && visionState.activeGesture==='DOUBLE_PINCH';
+      const chase=!spirit.introActive && !spirit.beast && matchState==='PLAYING' && hero.id!=='hawk' && visionState.activeGesture==='DOUBLE_PINCH';
       const input=chase ? approachTarget(spatialState,movement.pose,
-        hunt.active ? hunt.enemy : bossRig.group.position,(hunt.active ? reach : bossReach)+(spirit.beast==='fox' ? 1.45 : 0)) : spatialState;
+        hunt.active ? hunt.enemy : bossRig.group.position,(hunt.active ? reach : bossReach)+(hero.id==='flame' ? .85 : 0)) : spatialState;
       if (canMove) movePlayer(movement.update(simDt,input,hunt.active || matchState === 'LOOTING',realm.terrain(movement.pose)));
 
       // Luồng qua màn không cần click: Lại gần Rương -> Bật nắp -> Mở Cổng -> Bước vào Cổng -> Qua map mới!

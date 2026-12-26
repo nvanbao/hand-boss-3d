@@ -37,7 +37,7 @@ export function createFinisherFX(parent) {
     reset() {
       clearTimeout(timer);
       clearTimeout(beatTimer);
-      root.classList.remove('active', 'hero-fox', 'hero-hawk');
+      root.classList.remove('active', 'hero-fox', 'hero-hawk', 'hero-flame');
       beatEl.classList.remove('active');
     },
     trigger(skillName = 'THIÊN HỒ', heroId = 'fox', durationMs = 2350, subtitle = 'KẾT LIỄU · LINH THÚ') {
@@ -45,9 +45,9 @@ export function createFinisherFX(parent) {
       subtitleEl.textContent = subtitle.toUpperCase();
       titleEl.textContent = skillName.toUpperCase();
       root.style.setProperty('--finisher-ms', `${Math.max(1100, durationMs)}ms`);
-      root.classList.remove('active', 'hero-fox', 'hero-hawk');
+      root.classList.remove('active', 'hero-fox', 'hero-hawk', 'hero-flame');
       void root.offsetWidth; // restart CSS keyframe burst cleanly
-      root.classList.add('active', heroId === 'hawk' ? 'hero-hawk' : 'hero-fox');
+      root.classList.add('active', heroId === 'flame' ? 'hero-flame' : heroId === 'hawk' ? 'hero-hawk' : 'hero-fox');
       timer = setTimeout(() => {
         root.classList.remove('active');
       }, durationMs);

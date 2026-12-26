@@ -71,9 +71,22 @@ function solarCourt(g) {
   }
 }
 
-const shapes={sand:sunPillars,frost:blizzard,oni:hellfire,storm:thunderWings,void:solarCourt};
+function bloodEclipse(g) {
+  const { ring, studs } = regalia(g);
+  ring(0x160914, 0, 0, -.04, 1.9, .08, 48);
+  ring(ENERGY, 0, 0, .03, 1.72, .042, 48);
+  studs(gold, 0, 0, .06, 1.82, 24, .032);
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4, x = Math.sin(a), y = Math.cos(a);
+    const p = (r, d, z) => [x * r - y * d, y * r + x * d, z];
+    g.plate(0x8c0c1f, [p(.96, 0, 0), p(1.62, -.16, .02), p(2.26, 0, .08), p(1.62, .16, .02)], p(1.64, 0, .18), .07);
+    g.plate(ENERGY, [p(1.22, 0, .12), p(1.68, -.055, .15), p(2.14, 0, .12), p(1.68, .055, .15)], p(1.68, 0, .2));
+  }
+}
 
-const haloColors={sand:0xffb84d,frost:0x7af8ff,oni:0xff3b6b,storm:0x8bf6ff,void:0xc084fc};
+const shapes={sand:sunPillars,frost:blizzard,oni:hellfire,storm:thunderWings,void:solarCourt,abyss:bloodEclipse};
+
+const haloColors={sand:0xffb84d,frost:0x7af8ff,oni:0xff3b6b,storm:0x8bf6ff,void:0xc084fc,abyss:0xff2846};
 
 export function createAwakenedForm(parent,id,material) {
   const mantle=joint(parent,'ascension-'+id,0,id==='void' ? 1.88 : 1.72,-.96);

@@ -21,6 +21,11 @@
   --cut-accent: #72eaff;
   --cut-sub: #c084fc;
 }
+.skill-cutin.hero-flame,
+.beast-face-dock.hero-flame {
+  --cut-accent: #ff8c3b;
+  --cut-sub: #ff2846;
+}
 .skill-cutin.active {
   opacity: 1;
 }
