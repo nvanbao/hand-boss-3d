@@ -198,7 +198,7 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
         stage.id === 'frost' ? 0xa855f7 :
         stage.id === 'storm' ? 0x67e8f9 :
         stage.id === 'void' ? 0xff72ee :
-        stage.id === 'abyss' ? 0xff9a2e :
+        stage.id === 'abyss' ? 0xff1e42 :
         0xff890e
       );
       warning.material.color.setHex(stage.color);

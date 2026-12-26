@@ -41,11 +41,15 @@ test('skyFox & thunderHawk separate soft flowing fur/feathers/silk from hard met
   assert.equal(hawkArmor.material.uniforms.uFinish.value, 3); // hard metallic helm/beak
   assert.equal(hawkArmor.material.uniforms.uWaveAmp.value, 0);
 
-  // Verify new 3rd Spirit Avatar (Viêm Thần Ashura War-God) & rebuilt 6th Boss (Huyết Đế Fallen Archdemon)
+  // Verify Naruto Perfect Susanoo (Viêm Thần) & Zero-Plastic Smooth-Sculpted Fallen Archdemon (Huyết Đế)
   const ashura = createFlameQilin(scene);
   assert.equal(ashura.root.getObjectsByProperty('name', 'ashura-shoulder').length, 2);
   assert.equal(ashura.root.getObjectsByProperty('name', 'ashura-elbow').length, 2);
+  assert.equal(ashura.root.getObjectsByProperty('name', 'susanoo-wing').length, 2);
+  assert.ok(ashura.root.getObjectByName('susanoo-ribcage'));
+  assert.ok(ashura.root.getObjectByName('susanoo-yasaka-magatama'));
   assert.ok(ashura.root.getObjectByName('spirit-irises'));
+  assert.equal(ashura.strikes.length, 2);
   ashura.pose(1.2, 0.9, true, 5, 1, 'art3');
   assert.ok(Number.isFinite(ashura.root.position.y));
 
@@ -53,6 +57,7 @@ test('skyFox & thunderHawk separate soft flowing fur/feathers/silk from hard met
   assert.equal(abyss.root.getObjectsByProperty('name', 'abyss-wing').length, 2);
   assert.equal(abyss.root.getObjectsByProperty('name', 'abyss-elbow').length, 2);
   assert.equal(abyss.root.getObjectsByProperty('name', 'abyss-blade').length, 2);
+  assert.equal(typeof abyss.awaken, 'function');
   const abyssMeshes = abyss.root.getObjectsByProperty('isMesh', true);
   assert.ok(abyssMeshes.length <= 12);
 

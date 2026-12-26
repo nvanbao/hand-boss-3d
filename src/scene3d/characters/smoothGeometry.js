@@ -269,6 +269,40 @@ export function createSmoothBuilder() {
     pushRingGrid(rows, segW, false);
   }
 
+  function sail(rays, {
+    segU = 8,
+    segV = 12,
+    scallop = 0.19,
+    camber = 0.12,
+    colorBase = 0x160712,
+    colorEdge = 0x8f0d24,
+    energyValue = -1
+  } = {}) {
+    const a = new THREE.Vector3();
+    const b = new THREE.Vector3();
+    const p = new THREE.Vector3();
+    const c = new THREE.Color();
+    for (let panel = 0; panel < rays.length - 1; panel++) {
+      const rows = [];
+      for (let i = 0; i <= segV; i++) {
+        const v = i / segV;
+        rows.push(positions.length / 3);
+        for (let j = 0; j <= segU; j++) {
+          const u = j / segU;
+          const arch = Math.sin(u * Math.PI);
+          const r = 0.015 + 0.985 * v - scallop * arch * (v ** 4);
+          rays[panel].getPoint(r, a);
+          rays[panel + 1].getPoint(r, b);
+          p.lerpVectors(a, b, u);
+          p.z -= camber * arch * Math.sin(r * Math.PI);
+          lerpColor(c, colorBase, colorEdge, Math.min(1, 0.04 + 0.72 * (v ** 2.6) + 0.12 * arch));
+          pushVertex(p.x, p.y, p.z, c, energyValue, u, v);
+        }
+      }
+      pushRingGrid(rows, segU, false);
+    }
+  }
+
   function build() {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -281,7 +315,7 @@ export function createSmoothBuilder() {
     return geometry;
   }
 
-  return { tube, orb, feather, ribbon, build };
+  return { tube, orb, feather, ribbon, sail, build };
 }
 
 export function smoothMesh(parent, material, sculpt, name = 'smooth-part') {
