@@ -1,19 +1,18 @@
 import * as THREE from 'three';
 
 /**
- * Dedicated Naruto-Style Perfect Susanoo Chakra-Flame Shader for Viêm Thần.
- * - Creates the unmistakable anime "solidified translucent fiery chakra armor" look:
- *   deep dark volcanic-ruby inner glass core (crisp readable Tengu face, ribcage & samurai Sode plates)
- *   + blazing incandescent vermilion/orange-gold Fresnel chakra rim & rising fire turbulence!
- * - Optional GPU soft-body flame wave (waveAmp > 0) for billowing chakra hair, Tengu wings & aura cloak.
+ * High-contrast Anime Susanoo Chakra-Armor Shader (zero milky peach washout!).
+ * - Deep obsidian-crimson solid interior core so every samurai plate, rib & Tengu mask plane reads sharp & sculpted.
+ * - Razor-thin incandescent ruby-vermilion Fresnel chakra rim (pow 3.2) outlining armor silhouettes only.
+ * - Rising anime chakra flame lines & dark metallic lacquer highlights for true Naruto Perfect Susanoo presence.
  */
 export function createSusanooMaterial(options = {}) {
   const {
-    coreHex = 0x2a050c,
-    chakraHex = 0xff3b18,
-    rimHex = 0xffb338,
-    strength = 1.85,
-    finish = 1, // 0: chakra bone/rib, 1: samurai chakra armor, 2: blazing flame plume/wing
+    coreHex = 0x100208,
+    chakraHex = 0xc91224,
+    rimHex = 0xff4c18,
+    strength = 1.4,
+    finish = 1, // 0: exposed chakra ribs, 1: samurai armor plates, 2: wing/flame chakra plume
     waveAmp = 0.0,
     waveFreq = 3.2,
     waveSpeed = 4.6,
@@ -80,16 +79,16 @@ export function createSusanooMaterial(options = {}) {
 
         if (uWaveAmp > 0.0001) {
           float spd = 1.0 + uMotion * 0.55;
-          float amp = uWaveAmp * (1.0 + uMotion * 0.8) * flex;
+          float amp = uWaveAmp * (1.0 + uMotion * 0.72) * flex;
           float ph = span * uWaveFreq - uTime * uWaveSpeed * spd + uPhase;
           float w1 = sin(ph);
-          float w2 = cos(ph * 1.85 + uv.x * 3.14159) * 0.36;
+          float w2 = cos(ph * 1.8 + uv.x * 3.14159) * 0.34;
           pos += vec3(
             uFlutterAxis.x * (w1 + w2) * amp,
-            uFlutterAxis.y * abs(sin(ph * 1.25)) * amp * 0.85,
-            uFlutterAxis.z * cos(ph * 0.95) * amp
+            uFlutterAxis.y * abs(sin(ph * 1.2)) * amp * 0.78,
+            uFlutterAxis.z * cos(ph * 0.92) * amp
           );
-          float slope = cos(ph) * amp * 0.45;
+          float slope = cos(ph) * amp * 0.42;
           norm = normalize(norm + vec3(-uFlutterAxis.x * slope, 0.0, -uFlutterAxis.z * slope * 0.5));
         }
 
@@ -122,56 +121,67 @@ export function createSusanooMaterial(options = {}) {
         vec3 N = normalize(vWorldNormal);
         if (!gl_FrontFacing) N = -N;
         vec3 V = normalize(cameraPosition - vWorldPos);
-        vec3 key = normalize(vec3(-0.48, 0.82, 0.62));
+        vec3 key = normalize(vec3(-0.52, 0.84, 0.58));
         vec3 H = normalize(key + V);
 
         float ndv = clamp(dot(N, V), 0.0, 1.0);
-        float fresnel = pow(1.0 - ndv, 1.75);
-        float sharpRim = pow(1.0 - ndv, 4.2);
-        float ndl = clamp(dot(N, key) * 0.5 + 0.5, 0.0, 1.0);
+        // Tight sharp Fresnel -> razor chakra outline, dark solid samurai armor face!
+        float fresnel = pow(1.0 - ndv, 3.15);
+        float edgeHot = pow(1.0 - ndv, 5.2);
+        float ndl = smoothstep(-0.22, 0.95, dot(N, key));
+        float ao = mix(0.24, 1.0, smoothstep(-0.8, 0.62, N.y));
 
-        // Rising animated Susanoo chakra-flame tongues across the entire giant avatar!
-        float f1 = sin(vWorldPos.y * 5.2 - uTime * 7.2 + sin(vWorldPos.x * 4.4 + vWorldPos.z * 3.8) * 1.6);
-        float f2 = sin(vWorldPos.y * 10.5 - uTime * 11.4 - vWorldPos.x * 6.2 + vWorldPos.z * 5.1);
-        float flameFlow = smoothstep(-0.25, 0.92, f1 * 0.65 + f2 * 0.35);
+        // Vertical rising chakra flame wisps flowing along silhouette edges only.
+        float f1 = sin(vWorldPos.y * 5.0 - uTime * 6.8 + sin(vWorldPos.x * 4.2 + vWorldPos.z * 3.8) * 1.4);
+        float f2 = sin(vWorldPos.y * 9.8 - uTime * 10.6 - vWorldPos.x * 5.8);
+        float flameFlow = smoothstep(-0.15, 0.92, f1 * 0.65 + f2 * 0.35);
 
-        // Translucent-look X-Ray chakra body: dark ruby glass center -> blazing orange-gold silhouette edges!
-        vec3 innerGlass = mix(uCore, vPaint * (0.48 + 0.55 * ndl), 0.62);
-        vec3 chakraEdge = mix(accent, secondary, clamp(fresnel * 0.8 + flameFlow * 0.35, 0.0, 1.0));
+        // Deep ruby-obsidian lacquer plate lighting (NO peach washout!).
+        vec3 plateBase = mix(uCore, vPaint, 0.72) * (0.14 + 0.82 * ndl) * ao;
+        vec3 specTint = mix(accent, secondary, 0.45);
+        float spec = pow(max(dot(N, H), 0.0), 68.0);
 
-        // Samurai armor plate lamellae lines & chakra weave
-        float lamellae = smoothstep(0.68, 0.96, sin(vLocalPos.y * 30.0 + vLocalPos.x * 4.0));
-        float spec = pow(max(dot(N, H), 0.0), 46.0);
-
-        vec3 col = innerGlass;
-        if (uFinish > 1.5) {
-          // Blazing chakra flame plumes / Tengu wings / hair wisps
-          col = mix(innerGlass * 0.72 + accent * 0.35, chakraEdge * 1.18, clamp(0.28 + fresnel * 0.78 + flameFlow * 0.22, 0.0, 1.0));
-          col += secondary * sharpRim * 0.62;
+        vec3 col = plateBase;
+        if (vEnergy < -0.5) {
+          // Dark crimson chakra-bat wing membrane with glowing ember veins (solid sculpted look!)
+          float u = min(vUv.x, 1.0 - vUv.x);
+          float v = vUv.y;
+          float rib = sin(3.14159 * vUv.x);
+          float veinWave = abs(sin(18.0 * (v - 0.35 * u) + 1.5 * sin(5.0 * u + v * 4.0)));
+          float vein = (1.0 - smoothstep(0.0, 0.14 + fwidth(veinWave), veinWave)) * (1.0 - smoothstep(0.05, 0.55, u));
+          col = mix(vec3(0.045, 0.004, 0.012), accent * 0.42, 0.25 + 0.55 * v * v) * (0.35 + 0.65 * rib);
+          col += secondary * (vein * 0.32 + smoothstep(0.76, 1.0, v) * 0.42 + flameFlow * v * 0.14);
+        } else if (uFinish > 1.5) {
+          // Flame plumes / chakra hair wisps: dark cherry base -> crisp vermilion-gold rim
+          col = mix(plateBase * 0.85, accent * 0.82, clamp(0.18 + vUv.y * 0.45 + fresnel * 0.52, 0.0, 0.9));
+          col += secondary * (edgeHot * 0.95 + vUv.y * vUv.y * flameFlow * 0.34);
         } else if (uFinish < 0.5) {
-          // Exposed glowing Susanoo chakra ribs & skeletal muscle core
-          col = mix(innerGlass, accent * 1.05, 0.32 + fresnel * 0.68);
-          col += secondary * (pow(1.0 - ndv, 2.3) * 0.82 + flameFlow * 0.24);
+          // Glowing exposed Susanoo ribcage (rich ruby crimson, NOT hot-dog peach!)
+          col = mix(vec3(0.08, 0.006, 0.016), accent * 0.78, 0.26 + 0.62 * fresnel);
+          col += secondary * (pow(1.0 - ndv, 2.8) * 0.68 + flameFlow * 0.18);
         } else {
-          // Layered Tengu Samurai Chakra Armor (Sode shoulder plates, Kabuto mask, Kusazuri tassets)
-          col = mix(innerGlass, chakraEdge * 1.15, clamp(fresnel * 0.86 + flameFlow * 0.14, 0.0, 0.92));
-          col += mix(accent, secondary, 0.5) * lamellae * (0.14 + 0.24 * fresnel);
-          col += secondary * spec * 0.38;
-          col += vec3(1.0, 0.86, 0.54) * sharpRim * (0.48 + 0.32 * uMotion);
+          // Solid layered Samurai Tengu Armor (Sode shields, Kusazuri skirt, Kabuto mask)
+          // Subtle horizontal armor lamellae seam (very restrained — zero ladder stripes!)
+          float band = smoothstep(0.88, 0.98, sin(vLocalPos.y * 24.0));
+          col += accent * fresnel * (0.95 + 0.28 * flameFlow);
+          col += secondary * (edgeHot * 0.8 + spec * 0.46);
+          col += mix(accent, secondary, 0.3) * band * (0.04 + 0.1 * fresnel);
+          // Crisp golden/vermilion energy strictly on marked trim vertices (eyes, blade edge, Magatama)
+          float eMask = smoothstep(0.32, 0.95, vEnergy);
+          vec3 edgeGlow = mix(accent, secondary, smoothstep(0.55, 1.0, vEnergy));
+          col = mix(col, edgeGlow * (0.85 + 0.25 * strength), eMask * 0.78);
         }
 
-        // White-hot chakra runes, Totsuka Odachi core, Yasaka Magatama beads & Tengu eyes!
-        float pulse = 0.88 + 0.12 * sin(uTime * 6.2 - vWorldPos.y * 3.0);
-        vec3 hotChakra = mix(accent, vec3(1.0, 0.94, 0.68), clamp(vEnergy * 0.9, 0.0, 1.0));
-        col = mix(col, hotChakra * (0.95 + 0.38 * strength) * pulse, clamp(vEnergy * 0.9, 0.0, 1.0));
+        if (vEnergy >= 0.0 && uFinish != 1.0) {
+          float eMask = smoothstep(0.38, 0.98, vEnergy);
+          col = mix(col, mix(accent, secondary, 0.55) * 1.15, eMask * 0.72);
+        }
 
-        // Surge boost on attack motion or awakening
-        col += accent * flameFlow * (0.16 + 0.28 * uMotion + 0.24 * awakening) * (0.35 + fresnel);
-
+        col += accent * flameFlow * (0.08 + 0.14 * uMotion + 0.12 * awakening) * fresnel;
         col *= exposure;
-        col += flash * vec3(0.5, 0.26, 0.14);
-        col /= 1.0 + 0.26 * col;
-        gl_FragColor = vec4(col, 1.0);
+        col += flash * vec3(0.45, 0.18, 0.08);
+        col = max(col, vec3(0.0));
+        gl_FragColor = vec4(col / (1.0 + 0.16 * col), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }

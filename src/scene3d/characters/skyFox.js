@@ -192,23 +192,18 @@ export function createSkyFox(scene) {
     }
   }, 'fox-armor');
 
-  // Floating celestial moon-spirit halo + 6 orbiting Kitsune Foxfire spirit orbs (Hồ Hỏa)!
-  const halo = joint(spine, 'fox-halo', 0, 1.08, -0.35);
-  const haloMesh = new THREE.Mesh(new THREE.TorusGeometry(1.48, 0.058, 12, 64), haloMat);
+  // Floating celestial moon-spirit halo tucked neatly behind the shoulders (clear of the lush tail fan).
+  const halo = joint(spine, 'fox-halo', 0, 1.02, -0.78);
+  const haloMesh = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.04, 10, 56), haloMat);
   halo.add(haloMesh);
-  const innerHalo = new THREE.Mesh(new THREE.TorusGeometry(1.16, 0.03, 10, 56), haloMat);
+  const innerHalo = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.022, 8, 48), haloMat);
   halo.add(innerHalo);
   smoothMesh(halo, metalMat, b => {
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
-      const cx = Math.cos(a) * 1.48;
-      const cy = Math.sin(a) * 1.48;
-      b.orb(cx, cy, 0.06, 0.14, 0.14, 0.14, i % 2 ? CYAN_CORE : GOLD, 0.96, 12, 8);
-      b.tube(
-        [[cx, cy, 0], [cx * 1.24, cy * 1.24, -0.05]],
-        [0.055, 0.006],
-        { radialSegs: 7, tubularSegs: 6, colorFn: () => GOLD, energyFn: t => 0.35 + 0.55 * t }
-      );
+      const cx = Math.cos(a) * 1.18;
+      const cy = Math.sin(a) * 1.18;
+      b.orb(cx, cy, 0.04, 0.095, 0.095, 0.095, i % 2 ? CYAN_CORE : GOLD, 0.9, 10, 8);
     }
   }, 'fox-halo-orbs');
 
@@ -269,20 +264,20 @@ export function createSkyFox(scene) {
         segL: 10,
         segW: 3
       });
-      // Flowing silky cheek whisker tufts.
+      // Soft downward-swept vulpine cheek fur ruffs hugging the jaw contour (NO stiff horizontal sticks!).
       for (let k = 0; k < 3; k++) {
         b.tube(
           [
-            [side * (0.34 + k * 0.04), -0.02 - k * 0.07, 0.24],
-            [side * (0.62 + k * 0.06), -0.1 - k * 0.09, -0.02],
-            [side * (0.86 + k * 0.08), -0.22 - k * 0.12, -0.4]
+            [side * (0.28 + k * 0.035), -0.04 - k * 0.065, 0.22 - k * 0.03],
+            [side * (0.4 + k * 0.05), -0.14 - k * 0.08, -0.02 - k * 0.04],
+            [side * (0.44 + k * 0.045), -0.24 - k * 0.09, -0.26 - k * 0.06]
           ],
-          [[0.095, 0.072], [0.078, 0.052], [0.01, 0.01]],
+          [[0.12, 0.09], [0.095, 0.065], [0.02, 0.015]],
           {
-            radialSegs: 8,
+            radialSegs: 10,
             tubularSegs: 12,
-            colorFn: t => lerpHex(FUR_LIGHT, CYAN_CORE, Math.pow(t, 1.8) * 0.72),
-            energyFn: t => Math.pow(t, 1.8) * 0.78
+            colorFn: t => lerpHex(FUR_LIGHT, FUR_SOFT, t * 0.72),
+            energyFn: t => t * 0.08
           }
         );
       }
@@ -331,143 +326,158 @@ export function createSkyFox(scene) {
     }
   }, 'fox-head-crown');
 
-  // Four TRUE 2-JOINT ARTICULATED athletic canine legs (blended shoulder/haunch -> bent elbow/hock -> slender paw).
+  // Four TRUE 2-JOINT ARTICULATED natural canine legs (smooth blended shoulder/haunch -> feathered fetlock -> sculpted vulpine paw).
   const feet = [];
   const strikes = [];
   for (const side of [-1, 1]) {
     for (const end of [-1, 1]) {
-      const upper = joint(spine, 'fox-leg', side * 0.34, end === 1 ? 0.22 : 0.18, end * 0.82);
-      const kneePos = end === 1 ? [side * 0.04, -0.66, -0.14] : [side * 0.03, -0.64, -0.26];
+      const upper = joint(spine, 'fox-leg', side * (end === 1 ? 0.31 : 0.29), end === 1 ? 0.26 : 0.22, end * 0.78);
+      const kneePos = end === 1 ? [side * 0.02, -0.62, -0.12] : [side * 0.02, -0.62, -0.22];
       const lower = joint(upper, 'fox-foreleg', kneePos[0], kneePos[1], kneePos[2]);
 
-      // Upper muscular shoulder-arm / rear thigh tapering gracefully from inside the torso into the joint
+      // Continuous muscular shoulder-arm / rear thigh blending organically into the elbow/hock (zero bulging ball joint!)
       smoothMesh(upper, furMat, b => {
-        b.orb(0, 0.04, 0, 0.25, 0.26, 0.28, end === 1 ? FUR_LIGHT : FUR_SOFT, 0.05, 14, 10);
         b.tube(
           [
-            [0, 0.08, 0.02],
-            [side * 0.04, -0.28, end === 1 ? -0.06 : 0.08],
+            [0, 0.18, end === 1 ? -0.04 : 0.08],
+            [0, 0.02, 0.0],
+            [side * 0.02, -0.28, end === 1 ? -0.06 : 0.09],
             kneePos
           ],
-          [[0.25, 0.29], [0.2, 0.22], [0.14, 0.15]],
+          [[0.29, 0.34], [0.26, 0.31], [0.19, 0.22], [0.135, 0.15]],
           {
-            radialSegs: 14,
-            tubularSegs: 16,
-            colorFn: t => lerpHex(FUR_LIGHT, FUR_SOFT, t),
-            energyFn: () => 0.04
+            radialSegs: 16,
+            tubularSegs: 20,
+            colorFn: t => lerpHex(FUR_LIGHT, FUR_SOFT, Math.pow(t, 0.9) * 0.65),
+            energyFn: () => 0.02
           }
         );
-        b.orb(kneePos[0], kneePos[1], kneePos[2], 0.14, 0.14, 0.15, FUR_SOFT, 0.06, 10, 8);
       }, 'fox-upper-limb');
 
-      // Lower foreleg / cannon bone + flexible ankle + velvety paw + spirit claws
+      // Sleek tapered digitigrade lower leg fading softly like an Arctic Fox into slate-charcoal paws + soft fur tufts!
       smoothMesh(lower, furMat, b => {
         b.tube(
           [
-            [0, 0.02, 0],
-            [0, -0.36, end === 1 ? 0.12 : 0.16],
-            [0, -0.78, end === 1 ? 0.18 : 0.22]
+            [0, 0.08, 0],
+            [0, -0.24, end === 1 ? 0.07 : 0.12],
+            [0, -0.58, end === 1 ? 0.14 : 0.19],
+            [0, -0.78, end === 1 ? 0.17 : 0.22],
+            [0, -0.84, end === 1 ? 0.28 : 0.32],
+            [0, -0.85, end === 1 ? 0.41 : 0.44]
           ],
-          [[0.14, 0.15], [0.115, 0.125], [0.11, 0.12]],
+          [[0.14, 0.15], [0.115, 0.125], [0.105, 0.115], [0.118, 0.125], [0.145, 0.1], [0.082, 0.064]],
           {
-            radialSegs: 14,
-            tubularSegs: 16,
-            colorFn: t => lerpHex(FUR_SOFT, t > 0.55 ? FUR_DEEP : FUR_SHADE, Math.min(1, t * 1.15)),
-            energyFn: t => (t > 0.78 ? (t - 0.78) * 2.8 : 0.04)
+            radialSegs: 16,
+            tubularSegs: 24,
+            colorFn: t => {
+              if (t < 0.36) return lerpHex(FUR_LIGHT, FUR_SOFT, t / 0.36);
+              if (t < 0.72) return lerpHex(FUR_SOFT, FUR_SHADE, (t - 0.36) / 0.36);
+              return lerpHex(FUR_SHADE, FUR_DEEP, Math.min(1, (t - 0.72) / 0.28));
+            },
+            energyFn: () => 0.02
           }
         );
-        b.orb(0, -0.84, end === 1 ? 0.28 : 0.3, 0.17, 0.1, 0.24, FUR_SHADE, 0.12, 12, 8);
+        // Subtle swept-back fur tuft behind wrist/hock (organic fur feathering instead of metal bracelet!).
+        b.tube(
+          [
+            [0, -0.02, -0.04],
+            [0, -0.22, -0.14],
+            [0, -0.44, -0.19]
+          ],
+          [[0.07, 0.06], [0.055, 0.045], [0.014, 0.012]],
+          { radialSegs: 8, tubularSegs: 10, colorFn: t => lerpHex(FUR_SOFT, FUR_SHADE, t), energyFn: () => 0.02 }
+        );
       }, 'fox-lower-limb');
 
+      // Subtle dark obsidian sculpted claws nestled tightly beneath paw toes (NO glowing jelly-beans or anklet rings!).
       smoothMesh(lower, metalMat, b => {
-        const az = end === 1 ? 0.17 : 0.2;
-        b.tube(
-          [[-0.12, -0.66, az], [0, -0.66, az + 0.13], [0.12, -0.66, az], [0, -0.66, az - 0.12], [-0.12, -0.66, az]],
-          [0.032, 0.038, 0.038, 0.032, 0.032],
-          { radialSegs: 8, tubularSegs: 16, colorFn: () => GOLD, energyFn: () => 0.4, capStart: false, capEnd: false }
-        );
-        for (const ox of [-0.085, 0, 0.085]) {
-          b.orb(ox, -0.86, (end === 1 ? 0.45 : 0.47), 0.035, 0.035, 0.085, CYAN_CORE, 0.9, 8, 6);
+        const pawZ = end === 1 ? 0.39 : 0.42;
+        for (const ox of [-0.048, 0, 0.048]) {
+          b.tube(
+            [[ox, -0.85, pawZ - 0.02], [ox * 1.05, -0.87, pawZ + 0.06], [ox * 1.08, -0.89, pawZ + 0.09]],
+            [0.022, 0.016, 0.005],
+            { radialSegs: 7, tubularSegs: 6, colorFn: () => INK_NOSE, energyFn: () => 0.04 }
+          );
         }
       }, 'fox-limb-armor');
 
-      if (end === 1) strikes.push(joint(lower, 'claw-strike', 0, -0.86, 0.52));
+      if (end === 1) strikes.push(joint(lower, 'claw-strike', 0, -0.86, 0.48));
       feet.push({ upper, lower, side, end });
     }
   }
 
-  // Seven SILKY, SMOOTH, 2-JOINT ARTICULATED CALLIGRAPHY-BRUSH KITSUNE TAILS (zero jagged coral spikes!).
+  // Seven LUSH, BILLOWING, S-CURVED PLUSH KITSUNE TAILS (fat rounded teardrop plumes fanning low & gracefully — zero cactus spikes!).
   const tails = [];
   for (let i = -3; i <= 3; i++) {
-    const tail = joint(spine, 'comet-tail', i * 0.085, 0.26, -0.94);
-    const arcBoost = 1 - Math.abs(i) * 0.042;
-    const midPos = [0, 1.48 * arcBoost, -1.12];
+    const absI = Math.abs(i);
+    const tail = joint(spine, 'comet-tail', i * 0.09, 0.24 - absI * 0.02, -0.96);
+    const arcBoost = 1 - absI * 0.06;
+    const sweepOut = i * 0.12;
+    const midPos = [sweepOut, 0.68 * arcBoost, -1.36 * arcBoost];
     const tailTip = joint(tail, 'comet-tail-tip', midPos[0], midPos[1], midPos[2]);
 
-    const tailMat = createSoftPlumeMaterial(0x46f6ff, 0x8d88ff, 1.76, {
+    const tailMat = createSoftPlumeMaterial(0x7beeff, 0x7c86d8, 1.48, {
       finish: 'fur',
-      waveAmp: 0.17,
-      waveFreq: 2.15,
-      waveSpeed: 2.65 + Math.abs(i) * 0.12,
-      phaseOffset: i * 0.88,
+      waveAmp: 0.19,
+      waveFreq: 2.0,
+      waveSpeed: 2.5 + absI * 0.12,
+      phaseOffset: i * 0.92,
       waveByDistance: 1.0,
-      waveScale: 2.4,
-      flutterAxis: [1.0, 0.22, 0.34]
+      waveScale: 2.6,
+      flutterAxis: [1.0, 0.24, 0.36]
     });
 
-    // Lower half of tail: smooth swelling velvet plume rising from hips
+    // Lower half: thick velvety fur emerging seamlessly from pelvis, arcing back & slightly upward in a relaxed S-curve.
     smoothMesh(tail, tailMat, b => {
       b.tube(
         [
-          [0, 0, 0],
-          [0, 0.42 * arcBoost, -0.58],
-          [0, 0.96 * arcBoost, -0.98],
+          [0, 0, 0.04],
+          [sweepOut * 0.25, 0.08, -0.44 * arcBoost],
+          [sweepOut * 0.68, 0.36 * arcBoost, -0.98 * arcBoost],
           midPos
         ],
         [
-          [0.12, 0.12],
-          [0.29, 0.27],
-          [0.44, 0.4],
-          [0.42, 0.38]
+          [0.14, 0.14],
+          [0.32, 0.3],
+          [0.48, 0.44],
+          [0.5, 0.46]
         ],
         {
           radialSegs: 20,
-          tubularSegs: 24,
-          ridgeAmp: 0.018,
-          ridgeCount: 5,
-          colorFn: t => lerpHex(FUR_SHADE, FUR_LIGHT, Math.min(1, t * 1.2)),
-          energyFn: t => 0.04 + 0.14 * t
+          tubularSegs: 22,
+          colorFn: t => lerpHex(FUR_SHADE, FUR_LIGHT, Math.min(1, t * 1.15)),
+          energyFn: () => 0.02
         }
       );
     }, 'fox-tail-plume');
 
-    // Upper articulated half: graceful tapering brushstroke curling like silk in wind!
+    // Upper half: overlaps deeply inside lower plume to hide join seam & curls gently to a soft rounded tip!
     smoothMesh(tailTip, tailMat, b => {
       b.tube(
         [
-          [0, -0.06, 0.02],
-          [0, 0.74 * arcBoost, 0.04],
-          [0, 1.42 * arcBoost, 0.56],
-          [0, 1.88 * arcBoost, 0.98],
-          [0, 2.08 * arcBoost, 1.18]
+          [0, -0.22, 0.16],
+          [0, -0.02, 0.04],
+          [sweepOut * 0.25, 0.48 * arcBoost, -0.42 * arcBoost],
+          [sweepOut * 0.42, 0.96 * arcBoost, -0.44 * arcBoost],
+          [sweepOut * 0.36, 1.38 * arcBoost, -0.14 * arcBoost],
+          [sweepOut * 0.24, 1.56 * arcBoost, 0.18 * arcBoost]
         ],
         [
-          [0.42, 0.38],
-          [0.36, 0.33],
-          [0.22, 0.2],
-          [0.085, 0.08],
-          [0.008, 0.008]
+          [0.44, 0.4],
+          [0.5, 0.46],
+          [0.46, 0.42],
+          [0.34, 0.31],
+          [0.17, 0.16],
+          [0.04, 0.038]
         ],
         {
           radialSegs: 20,
-          tubularSegs: 28,
-          ridgeAmp: 0.015,
-          ridgeCount: 5,
+          tubularSegs: 26,
           colorFn: t => {
-            if (t < 0.45) return lerpHex(FUR_LIGHT, GOLD, Math.max(0, (t - 0.18) / 0.35));
-            return lerpHex(FUR_LIGHT, CYAN_CORE, Math.min(1, (t - 0.36) / 0.62));
+            if (t < 0.65) return lerpHex(FUR_LIGHT, 0xf5f9ff, t / 0.65);
+            return lerpHex(0xf5f9ff, CYAN_CORE, Math.min(1, (t - 0.65) / 0.35));
           },
-          energyFn: t => 0.16 + Math.pow(t, 1.45) * 0.82
+          energyFn: t => (t > 0.72 ? (t - 0.72) * 1.35 : 0.02)
         }
       );
     }, 'fox-tail-tip-plume');
@@ -497,20 +507,20 @@ export function createSkyFox(scene) {
 
       const motionPower = Math.min(1.5, hit * (isCataclysm ? 1.45 : isTailSpin ? 1.3 : 0.95));
       for (const { tail, tailTip, i, tailMat } of tails) {
-        const fanSpread = isCataclysm ? 0.44 : isTailSpin ? 0.41 : 0.34;
-        const baseWave = Math.sin(t * 2.2 + i * 0.7);
-        const tipLag = Math.sin(t * 2.2 - 0.95 + i * 0.7);
+        const fanSpread = isCataclysm ? 0.36 : isTailSpin ? 0.34 : 0.28;
+        const baseWave = Math.sin(t * 2.1 + i * 0.72);
+        const tipLag = Math.sin(t * 2.1 - 0.95 + i * 0.72);
         const tipCross = Math.cos(t * 1.85 - 0.8 + i * 0.55);
-        tail.rotation.z = -i * (fanSpread + hit * 0.065) + 0.075 * baseWave;
-        tail.rotation.x = -0.28 + 0.08 * Math.cos(t * 2.4 + i * 0.55) + (isCataclysm ? 0.26 : 0.12) * hit;
-        // True secondary follow-through wave lag on upper tail segment!
-        tailTip.rotation.z = 0.16 * tipLag + (isTailSpin ? hit * 0.28 : 0);
-        tailTip.rotation.x = 0.14 * tipCross + 0.22 * hit;
-        tailTip.rotation.y = 0.12 * tipLag;
+        tail.rotation.z = -i * (fanSpread + hit * 0.05) + 0.065 * baseWave;
+        tail.rotation.x = -0.14 + 0.06 * Math.cos(t * 2.2 + i * 0.55) + (isCataclysm ? 0.24 : 0.1) * hit;
+        // Gentle flowing follow-through lag on outer fluffy plumes.
+        tailTip.rotation.z = 0.14 * tipLag + (isTailSpin ? hit * 0.24 : 0);
+        tailTip.rotation.x = 0.12 * tipCross + 0.18 * hit;
+        tailTip.rotation.y = 0.1 * tipLag;
 
         tailMat.uniforms.uTime.value = t;
         tailMat.uniforms.uMotion.value = motionPower;
-        tailMat.uniforms.strength.value = 1.56 + hit * (final || isCataclysm ? 1.35 : 0.68);
+        tailMat.uniforms.strength.value = 1.42 + hit * (final || isCataclysm ? 1.0 : 0.52);
       }
 
       // Authentic articulated 2-joint canine leg poise & pounce!
