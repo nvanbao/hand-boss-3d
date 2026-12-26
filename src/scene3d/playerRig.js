@@ -43,7 +43,7 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
       aim.y+=pitch*.72;
     } else if (guard) aim.set(.883,.416,.068);
     else if (casting) aim.set(-.48,-.02,-.91);
-    else aim.set(-.92,-.35+.055*Math.sin(time*2.1),.24);
+    else aim.set(...(flame ? [-.36, .89, .2] : [-.92,-.35+.055*Math.sin(time*2.1),.24]));
     rotation.setFromUnitVectors(up,aim.normalize()).premultiply(grip);
     const activeBlade = flame ? halberd : sword;
     activeBlade.quaternion.slerp(rotation,1-Math.exp(-dt*(state==='slash' ? 42 : 15)));

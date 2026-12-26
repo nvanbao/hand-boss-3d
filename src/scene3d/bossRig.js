@@ -11,6 +11,7 @@ import { createEclipseHalo } from './characters/eclipseHalo.js';
 import { approach, addFooting, poseLegs } from './characters/stance.js';
 import { loadGLBModel } from './gltfModelLoader.js';
 import { createBossAuraVFX } from './bossAuraVFX.js';
+import { createBossTransformVFX } from './bossTransformVFX.js';
 
 const GLB_BOSS_FILES = {
   sand: '/models/thach-vuong.glb',
@@ -61,6 +62,7 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
   const fire = new THREE.Color(0xff234b);
   const molten = new THREE.Color(0xff890e);
   const auraVFX = createBossAuraVFX(group);
+  const transformVFX = createBossTransformVFX(scene, group);
   let state = 'idle', timer = 0, progress = 0, time = 0;
   let enraged = false, rage = 0, windup = 0;
   let baseScale = 2.45, transformTimer = 0, stageId = 'oni';
@@ -103,6 +105,7 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
     warning.scale.setScalar(1+.42*windup+.25*transform);
     warning.material.opacity = .388+windup*pulse*.61;
     auraVFX.update({ time, rage, windup: Math.max(windup, transform), fallen });
+    transformVFX.update(dt, time);
     if (activeGlb) {
       activeGlb.update(dt);
       activeGlb.play(fallen ? 'defeat' : stunned ? 'hit' : strike ? 'attack' : tell ? 'telegraph' : enraged ? 'enrage' : 'idle', { loop: !fallen && !strike });
@@ -206,6 +209,7 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       stageId = stage.id;
       group.userData.boss=stageId;
       auraVFX.setStage(stageId);
+      transformVFX.setStage(stageId);
       transformTimer = 0;
       group.userData.celestial = celestial;
       group.userData.dragon = stage.id==='frost';
@@ -236,7 +240,8 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       update(0);
     },
     previewAttack(){
-      transformTimer = 1.35;
+      transformTimer = 1.55;
+      transformVFX.trigger(1.55);
       timer=progress=0;
       preview=.93;
       state='telegraph';
@@ -244,6 +249,10 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
         stageId === 'void' ? 'eclipse' : stageId==='storm' ? 'tempest' :
         stageId === 'abyss' ? 'bloodmoon' : 'inferno';
       motion.prepare(move);
+    },
+    playIntro(){
+      transformTimer = 1.05;
+      transformVFX.trigger(1.05);
     },
     setState(next,seconds=0,kind='') {
       preview=0;
@@ -255,7 +264,10 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       if (next !== 'telegraph') progress = 0;
     },
     setEnraged(active) {
-      if (active && !enraged) transformTimer = 1.35;
+      if (active && !enraged) {
+        transformTimer = 1.55;
+        transformVFX.trigger(1.55);
+      }
       enraged = active;
     },
     setAdaptiveShield(active) { shield.visible = Boolean(active); },
