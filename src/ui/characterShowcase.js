@@ -187,7 +187,7 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     controls.querySelectorAll('[data-cycle]').forEach((button,i)=>{
       button.setAttribute('aria-label',(index ? 'Boss' : 'Nhân vật')+(i ? ' tiếp theo' : ' trước'));
     });
-    action.textContent = index ? 'Biến hình' : campaign.hero.id==='flame' ? 'Thử đao' : campaign.hero.id==='fox' ? 'Thử kiếm' : 'Thử nỏ';
+    action.textContent = index ? 'Biến hình' : campaign.hero.id==='flame' ? 'Thử kích' : campaign.hero.id==='fox' ? 'Thử kiếm' : 'Thử nỏ';
     action.setAttribute('aria-pressed','false');
     el.classList.toggle('show-boss',Boolean(index));
     el.querySelector('.intro-content').scrollTop=0;

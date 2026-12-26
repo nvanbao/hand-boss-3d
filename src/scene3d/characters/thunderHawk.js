@@ -223,110 +223,115 @@ export function createThunderHawk(scene) {
     }
   }, 'hawk-crest-plumes');
 
-  // Two colossal arched two-segment wings: HARD golden leading spars & spurs + SOFT fluttering barb feathers!
+  // Two seamless anatomical Bird-of-Prey Wings (continuous full-feathered airfoil from shoulder -> wrist -> soaring primary tips!).
   const wings = [];
   for (const side of [-1, 1]) {
-    const wing = joint(body, 'storm-wing', side * 0.42, 0.22, 0.08);
-    const fan = joint(wing, 'primary-feathers', side * 1.56, 0.56, -0.14);
+    const wing = joint(body, 'storm-wing', side * 0.36, 0.26, 0.12);
+    const fan = joint(wing, 'primary-feathers', side * 1.48, 0.38, -0.06);
 
+    // Subtle contoured golden wing-leading trim tucked cleanly INSIDE the upper covert plumage (zero bare pipe!)
     smoothMesh(wing, metalMat, b => {
-      // Sleek sculpted dark-obsidian & forged-gold wing blade spar (no chunky white pipe!).
       b.tube(
-        [[0, 0, 0.22], [side * 0.65, 0.34, 0.3], [side * 1.24, 0.52, 0.16], [side * 1.62, 0.56, -0.12]],
-        [[0.115, 0.13], [0.095, 0.11], [0.075, 0.085], [0.055, 0.065]],
-        { radialSegs: 12, tubularSegs: 20, colorFn: t => lerpHex(INDIGO_DEEP, GOLD, Math.pow(t, 0.65)), energyFn: t => 0.12 + t * 0.28 }
+        [[0, 0.02, 0.14], [side * 0.56, 0.24, 0.22], [side * 1.14, 0.36, 0.1], [side * 1.48, 0.38, -0.05]],
+        [[0.12, 0.12], [0.095, 0.095], [0.075, 0.075], [0.055, 0.055]],
+        { radialSegs: 10, tubularSegs: 18, colorFn: t => lerpHex(INDIGO_DEEP, GOLD, t * 0.85), energyFn: t => 0.1 + t * 0.25 }
       );
-      b.feather({
-        origin: [side * 0.12, 0.06, 0.24],
-        dir: [side * 0.92, 0.34, -0.18],
-        normal: [0, 0.9, 0.4],
-        length: 1.56,
-        width: 0.34,
-        arch: 0.14,
-        sweep: 0.08 * side,
-        camber: 0.05,
-        colorBase: GOLD,
-        colorTip: CYAN_BOLT,
-        energyBase: 0.16,
-        energyTip: 0.62,
-        segL: 14,
-        segW: 3
-      });
     }, 'hawk-wing-spar');
 
+    // FULL LUSH INNER WING PLUMAGE: broad shoulder cuff + 9 overlapping secondary feathers curving DOWN & BACK in the wing plane!
     smoothMesh(wing, featherMat, b => {
-      for (let i = 0; i < 6; i++) {
-        const u = i / 5;
+      b.orb(side * 0.24, 0.06, 0.04, 0.42, 0.3, 0.38, INDIGO_DEEP, 0.06, 14, 10);
+
+      for (let i = 0; i < 9; i++) {
+        const u = i / 8;
+        const ox = side * (0.1 + u * 1.38);
+        const oy = 0.04 + Math.sin(u * Math.PI * 0.68) * 0.36;
+        const oz = 0.12 - u * 0.18;
         b.feather({
-          origin: [side * (0.18 + u * 1.28), 0.08 + u * 0.42, 0.18 - u * 0.2],
-          dir: [side * (0.18 + u * 0.22), -0.06, -0.96],
-          normal: [0, 1, 0.15],
-          length: 1.62 + Math.sin(u * Math.PI) * 0.38,
-          width: 0.48,
-          arch: 0.16,
-          sweep: side * 0.18,
-          camber: 0.055,
+          origin: [ox, oy, oz],
+          dir: [side * (0.16 + u * 0.34), -0.68 - (1 - u) * 0.16, -0.62 - (1 - u) * 0.16],
+          normal: [0, 0.36, 0.93],
+          length: 1.72 + Math.sin(u * Math.PI) * 0.48,
+          width: 0.46,
+          arch: 0.18,
+          sweep: side * (0.16 + u * 0.14),
+          camber: 0.06,
           colorBase: i % 2 ? INDIGO_DEEP : INDIGO_MID,
-          colorTip: i % 2 ? VIOLET_LIGHT : CYAN_BOLT,
+          colorTip: i % 3 === 0 ? CYAN_BOLT : VIOLET_LIGHT,
           energyBase: 0.06,
-          energyTip: 0.68,
-          segL: 18,
+          energyTip: 0.72,
+          segL: 16,
           segW: 4
         });
       }
-      for (let i = 0; i < 5; i++) {
-        const u = i / 4;
+
+      for (let i = 0; i < 7; i++) {
+        const u = i / 6;
+        const ox = side * (0.14 + u * 1.28);
+        const oy = 0.1 + Math.sin(u * Math.PI * 0.65) * 0.32;
+        const oz = 0.18 - u * 0.16;
         b.feather({
-          origin: [side * (0.24 + u * 1.15), 0.14 + u * 0.36, 0.24 - u * 0.14],
-          dir: [side * (0.24 + u * 0.16), 0.02, -0.95],
-          normal: [0, 1, 0.15],
-          length: 0.96 + Math.sin(u * Math.PI) * 0.18,
+          origin: [ox, oy, oz],
+          dir: [side * (0.28 + u * 0.28), -0.42, -0.78],
+          normal: [0, 0.42, 0.9],
+          length: 1.04 + Math.sin(u * Math.PI) * 0.22,
           width: 0.38,
-          arch: 0.1,
-          sweep: side * 0.08,
-          camber: 0.04,
-          colorBase: GOLD,
-          colorTip: VIOLET_LIGHT,
-          energyBase: 0.18,
-          energyTip: 0.52,
-          segL: 14,
+          arch: 0.11,
+          sweep: side * 0.12,
+          camber: 0.045,
+          colorBase: i % 2 ? GOLD : INDIGO_MID,
+          colorTip: i % 2 ? VIOLET_LIGHT : CYAN_BOLT,
+          energyBase: 0.16,
+          energyTip: 0.56,
+          segL: 12,
           segW: 3
         });
       }
     }, 'hawk-inner-wing');
 
+    // Sleek golden feathered wrist-alula crest (replaces chunky robotic ball joint!)
     smoothMesh(fan, metalMat, b => {
-      b.orb(0, 0, 0.08, 0.24, 0.24, 0.17, GOLD, 0.44, 14, 10);
-      b.orb(0, 0, 0.19, 0.12, 0.12, 0.09, CYAN_BOLT, 1.0, 10, 8);
-      b.tube(
-        [[0, 0.06, 0.12], [side * 0.42, 0.44, 0.34], [side * 0.86, 0.72, 0.22]],
-        [0.095, 0.064, 0.008],
-        { radialSegs: 8, tubularSegs: 10, colorFn: t => lerpHex(GOLD, CYAN_BOLT, t), energyFn: t => 0.3 + 0.58 * t }
-      );
+      b.feather({
+        origin: [-side * 0.08, 0.02, 0.06],
+        dir: [side * 0.88, 0.42, 0.08],
+        normal: [0, 0.35, 0.93],
+        length: 0.92,
+        width: 0.26,
+        arch: 0.12,
+        sweep: side * 0.08,
+        camber: 0.05,
+        colorBase: GOLD,
+        colorTip: CYAN_BOLT,
+        energyBase: 0.22,
+        energyTip: 0.72,
+        segL: 12,
+        segW: 3
+      });
     }, 'hawk-wing-spur');
 
+    // OUTER WING: 10 sweeping tapered primary flight feathers aligned seamlessly with inner wing!
     smoothMesh(fan, featherMat, b => {
-      for (let i = 0; i < 9; i++) {
-        const t = i / 8;
-        const angle = 0.88 - t * 1.28;
+      for (let i = 0; i < 10; i++) {
+        const t = i / 9;
+        const angle = 0.54 - t * 1.42;
         const dx = Math.cos(angle) * side;
-        const dy = Math.sin(angle) * 0.85;
-        const dz = -0.22 - t * 0.42;
-        const length = 3.32 - t * 0.72;
+        const dy = Math.sin(angle) * 0.82 - t * 0.18;
+        const dz = -0.14 - t * 0.48;
+        const length = 3.15 - t * 0.92;
         b.feather({
-          origin: [0, 0, 0],
+          origin: [-side * 0.12 * t, -0.04 * t, -0.02 * t],
           dir: [dx, dy, dz],
-          normal: [0, 0.28, 0.96],
+          normal: [0, 0.36, 0.93],
           length,
-          width: 0.5 - t * 0.06,
-          arch: 0.32,
-          sweep: side * 0.18 * (1 - t),
-          camber: 0.065,
+          width: 0.46 - t * 0.06,
+          arch: 0.26,
+          sweep: side * 0.16 * (1 - t),
+          camber: 0.06,
           colorBase: i % 2 ? INDIGO_MID : INDIGO_DEEP,
           colorTip: i % 3 === 0 ? CYAN_BOLT : i % 2 ? VIOLET_LIGHT : GOLD,
           energyBase: 0.08,
-          energyTip: i % 2 ? 0.9 : 1.0,
-          segL: 22,
+          energyTip: i % 2 ? 0.88 : 0.98,
+          segL: 20,
           segW: 4
         });
       }
@@ -340,43 +345,53 @@ export function createThunderHawk(scene) {
     source,
     strikes: wings.map(({ fan }) => fan),
     pose(t, hit, final, distance, lead = 0, mode = 'idle') {
-      const beat = Math.sin(t * 4.8);
+      // Authentic majestic Eagle/Raptor wingbeat cycle:
+      // Downstroke spreads full airfoil & cups air; upstroke lifts inner arm while folding outer wrist with realistic lag!
+      const phase = t * 3.7;
+      const stroke = Math.sin(phase);
+      const liftPhase = Math.sin(phase - 1.05);
+      const wristLag = Math.sin(phase - 0.92);
       const isCrossSlash = mode === 'combo1' || mode === 'art2';
       const isSkyCall = mode === 'combo2' || mode === 'art3';
       const dive = hit * (final || isSkyCall ? 1.0 : isCrossSlash ? 0.72 : 0.48);
 
       body.position.set(
         0,
-        2.35 + Math.cos(t * 4.8) * 0.34 + (isSkyCall ? dive * 0.85 : -dive * 0.65),
-        dive * Math.min(2.8, distance * 0.48)
+        2.32 + liftPhase * 0.28 + (isSkyCall ? dive * 0.78 : -dive * 0.56),
+        dive * Math.min(2.6, distance * 0.45)
       );
       body.rotation.set(
-        0.1 + (isSkyCall ? -0.32 : 0.48) * dive,
+        0.12 + stroke * 0.06 + (isSkyCall ? -0.3 : 0.42) * dive,
         Math.max(0, 1 - t / 1.05) * 1.8 + (isCrossSlash ? Math.sin(hit * Math.PI) * 0.85 : 0),
-        0.12 * beat + (isCrossSlash ? lead * 0.36 * hit : 0)
+        0.05 * Math.cos(phase) + (isCrossSlash ? lead * 0.34 * hit : 0)
       );
-      head.rotation.x = -0.06 + (isSkyCall ? -0.35 : -0.2) * dive;
-      halo.rotation.z = t * (0.55 + hit * 1.0);
-      stormRing.rotation.z = -t * (0.88 + hit * 1.25);
+      head.rotation.x = -0.06 - stroke * 0.04 + (isSkyCall ? -0.3 : -0.18) * dive;
+      halo.rotation.z = t * (0.48 + hit * 0.95);
+      stormRing.rotation.z = -t * (0.78 + hit * 1.2);
 
       for (const { wing, fan, side } of wings) {
-        wing.rotation.z = side * (0.42 * beat + (isSkyCall ? 0.45 * hit : -0.24 * dive));
-        fan.rotation.z = side * (0.28 * Math.sin(t * 4.8 - 0.62) - 0.14);
+        const upLift = Math.max(0, stroke);
+        const downPush = Math.max(0, -stroke);
+        wing.rotation.z = side * (0.36 * stroke - 0.08 + (isSkyCall ? 0.42 * hit : -0.22 * dive));
+        wing.rotation.x = 0.24 * downPush - 0.28 * upLift;
+        fan.rotation.z = side * (0.38 * wristLag - 0.26 * upLift - 0.08);
+        fan.rotation.x = -0.22 * upLift + 0.14 * downPush;
+
         const cast = (side === lead || isCrossSlash || isSkyCall) ? hit : 0;
-        fan.rotation.y = side * (0.12 + 0.68 * dive - 0.68 * cast);
-        wing.rotation.y = -side * 0.52 * cast;
+        fan.rotation.y = side * (-0.12 + 0.32 * upLift + 0.58 * dive - 0.62 * cast);
+        wing.rotation.y = side * (-0.18 + 0.16 * stroke) - side * 0.44 * cast;
       }
 
-      const motionPower = Math.min(1.6, hit * (isSkyCall ? 1.5 : 1.1) + Math.abs(beat) * 0.25);
-      const str = 1.7 + 1.28 * hit;
+      const motionPower = Math.min(1.5, hit * (isSkyCall ? 1.45 : 1.05) + Math.abs(stroke) * 0.32);
+      const str = 1.65 + 1.22 * hit;
       for (const m of [bodyMat, featherMat, tailMat, metalMat]) {
         m.uniforms.uTime.value = t;
         m.uniforms.strength.value = str;
         m.uniforms.uMotion.value = motionPower;
       }
       haloMat.uniforms.uTime.value = t;
-      haloMat.uniforms.strength.value = 1.18 + hit * (final || isSkyCall ? 1.25 : 0.68);
-      auraSparks.update(t, Math.max(hit, final || isSkyCall ? 0.92 : 0.3));
+      haloMat.uniforms.strength.value = 1.15 + hit * (final || isSkyCall ? 1.2 : 0.62);
+      auraSparks.update(t, Math.max(hit, final || isSkyCall ? 0.9 : 0.28));
     }
   };
 }

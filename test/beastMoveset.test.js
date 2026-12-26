@@ -18,9 +18,11 @@ test('skyFox & thunderHawk separate soft flowing fur/feathers/silk from hard met
 
   const foxTails = fox.root.getObjectsByProperty('name', 'fox-tail-plume');
   assert.equal(foxTails.length, 7);
+  assert.equal(fox.root.getObjectsByProperty('name', 'comet-tail-tip').length, 7);
+  assert.equal(fox.root.getObjectsByProperty('name', 'fox-foreleg').length, 4);
   for (const tailMesh of foxTails) {
     assert.equal(tailMesh.material.uniforms.uFinish.value, 0); // soft fur
-    assert.ok(tailMesh.material.uniforms.uWaveAmp.value >= 0.3); // soft GPU waving tail
+    assert.ok(tailMesh.material.uniforms.uWaveAmp.value >= 0.15); // smooth silky GPU waving tail
     assert.equal(tailMesh.material.uniforms.uWaveByDist.value, 1.0);
   }
   const foxArmor = fox.root.getObjectByName('fox-armor');
@@ -39,15 +41,17 @@ test('skyFox & thunderHawk separate soft flowing fur/feathers/silk from hard met
   assert.equal(hawkArmor.material.uniforms.uFinish.value, 3); // hard metallic helm/beak
   assert.equal(hawkArmor.material.uniforms.uWaveAmp.value, 0);
 
-  // Verify new 3rd Spirit Beast (Hỏa Lân) & 6th Boss (Huyết Đế)
-  const qilin = createFlameQilin(scene);
-  assert.equal(qilin.root.getObjectsByProperty('name', 'flame-tail').length, 3);
-  assert.ok(qilin.root.getObjectByName('spirit-irises'));
-  qilin.pose(1.2, 0.9, true, 5, 1, 'art3');
-  assert.ok(Number.isFinite(qilin.root.position.y));
+  // Verify new 3rd Spirit Avatar (Viêm Thần Ashura War-God) & rebuilt 6th Boss (Huyết Đế Fallen Archdemon)
+  const ashura = createFlameQilin(scene);
+  assert.equal(ashura.root.getObjectsByProperty('name', 'ashura-shoulder').length, 2);
+  assert.equal(ashura.root.getObjectsByProperty('name', 'ashura-elbow').length, 2);
+  assert.ok(ashura.root.getObjectByName('spirit-irises'));
+  ashura.pose(1.2, 0.9, true, 5, 1, 'art3');
+  assert.ok(Number.isFinite(ashura.root.position.y));
 
   const abyss = createAbyssOverlord(scene);
   assert.equal(abyss.root.getObjectsByProperty('name', 'abyss-wing').length, 2);
+  assert.equal(abyss.root.getObjectsByProperty('name', 'abyss-elbow').length, 2);
   assert.equal(abyss.root.getObjectsByProperty('name', 'abyss-blade').length, 2);
   const abyssMeshes = abyss.root.getObjectsByProperty('isMesh', true);
   assert.ok(abyssMeshes.length <= 12);

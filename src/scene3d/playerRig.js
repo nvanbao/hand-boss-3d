@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createHuntHelms } from './characters/huntHelms.js';
 import { createThunderBow } from './characters/thunderBow.js';
+import { createFlameHalberd } from './characters/flameHalberd.js';
 import { weaponMotion } from './characters/weaponMotion.js';
 import { createFoxKnight } from './characters/foxKnight.js';
 import { createSwordTrail } from './characters/swordTrail.js';
@@ -17,6 +18,7 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
   const { torso,head,core,arms,legs,sword,scarf,wings,drones,material } = createFoxKnight(group);
   const setHelm = createHuntHelms(head,material);
   const bow=createThunderBow(arms[1].hand,material);
+  const halberd=createFlameHalberd(arms[0].hand,material);
   let hawk=false, flame=false, style=0, nextStyle=0, pitch=0;
   const ring = addFooting(group,.79,0x2fcfff);
   const trail = createSwordTrail(group,sword);
@@ -43,9 +45,9 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
     else if (casting) aim.set(-.48,-.02,-.91);
     else aim.set(-.92,-.35+.055*Math.sin(time*2.1),.24);
     rotation.setFromUnitVectors(up,aim.normalize()).premultiply(grip);
-    sword.quaternion.slerp(rotation,1-Math.exp(-dt*(state==='slash' ? 42 : 15)));
-    const bladeScaleY = flame ? 1.16 : 1;
-    sword.scale.set(flame ? 1.24 : 1, approach(sword.scale.y, casting ? .26 : bladeScaleY, 18, dt), flame ? 1.22 : 1);
+    const activeBlade = flame ? halberd : sword;
+    activeBlade.quaternion.slerp(rotation,1-Math.exp(-dt*(state==='slash' ? 42 : 15)));
+    activeBlade.scale.set(1, approach(activeBlade.scale.y, casting ? .28 : 1, 18, dt), 1);
   }
 
   function update(dt) {
@@ -179,7 +181,8 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
       flame = hero.id==='flame';
       group.userData.hero=hero.id;
       setHelm(hero.id);
-      sword.visible=!hawk;
+      sword.visible=!hawk && !flame;
+      halberd.visible=flame;
       bow.bow.visible=hawk;
       nextStyle=0;
       pitch=0;
