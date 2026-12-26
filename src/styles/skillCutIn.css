@@ -67,7 +67,7 @@
   animation: cutInSlide 0.92s cubic-bezier(0.14, 1, 0.28, 1) forwards;
 }
 .skill-cutin.active.is-transform .cutin-ribbon {
-  animation: cutInSlideTransform 1.45s cubic-bezier(0.14, 1, 0.28, 1) forwards;
+  animation: cutInSlideTransform 1.05s cubic-bezier(0.14, 1, 0.28, 1) forwards;
 }
 
 .cutin-speed {
@@ -140,7 +140,7 @@
 }
 
 @keyframes cutInFlash {
-  0% { opacity: 0.92; }
+  0% { opacity: 0.42; }
   100% { opacity: 0; }
 }
 @keyframes cutInLines {
@@ -270,7 +270,8 @@
   height: 100%;
   width: 100%;
   background: linear-gradient(90deg, var(--dock-sub), var(--dock-accent), #ffffff);
-  transition: width 120ms linear;
+  transform-origin: left;
+  transition: transform 120ms linear;
 }
 .beast-dock-time {
   font-family: var(--font-display);
@@ -293,8 +294,85 @@
   .beast-dock-info {
     min-width: clamp(4.2rem, 18dvw, 5.4rem);
   }
-  .cutin-ribbon {
-    gap: 0.6rem;
-    padding: 0.55rem 4%;
+}
+
+/* Keep the target and the dodge lanes visible during a combo. */
+.skill-cutin:not(.active), .beast-face-dock.hidden { display: none; }
+.skill-cutin.active:not(.is-transform),
+.calm-effects .skill-cutin.active {
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+.skill-cutin.active:not(.is-transform) .cutin-flash { display: none; }
+.skill-cutin.active:not(.is-transform) .cutin-ribbon,
+.calm-effects .skill-cutin.active .cutin-ribbon {
+  margin-top: clamp(3.6rem, 13dvh, 9rem);
+  width: fit-content;
+  max-width: 48%;
+  padding: .45rem 1.5rem .45rem 2%;
+  gap: .55rem;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 1.2rem) 100%, 0 100%);
+  animation: skillStamp .92s ease-out both;
+}
+.skill-cutin.active:not(.is-transform) .cutin-face,
+.calm-effects .skill-cutin.active .cutin-face {
+  width: clamp(2.1rem, 8vmin, 4rem);
+  filter: none;
+  animation: none;
+  transform: none;
+}
+.skill-cutin:not(.is-transform) .cutin-copy,
+.calm-effects .skill-cutin .cutin-copy { transform: none; }
+.skill-cutin:not(.is-transform) .cutin-title,
+.calm-effects .skill-cutin .cutin-title {
+  font-size: clamp(.84rem, 2.6vmin, 1.6rem);
+  line-height: 1.25;
+}
+.skill-cutin:not(.is-transform) .cutin-kicker,
+.calm-effects .skill-cutin .cutin-kicker {
+  font-size: clamp(.58rem, 1.2vmin, .76rem);
+  letter-spacing: .04rem;
+}
+.skill-cutin:not(.is-transform) .cutin-sub,
+.calm-effects .skill-cutin .cutin-sub { display: none; }
+@keyframes skillStamp {
+  0% { opacity: 0; transform: translateX(-25%); }
+  16%, 76% { opacity: 1; transform: translateX(0); }
+  100% { opacity: 0; transform: translateX(-8%); }
+}
+
+@media (orientation: portrait), (max-height: 31rem) {
+  .skill-cutin.active.is-transform {
+    align-items: flex-start;
+    justify-content: flex-start;
   }
+  .skill-cutin.active.is-transform .cutin-ribbon {
+    animation: skillStamp 1.05s ease-out both;
+    margin-top: clamp(3.6rem, 13dvh, 9rem);
+    padding: .38rem 2%;
+    gap: .45rem;
+    width: fit-content;
+    max-width: 54%;
+  }
+  .skill-cutin.active.is-transform .cutin-face {
+    width: clamp(2rem, 9vmin, 3.5rem);
+    filter: none;
+  }
+  .skill-cutin.is-transform .cutin-copy { transform: none; }
+  .skill-cutin.is-transform .cutin-kicker { font-size: .59rem; letter-spacing: .025rem; }
+  .skill-cutin.is-transform .cutin-title { font-size: clamp(.96rem,3.6vmin,1.38rem); line-height: 1.18; }
+  .skill-cutin .cutin-sub, .skill-cutin .cutin-flash { display: none; }
+  .skill-cutin.active:not(.is-transform) .cutin-ribbon {
+    padding: .38rem 1rem .38rem 2%;
+    max-width: 54%;
+  }
+}
+.calm-effects .skill-cutin.active .cutin-ribbon,
+.calm-effects .skill-cutin.active .cutin-face,
+.calm-effects .cutin-speed,
+.calm-effects .beast-face-dock.strike-flash,
+.calm-effects .beast-dock-aura,
+.calm-effects .beast-dock-portrait {
+  animation: none;
+  transform: none;
 }

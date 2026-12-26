@@ -73,5 +73,5 @@ export function createRealmWeather(scene,uniforms) {
   weather.name='realm-weather';
   weather.frustumCulled=false;
   scene.add(weather);
-  return {reduceQuality(){geometry.setDrawRange(0,420);}};
+  return {reduceQuality(reduced=true){geometry.setDrawRange(0,reduced ? 420 : seeds.length/3);}};
 }

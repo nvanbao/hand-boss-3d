@@ -80,22 +80,24 @@ export function createArmorMaterial(accent, exposure = 1) {
         vec3 nebulaHue = mix(vec3(0.14, 0.10, 0.42), mix(accent, vec3(0.56, 0.34, 1.0), 0.45), nebula);
         vec3 sky = vec3(0.13, 0.19, 0.34) * (0.78 + 0.45 * n.y);
         vec3 bounce = vec3(0.10, 0.08, 0.15) * (0.55 - 0.45 * n.y);
+        float lowerMist = 1.0-smoothstep(.08,1.25,vWorldPos.y);
+        vec3 color;
+        #ifndef RELIC
         float metallic = smoothstep(0.18, 0.65, max(vPaint.r, max(vPaint.g, vPaint.b)));
-        float lowerMist = smoothstep(1.25, 0.08, vWorldPos.y);
-        vec3 color = vPaint * (sky + bounce + vec3(1.04, 0.98, 0.94) * wrap + vec3(0.24, 0.28, 0.42) * fillLight) * ao;
+        color = vPaint * (sky + bounce + vec3(1.04, 0.98, 0.94) * wrap + vec3(0.24, 0.28, 0.42) * fillLight) * ao;
         vec3 specTint = mix(vec3(0.88, 0.94, 1.0), vPaint * 1.2 + vec3(0.32), metallic * 0.58);
         color += specTint * (sheen * 0.12 + spec * (0.24 + 0.22 * metallic));
         color = mix(color, nebulaHue * (0.58 + 0.72 * rim), clamp(lowerMist * 0.24 + rim * (0.20 + 0.24 * awakening), 0.0, 0.54));
         color += mix(vec3(0.32, 0.64, 1.0), accent, 0.68) * rim * (0.46 + 0.36 * awakening);
         color += vec3(0.92, 0.96, 1.0) * microRim * 0.28;
-        color += mix(accent, vec3(1.0), 0.6) * stars * (0.24 + 0.58 * rim + 0.72 * awakening);
-        #ifdef RELIC
+        color += mix(accent, vec3(1.0), 0.6) * stars * (0.08 + 0.32 * rim + 0.46 * awakening);
+        #else
           // Battle-forged obsidian alloy, molten gold inlays & intense elemental rim lighting.
           float gilt = smoothstep(.09,.43,vPaint.r-vPaint.b);
           float grain = fract(sin(dot(floor(localPoint*122.),vec3(17.13,61.7,35.9)))*693.17);
           float weave = sin(localPoint.y*184.+sin(localPoint.x*33.)*2.);
           vec3 metalTint = mix(vec3(.56,.78,1.),vec3(1.,.78,.36),gilt);
-          color = vPaint*(sky+bounce+vec3(1.08,.98,.92)*wrap+vec3(.20,.26,.38)*fillLight)*ao*(.95+.10*grain+.03*weave);
+          color = vPaint*(sky+bounce+vec3(1.08,.98,.92)*wrap+vec3(.20,.26,.38)*fillLight)*ao*(1.+(.062*(grain-.5)+.021*weave)*(1.-smoothstep(.002,.014,length(fwidth(localPoint)))));
           color += metalTint*(sheen*(.09+.18*gilt)+spec*(.20+.46*gilt)+rim*(.18+.26*gilt));
           color = mix(color, nebulaHue * (0.60 + 0.78 * rim), clamp(lowerMist * 0.22 + rim * (0.16 + 0.30 * awakening), 0.0, 0.58));
           // Menacing boss backlight halo around silhouette even in Phase 1
@@ -103,14 +105,14 @@ export function createArmorMaterial(accent, exposure = 1) {
           color += mix(accent, vec3(1.0), 0.58) * stars * (0.20 + 0.48 * rim + 0.95 * awakening);
           // Luminous arcane veins pulse subtly at idle and erupt fiercely in Phase 2!
           float etch=abs(sin(localPoint.y*28.+abs(localPoint.x)*13.+localPoint.z*5. - uTime*(0.9 + 1.8*awakening)));
-          float veins=1.-smoothstep(.018,.12,etch);
+          float veins=(1.-smoothstep(.018,.12,etch))*(1.-smoothstep(.1,.64,fwidth(etch)));
           float phaseScan=pow(.5+.5*sin(vWorldPos.y*3.2-uTime*5.2),9.)*(.12 + .88*awakening);
-          color+=accent*(veins*(.14+.42*awakening)+phaseScan*.58);
+          color+=accent*(veins*(.08+.38*awakening)+phaseScan*.42);
           color+=awakening*(accent*(rim*.78+.08)+metalTint*gilt*.24+nebulaHue*.18*nebula);
         #endif
         // White-hot glowing eyes, runes & weapon cores!
         vec3 hotCore = accent * (strength * 0.92) + vec3(0.18, 0.16, 0.14) * max(0.0, strength - 1.1);
-        color = mix(color, hotCore, vEnergy);
+        color = mix(color, hotCore, clamp(vEnergy,0.,1.));
         color *= exposure;
         color += vec3(0.42, 0.15, 0.08) * flash;
         color /= 1.0 + 0.26 * color;

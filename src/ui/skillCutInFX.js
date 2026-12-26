@@ -167,22 +167,20 @@ export function createSkillCutInFX(parentEl) {
       dock.classList.remove('strike-flash', 'hero-fox', 'hero-hawk');
       activeDockHero = '';
     },
-    triggerCutIn({ heroId = 'fox', tier = 3, skillName = 'THIÊN HỒ' } = {}) {
+    triggerCutIn({ heroId = 'fox', tier = 3, transform = false, skillName = 'THIÊN HỒ' } = {}) {
       const hero = heroId === 'hawk' ? 'hawk' : 'fox';
       const meta = HERO_PORTRAITS[hero];
-      const isTransform = tier >= 3;
+      const isTransform = transform && tier === 3;
       clearTimeout(cutInTimer);
 
       cutInFace.innerHTML = meta.svg;
       cutInKicker.textContent = isTransform
         ? meta.code
-        : `KỸ NĂNG ĐỘC BẢN · ẤN NỘ ${tier === 2 ? 'II' : 'I'}`;
+        : `ẤN NỘ ${['I', 'II', 'III'][tier - 1]} · ${meta.short}`;
       cutInTitle.textContent = String(skillName || meta.short).toUpperCase();
       cutInSub.textContent = isTransform
         ? 'BIẾN HÌNH LINH THÚ · SỨC MẠNH CỰC ĐẠI'
-        : tier === 2
-        ? 'PHÁ GIÁP · LIÊN HOÀN ĐÒN'
-        : 'BÙNG NỔ LINH LỰC';
+        : ['BÙNG NỔ LINH LỰC', 'PHÁ GIÁP · LIÊN HOÀN ĐÒN', 'TUYỆT KỸ LINH THÚ'][tier - 1];
 
       cutIn.classList.remove('active', 'is-transform', 'hero-fox', 'hero-hawk');
       void cutIn.offsetWidth;
@@ -196,7 +194,7 @@ export function createSkillCutInFX(parentEl) {
 
       cutInTimer = setTimeout(() => {
         cutIn.classList.remove('active', 'is-transform');
-      }, isTransform ? 1450 : 920);
+      }, isTransform ? 1050 : 920);
     },
     updateBeastDock({ active = false, heroId = 'fox', left = 0, duration = 120 } = {}) {
       if (!active) {
@@ -210,15 +208,19 @@ export function createSkillCutInFX(parentEl) {
       if (activeDockHero !== hero) {
         activeDockHero = hero;
         const meta = HERO_PORTRAITS[hero];
-        dockFace.innerHTML = meta.svg;
+        // The banner and the dock can share the screen. Keep gradient IDs distinct.
+        dockFace.innerHTML = meta.svg.replace(/(id="|url\(#)/g, '$1dock-');
         dockName.textContent = meta.short;
         dock.classList.remove('hero-fox', 'hero-hawk');
         dock.classList.add(`hero-${hero}`);
       }
       dock.classList.remove('hidden');
       const pct = Math.max(0, Math.min(100, (left / Math.max(1, duration)) * 100));
-      dockFill.style.width = `${pct.toFixed(1)}%`;
-      dockTime.textContent = `${Math.max(0, left).toFixed(1)}s`;
+      const time = `${Math.max(0, left).toFixed(1)}s`;
+      if (dockTime.textContent !== time) {
+        dockFill.style.transform = `scaleX(${pct / 100})`;
+        dockTime.textContent = time;
+      }
     },
     pulseStrike() {
       if (dock.classList.contains('hidden')) return;

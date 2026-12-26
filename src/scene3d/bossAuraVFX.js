@@ -54,12 +54,12 @@ export function createBossAuraVFX(parent) {
         float a = atan(vUv.y, vUv.x);
         float spin1 = a + uTime * (0.55 + uRage * 0.9);
         float spin2 = a - uTime * (0.85 + uRage * 1.1);
-        float outer = smoothstep(0.025, 0.0, abs(r - 0.88));
-        float inner = smoothstep(0.022, 0.0, abs(r - 0.62));
+        float outer = (1.-smoothstep(0.0,0.025,abs(r - 0.88)));
+        float inner = (1.-smoothstep(0.0,0.022,abs(r - 0.62)));
         float core = exp(-r * 3.4) * (0.32 + 0.35 * uRage + 0.45 * uWindup);
-        float runes = step(0.35, sin(spin1 * 18.0)) * smoothstep(0.075, 0.01, abs(r - 0.75));
-        float ticks = step(0.68, cos(spin2 * 24.0)) * smoothstep(0.04, 0.005, abs(r - 0.94));
-        float star = smoothstep(0.032, 0.0, abs(r - (0.48 + 0.12 * cos(spin2 * 6.0))));
+        float runes = step(0.35, sin(spin1 * 18.0)) * (1.-smoothstep(0.01,0.075,abs(r - 0.75)));
+        float ticks = step(0.68, cos(spin2 * 24.0)) * (1.-smoothstep(0.005,0.04,abs(r - 0.94)));
+        float star = (1.-smoothstep(0.0,0.032,abs(r - (0.48 + 0.12 * cos(spin2 * 6.0)))));
         float pulse = 0.78 + 0.22 * sin(uTime * 3.6 - r * 7.0);
         float mask = (outer * 0.9 + inner * 0.75 + runes * 0.65 + ticks * 0.7 + star * 0.5 + core) * pulse;
         vec3 col = mix(uPrimary, uSecondary, smoothstep(0.35, 0.92, r) * 0.7 + uRage * 0.3);
@@ -99,7 +99,7 @@ export function createBossAuraVFX(parent) {
         float a = atan(vUv.y, vUv.x);
         float rays = pow(0.5 + 0.5 * sin(a * 10.0 - uTime * (1.4 + uRage * 2.0) + sin(r * 6.0 - uTime * 2.2)), 3.0);
         float vortex = pow(0.5 + 0.5 * cos(a * 6.0 + r * 8.0 - uTime * 2.4), 2.5);
-        float halo = exp(-r * 2.75) * (0.5 + 0.36 * rays) + smoothstep(0.055, 0.0, abs(r - 0.56)) * (0.24 + 0.28 * vortex);
+        float halo = exp(-r * 2.75) * (0.5 + 0.36 * rays) + (1.-smoothstep(0.0,0.055,abs(r - 0.56))) * (0.24 + 0.28 * vortex);
         float fade = (1.0 - smoothstep(0.68, 1.0, r));
         vec3 col = mix(uPrimary, uSecondary, clamp(r * 0.85 + 0.25 * rays, 0.0, 1.0));
         float intensity = 0.30 + 0.34 * uRage + 0.40 * uWindup;
@@ -107,6 +107,7 @@ export function createBossAuraVFX(parent) {
       }
     `
   });
+  coronaMat.forceSinglePass=true;
   const corona = new THREE.Mesh(coronaGeo, coronaMat);
   corona.position.set(0, 1.48, -0.68);
   corona.renderOrder = -1;
@@ -160,7 +161,7 @@ export function createBossAuraVFX(parent) {
         vec2 c = gl_PointCoord * 2.0 - 1.0;
         float d = length(c);
         if (d > 1.0) discard;
-        float star = smoothstep(0.62, 0.0, abs(c.x) + abs(c.y));
+        float star = (1.-smoothstep(0.0,0.62,abs(c.x) + abs(c.y)));
         float halo = exp(-d * 2.8);
         vec3 col = mix(uPrimary, uSecondary, vMix);
         col = mix(col, vec3(1.0), star * 0.68);

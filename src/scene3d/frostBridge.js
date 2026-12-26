@@ -105,38 +105,7 @@ export function createFrostBridge(scene) {
   mesh.name = 'frost-bridge-crystals';
   group.add(mesh);
 
-  // 3 dải Cực Quang (Aurora Borealis) uốn lượn trên bầu trời
-  const auroras = [];
-  const auroraColors = [0x2dd4bf, 0x38bdf8, 0xa78bfa];
-  for (let i = 0; i < 3; i += 1) {
-    const ribbonGeo = new THREE.PlaneGeometry(54, 7.5, 24, 1);
-    const mat = new THREE.MeshBasicMaterial({
-      color: auroraColors[i],
-      transparent: true,
-      opacity: 0.28,
-      side: THREE.DoubleSide,
-      depthWrite: false
-    });
-    const ribbon = new THREE.Mesh(ribbonGeo, mat);
-    ribbon.position.set((i - 1) * 9, 16 + i * 2.8, -32 - i * 4);
-    ribbon.rotation.y = (i - 1) * 0.28;
-    group.add(ribbon);
-    auroras.push({ mesh: ribbon, geo: ribbonGeo, phase: i * 1.9 });
-  }
-
+  // The sky shader draws the aurora behind every spire.
   scene.add(group);
-
-  return {
-    group,
-    update(time) {
-      for (const a of auroras) {
-        const pos = a.geo.attributes.position;
-        for (let i = 0; i < pos.count; i += 1) {
-          const x = pos.getX(i);
-          pos.setZ(i, Math.sin(x * 0.14 + time * 0.9 + a.phase) * 3.8);
-        }
-        pos.needsUpdate = true;
-      }
-    }
-  };
+  return { group };
 }

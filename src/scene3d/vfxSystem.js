@@ -4,6 +4,12 @@ import { createSpiritClaws } from './spiritClaws.js';
 import { createSpiritForms } from './spiritForms.js';
 import { createDangerZones } from './dangerZones.js';
 import { createCombatParticles } from './combatParticles.js';
+import { createImpactWaves } from './impactWaves.js';
+import { createAegisShield } from './aegisShield.js';
+import { createLightningChannels } from './lightningChannels.js';
+import { createPlasmaBeam } from './plasmaBeam.js';
+import { createChargeVortex } from './chargeVortex.js';
+import { createEnergyBolts } from './energyBolts.js';
 import { createBeastSkillVFX } from './beastSkillVFX.js';
 
 /**
@@ -13,7 +19,7 @@ import { createBeastSkillVFX } from './beastSkillVFX.js';
  * - Ultimate: hạt năng lượng tụ lực theo chargeProgress (0..1) + chùm tia Laser 3D khổng lồ.
  * - Boss Attack: sóng xung kích / tia năng lượng đỏ lao về phía người chơi.
  */
-export function createVFXSystem(scene) {
+export function createVFXSystem(scene,lighting) {
   const claws=createSpiritClaws(scene);
   const particles = createCombatParticles(scene);
   const { spawnSparks, spawnTrailParticle } = particles;
@@ -23,26 +29,11 @@ export function createVFXSystem(scene) {
 
   // Beam Clash 3D meshes (tái sử dụng mỗi frame khi đọ chưởng)
   const clashGroup = new THREE.Group();
-  const unitCyl = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true);
-  unitCyl.rotateX(Math.PI / 2);
-  const playerBeam = new THREE.Mesh(
-    unitCyl,
-    new THREE.MeshBasicMaterial({
-      color: 0x22d3ee,
-      transparent: true,
-      opacity: 0.9,
-      side: THREE.DoubleSide
-    })
-  );
-  const bossBeam = new THREE.Mesh(
-    unitCyl,
-    new THREE.MeshBasicMaterial({
-      color: 0xf43f5e,
-      transparent: true,
-      opacity: 0.92,
-      side: THREE.DoubleSide
-    })
-  );
+  const playerBeam=createPlasmaBeam(clashGroup,0x22d3ee,0x773dff);
+  const bossBeam=createPlasmaBeam(clashGroup,0xff385b,0xff8914);
+  const laser=createPlasmaBeam(scene,0x76f7ff,0xb142ff);
+  const meetPos=new THREE.Vector3();
+  let clashTime=0, laserTime=0;
   const clashSphere = new THREE.Mesh(
     new THREE.SphereGeometry(0.95, 18, 18),
     new THREE.MeshBasicMaterial({
@@ -59,56 +50,16 @@ export function createVFXSystem(scene) {
       opacity: 0.85
     })
   );
-  clashGroup.add(playerBeam, bossBeam, clashSphere, clashHalo);
+  clashGroup.add(clashSphere, clashHalo);
   clashGroup.visible = false;
   scene.add(clashGroup);
 
-  // Quả cầu khiên lục giác 3D màu vàng dùng lại quanh người chơi
-  const shieldGroup = new THREE.Group();
-  const domeGeo = new THREE.IcosahedronGeometry(1.18, 1);
-  const domeFill = new THREE.Mesh(
-    domeGeo,
-    new THREE.MeshBasicMaterial({
-      color: 0xfbbf24,
-      transparent: true,
-      opacity: 0.22,
-      depthWrite: false
-    })
-  );
-  const domeWire = new THREE.LineSegments(
-    new THREE.WireframeGeometry(domeGeo),
-    new THREE.LineBasicMaterial({
-      color: 0xfef08a,
-      transparent: true,
-      opacity: 0.9
-    })
-  );
-  shieldGroup.add(domeFill);
-  shieldGroup.add(domeWire);
-  shieldGroup.visible = false;
-  scene.add(shieldGroup);
-
-  // Pool hạt tụ lực Ultimate (hút vào người chơi theo chargeProgress 0..1)
-  const CHARGE_COUNT = 22;
-  const chargeParticles = [];
-  const chargeGeo = new THREE.SphereGeometry(0.08, 6, 6);
-  for (let i = 0; i < CHARGE_COUNT; i += 1) {
-    const mat = new THREE.MeshBasicMaterial({
-      color: i % 2 === 0 ? 0xe879f9 : 0x22d3ee,
-      transparent: true,
-      opacity: 0
-    });
-    const mesh = new THREE.Mesh(chargeGeo, mat);
-    mesh.visible = false;
-    scene.add(mesh);
-    chargeParticles.push({
-      mesh,
-      mat,
-      angle: (i / CHARGE_COUNT) * Math.PI * 2,
-      heightOffset: (Math.random() - 0.5) * 2.2,
-      speed: 2.2 + Math.random() * 2.4
-    });
-  }
+  const shield=createAegisShield(scene);
+  const channels=createLightningChannels(scene);
+  const vortex = createChargeVortex(scene);
+  const waves = createImpactWaves(scene);
+  const bolts = createEnergyBolts(scene,effects,spawnTrailParticle);
+  const spawnRing = waves.ring;
 
   // Vòng trận đồ xoay dưới chân khi tụ lực Ultimate
   const summonMat = new THREE.MeshBasicMaterial({
@@ -125,99 +76,34 @@ export function createVFXSystem(scene) {
   summonCircle.visible = false;
   scene.add(summonCircle);
 
-  let shieldElapsed = 0;
-
-  function disposeMesh(mesh) {
-    scene.remove(mesh);
-    if (mesh.geometry) mesh.geometry.dispose();
-    if (mesh.material) {
-      if (Array.isArray(mesh.material)) mesh.material.forEach((m) => m.dispose());
-      else mesh.material.dispose();
-    }
-  }
-
-  function spawnRing(pos, color, maxScale = 4.2, duration = 0.42, flatOnFloor = false) {
-    const mesh = new THREE.Mesh(
-      new THREE.RingGeometry(0.45, 0.62, 32),
-      new THREE.MeshBasicMaterial({
-        color,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.95
-      })
-    );
-    mesh.position.copy(pos);
-    if (flatOnFloor) mesh.rotation.x = -Math.PI / 2;
-    scene.add(mesh);
-
-    let age = 0;
-    effects.push({
-      update(dt) {
-        age += dt;
-        const t = Math.min(1, age / duration);
-        mesh.scale.setScalar(0.5 + t * maxScale);
-        mesh.material.opacity = 1 - t;
-        if (t >= 1) {
-          disposeMesh(mesh);
-          return false;
-        }
-        return true;
-      }
-    });
-  }
-
-  function spawnBolt(from, to, color, radius, speed, withTrail, onHit) {
-    const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(radius, 14, 14),
-      new THREE.MeshBasicMaterial({ color })
-    );
-    mesh.position.copy(from);
-    scene.add(mesh);
-
-    const start = from.clone();
-    const end = to.clone();
-    const duration = Math.max(start.distanceTo(end), 0.1) / speed;
-    let age = 0;
-    let trailAcc = 0;
-
-    effects.push({
-      update(dt) {
-        age += dt;
-        const t = Math.min(1, age / duration);
-        mesh.position.lerpVectors(start, end, t);
-
-        if (withTrail) {
-          trailAcc += dt;
-          if (trailAcc >= 0.028) {
-            trailAcc = 0;
-            spawnTrailParticle(mesh.position, color);
-          }
-        }
-
-        if (t >= 1) {
-          disposeMesh(mesh);
-          spawnSparks(end, color, 10);
-          spawnRing(end, color, 2.3, 0.28);
-          if (typeof onHit === 'function') onHit();
-          return false;
-        }
-        return true;
-      }
+  function spawnBolt(from,to,color,radius,speed,withTrail,onHit) {
+    const duration = Math.max(from.distanceTo(to),.1)/speed;
+    bolts.launch(from,to,color,radius,duration,withTrail,end=>{
+      lighting?.strike(end,color,.52);
+      spawnSparks(end,color,10);
+      spawnRing(end,color,2.3,.28);
+      onHit?.();
     });
   }
 
   const beastVFX = createBeastSkillVFX({
-    scene,
-    effects,
+    drawLightning:channels.lightning,
+    drawZenithPillar:channels.pillar,
     claws,
     spawnSparks,
-    spawnTrailParticle,
+    drawArcSlash:waves.slash,
+    drawTiltedHalo:waves.halo,
+    drawCurvedOrb:bolts.curved,
     spawnRing,
-    spawnBolt,
-    disposeMesh
+    spawnBolt
   });
 
   return {
+    setReduced(on){
+      particles.setReduced(on);
+      waves.setReduced(on);
+      vortex.setReduced(on);
+    },
     spirits:createSpiritForms(scene),
     drawRealm:createRealmEffects(scene),
     realmCast(anchor,color) {
@@ -227,6 +113,7 @@ export function createVFXSystem(scene) {
     },
     spiritImpact(target,fox,final) {
       const color=fox ? 0xffae52 : 0xbf98ff;
+      lighting?.strike(target,color,final ? 1.2 : .63);
       spawnRing(target,color,final ? 6 : 2.5,.36);
       spawnSparks(target,color,final ? 27 : 10);
       if(final) spawnRing(target.clone().setY(.09),color,7,.51,true);
@@ -235,27 +122,9 @@ export function createVFXSystem(scene) {
       const fox=art.hero==='fox';
       const start=from.clone();
       if(art.tier===3){
-        // A forked lightning channel reaches from the eagle to the target.
-        const points=[];
-        for(const side of [-1,1]) for(let k=0;k<(side===1 ? 10 : 11);k++){
-          const u=side===1 ? 1-k/10 : k/10, point=start.clone().lerp(to,u);
-          const spread=Math.sin(Math.PI*u);
-          point.x+=spread*side*(.46+.28*Math.sin(13*k+index));
-          point.y+=spread*(.56*Math.sin(7*k+index));
-          points.push(point);
-        }
-        const wire=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),
-          46,index===art.hits.length-1 ? .126 : .064,5,false),
-          new THREE.MeshBasicMaterial({color:0x90ccff,transparent:true,depthWrite:false}));
-        scene.add(wire);
-        let age=0;
-        effects.push({update(dt){
-          age+=dt;
-          wire.material.opacity=Math.max(0,1-age/.27);
-          if(age<.27) return true;
-          disposeMesh(wire);
-          return false;
-        }});
+        const width=index===art.hits.length-1 ? .13 : .069;
+        channels.lightning(start,to,0x90ccff,width,.27,index);
+        channels.lightning(start,to,0xb587ff,width*.64,.24,index+4);
       }
       if(fox) start.add(new THREE.Vector3(index===1 ? 0 : index ? 1.8 : -1.8,1.4,0));
       else if(art.tier===2) start.copy(to).add(new THREE.Vector3(index%2 ? -1 : 1,6.6,.4));
@@ -263,37 +132,14 @@ export function createVFXSystem(scene) {
       spawnRing(start,color,1.74,.3);
       spawnBolt(start,to,color,art.tier===1 ? .26 : .19,Math.max(.1,start.distanceTo(to))/.22,true);
     },
-    setShieldActive(active, centerPos) {
-      shieldGroup.visible = active;
-      if (active && centerPos) {
-        shieldGroup.position.copy(centerPos);
-      }
-    },
+    setShieldActive:shield.set,
     updateChargeParticles(active, progress, targetPos) {
+      vortex.set(active,progress,targetPos);
       summonCircle.visible = active && progress > 0.01;
       if (summonCircle.visible) {
         summonCircle.position.set(targetPos.x, 0.04, targetPos.z);
-        summonCircle.rotation.z += 0.06 + progress * 0.14;
         summonCircle.scale.setScalar(0.65 + progress * 1.15);
         summonMat.opacity = 0.25 + progress * 0.65;
-      }
-
-      for (let i = 0; i < chargeParticles.length; i += 1) {
-        const p = chargeParticles[i];
-        if (!active || progress <= 0.01) {
-          p.mesh.visible = false;
-          continue;
-        }
-        p.mesh.visible = true;
-        p.angle += 0.08 * p.speed;
-        const radius = (1 - progress) * 2.8 + 0.35;
-        p.mesh.position.set(
-          targetPos.x + Math.cos(p.angle) * radius,
-          targetPos.y + p.heightOffset * (1 - progress * 0.75),
-          targetPos.z + Math.sin(p.angle) * radius
-        );
-        p.mat.opacity = 0.35 + progress * 0.65;
-        p.mesh.scale.setScalar(0.75 + progress * 1.15);
       }
     },
     spawnAttackBolt(from, to, onHit) {
@@ -317,6 +163,7 @@ export function createVFXSystem(scene) {
       }
     },
     spawnParryFlash(shieldPos, bossPos) {
+      lighting?.strike(shieldPos,0xffbe49);
       spawnRing(shieldPos, 0xfef08a, 5.4, 0.48);
       spawnRing(new THREE.Vector3(shieldPos.x, 0.05, shieldPos.z), 0xfbbf24, 9.5, 0.6, true);
       spawnSparks(shieldPos, 0xfbbf24, 22);
@@ -328,80 +175,13 @@ export function createVFXSystem(scene) {
       spawnSparks(shieldPos, 0xfef08a, 28);
       spawnBolt(shieldPos, bossPos, 0xfde047, 0.5, 25, true);
     },
-    spawnUltimateLaser(from, to) {
-      const dir = new THREE.Vector3().subVectors(to, from);
-      const len = dir.length();
-      const mid = new THREE.Vector3().addVectors(from, to).multiplyScalar(0.5);
-
-      // Lõi 1: trắng rực
-      const coreMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.42, 0.42, len, 14, 1, true).rotateX(Math.PI / 2),
-        new THREE.MeshBasicMaterial({
-          color: 0xffffff,
-          transparent: true,
-          opacity: 0.98
-        })
-      );
-      coreMesh.position.copy(mid);
-      coreMesh.lookAt(to);
-      scene.add(coreMesh);
-
-      // Lõi 2: tia cyan xoắn
-      const midMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.72, 0.72, len, 6, 1, true).rotateX(Math.PI / 2),
-        new THREE.MeshBasicMaterial({
-          color: 0x22d3ee,
-          wireframe: true,
-          transparent: true,
-          opacity: 0.85
-        })
-      );
-      midMesh.position.copy(mid);
-      midMesh.lookAt(to);
-      scene.add(midMesh);
-
-      // Lõi 3: hào quang tím neon
-      const auraMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.18, 1.18, len, 16, 1, true).rotateX(Math.PI / 2),
-        new THREE.MeshBasicMaterial({
-          color: 0xe879f9,
-          transparent: true,
-          opacity: 0.68,
-          side: THREE.DoubleSide
-        })
-      );
-      auraMesh.position.copy(mid);
-      auraMesh.lookAt(to);
-      scene.add(auraMesh);
-
-      spawnRing(from, 0x22d3ee, 4.2, 0.56);
-      spawnRing(to, 0xe879f9, 6.4, 0.72);
-      spawnSparks(to, 0xe879f9, 30);
-
-      let age = 0;
-      const duration = 0.78;
-      effects.push({
-        update(dt) {
-          age += dt;
-          const t = Math.min(1, age / duration);
-          const pulse = 1 + Math.sin(age * 42) * 0.14;
-          const fade = 1 - t * t;
-          coreMesh.scale.set(pulse * fade, pulse * fade, 1);
-          midMesh.scale.set(pulse * (1.1 - t * 0.3), pulse * (1.1 - t * 0.3), 1);
-          midMesh.rotation.z += dt * 12;
-          auraMesh.scale.set(pulse * (1.3 - t * 0.35), pulse * (1.3 - t * 0.35), 1);
-          coreMesh.material.opacity = fade;
-          midMesh.material.opacity = fade * 0.85;
-          auraMesh.material.opacity = fade * 0.7;
-          if (t >= 1) {
-            disposeMesh(coreMesh);
-            disposeMesh(midMesh);
-            disposeMesh(auraMesh);
-            return false;
-          }
-          return true;
-        }
-      });
+    spawnUltimateLaser(from,to) {
+      laserTime=.78;
+      laser.aim(from,to,1.36);
+      lighting?.strike(to,0x61dfff,1.2);
+      spawnRing(from,0x22d3ee,4.2,.56);
+      spawnRing(to,0xe879f9,6.4,.72);
+      spawnSparks(to,0xe879f9,30);
     },
     spawnMeteorStorm(bossPos, onHit) {
       for (let i = 0; i < 5; i += 1) {
@@ -443,86 +223,24 @@ export function createVFXSystem(scene) {
     spawnBossExplosion(pos) {
       spawnRing(pos, 0xf43f5e, 10.5, 0.85);
       spawnRing(new THREE.Vector3(pos.x, 0.08, pos.z), 0xfbbf24, 13.5, 0.95, true);
-      for (let i = 0; i < 42; i += 1) {
-        const mesh = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.16 + Math.random() * 0.22, 0),
-          new THREE.MeshBasicMaterial({
-            color: i % 3 === 0 ? 0xfbbf24 : i % 2 === 0 ? 0xf43f5e : 0xe879f9,
-            transparent: true,
-            opacity: 1
-          })
-        );
-        mesh.position.copy(pos);
-        const vel = new THREE.Vector3(
-          (Math.random() - 0.5) * 18,
-          Math.random() * 11 + 2,
-          (Math.random() - 0.5) * 18
-        );
-        scene.add(mesh);
-
-        let age = 0;
-        const life = 0.85 + Math.random() * 0.45;
-        effects.push({
-          update(dt) {
-            age += dt;
-            mesh.position.addScaledVector(vel, dt);
-            vel.y -= 12 * dt;
-            mesh.rotation.x += dt * 7;
-            mesh.rotation.y += dt * 6;
-            mesh.material.opacity = Math.max(0, 1 - age / life);
-            if (age >= life) {
-              disposeMesh(mesh);
-              return false;
-            }
-            return true;
-          }
-        });
-      }
+      lighting?.strike(pos,0xff8c39,1.4);
+      particles.explode(pos);
     },
     danger,
     spawnDash(pos) {
+      lighting?.strike(pos,0x42edc1,.72);
       spawnRing(new THREE.Vector3(pos.x,.06,pos.z),0x54ebce,2.4,.28,true);
       spawnSparks(pos,0x54ebce,8);
     },
     spawnBossAttack(from, zone, duration) {
-      const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.45, 14, 14),
-        new THREE.MeshBasicMaterial({ color: 0xf43f5e })
-      );
-      mesh.position.copy(from);
-      scene.add(mesh);
-
-      const start = from.clone();
-      const end = new THREE.Vector3(zone.x,1.25,zone.z);
-      let age = 0;
-      let trailAcc = 0;
-
-      const proj = {
-        mesh,
-        sliced: false,
-        update(dt) {
-          if (proj.sliced) return false;
-          age += dt;
-          const t = Math.min(1, age / duration);
-          mesh.position.lerpVectors(start, end, t);
-          trailAcc += dt;
-          if (trailAcc >= 0.03) {
-            trailAcc = 0;
-            spawnTrailParticle(mesh.position, 0xf43f5e);
-          }
-          if (t >= 1) {
-            disposeMesh(mesh);
-            spawnSparks(end, 0xf43f5e, 10);
-            spawnRing(end, 0xf43f5e, 2.3, 0.28);
-            const idx = bossProjectiles.indexOf(proj);
-            if (idx !== -1) bossProjectiles.splice(idx, 1);
-            return false;
-          }
-          return true;
-        }
-      };
-      bossProjectiles.push(proj);
-      effects.push(proj);
+      const target = new THREE.Vector3(zone.x,1.25,zone.z);
+      const shot=bolts.launch(from,target,0xff2844,.45,duration,true,(end,projectile)=>{
+        spawnSparks(end,0xf43f5e,10);
+        spawnRing(end,0xf43f5e,2.3,.28);
+        const index=bossProjectiles.indexOf(projectile);
+        if(index>=0) bossProjectiles.splice(index,1);
+      });
+      bossProjectiles.push(shot);
 
       spawnRing(
         new THREE.Vector3(from.x, 0.05, from.z),
@@ -533,41 +251,11 @@ export function createVFXSystem(scene) {
       );
     },
     spawnBladeContact(point,heavy) {
+      lighting?.strike(point,heavy ? 0xffc153 : 0x66f5ff,heavy ? 1 : .55);
       spawnSparks(point,heavy ? 0xffc153 : 0x66f5ff,heavy ? 22 : 11);
     },
     spawnSlashArc(from, to, angle = 0, color = 0x67e8f9, radius = 1.15) {
-      const mesh = new THREE.Mesh(
-        new THREE.TorusGeometry(radius, radius * 0.095, 10, 32, Math.PI * 0.94),
-        new THREE.MeshBasicMaterial({
-          color,
-          transparent: true,
-          opacity: 0.96
-        })
-      );
-      mesh.position.copy(from);
-      mesh.lookAt(to);
-      mesh.rotation.z = angle;
-      scene.add(mesh);
-
-      const start = from.clone();
-      const end = to.clone();
-      let age = 0;
-      const duration = 0.3;
-      effects.push({
-        update(dt) {
-          age += dt;
-          const t = Math.min(1, age / duration);
-          mesh.position.lerpVectors(start, end, t);
-          mesh.scale.setScalar(0.85 + t * 1.05);
-          mesh.material.opacity = 1 - t;
-          if (t >= 1) {
-            disposeMesh(mesh);
-            spawnSparks(end, color, 16);
-            return false;
-          }
-          return true;
-        }
-      });
+      waves.slash(from,to,color,angle,radius,.3);
     },
     spawnSpiritBasicAttack(from, to, beast, heavy, chain = 0, onHit) {
       beastVFX.spawnBasicCombo(from, to, beast, heavy, chain, onHit);
@@ -590,8 +278,7 @@ export function createVFXSystem(scene) {
         const proj = bossProjectiles[i];
         if (!proj.sliced) {
           proj.sliced = true;
-          const hitPos = proj.mesh.position.clone();
-          disposeMesh(proj.mesh);
+          const hitPos = proj.point;
           spawnRing(hitPos, 0xfef08a, 3.6, 0.36);
           spawnSparks(hitPos, 0x67e8f9, 18);
           slicedCount += 1;
@@ -604,37 +291,31 @@ export function createVFXSystem(scene) {
       clashGroup.visible = active;
       if (!active || !playerPos || !bossPos) return;
 
-      const meetPos = new THREE.Vector3().lerpVectors(playerPos, bossPos, balance);
-      const pulse = 1 + Math.sin(performance.now() * 0.03) * 0.16;
-
-      // Player beam
-      const pLen = Math.max(0.2, playerPos.distanceTo(meetPos));
-      playerBeam.position.copy(playerPos).lerp(meetPos, 0.5);
-      playerBeam.lookAt(meetPos);
-      playerBeam.scale.set(0.45 * pulse, 0.45 * pulse, pLen);
-
-      // Boss beam
-      const bLen = Math.max(0.2, bossPos.distanceTo(meetPos));
-      bossBeam.position.copy(bossPos).lerp(meetPos, 0.5);
-      bossBeam.lookAt(meetPos);
-      bossBeam.scale.set(0.5 * pulse, 0.5 * pulse, bLen);
+      meetPos.lerpVectors(playerPos,bossPos,balance);
+      const pulse=1+.09*Math.sin(clashTime*18);
+      playerBeam.aim(playerPos,meetPos,.97*pulse);
+      bossBeam.aim(bossPos,meetPos,1.08*pulse);
 
       // Điểm va chạm ở giữa
       clashSphere.position.copy(meetPos);
       clashSphere.scale.setScalar(0.85 * pulse);
       clashHalo.position.copy(meetPos);
-      clashHalo.rotation.z += 0.16;
-      clashHalo.rotation.y += 0.12;
       clashHalo.scale.setScalar(pulse);
     },
     update(dt) {
       claws.update(dt);
       danger.update(dt);
-      if (shieldGroup.visible) {
-        shieldElapsed += dt;
-        domeWire.rotation.y += dt * 1.1;
-        domeWire.rotation.x += dt * 0.5;
-        shieldGroup.scale.setScalar(1 + Math.sin(shieldElapsed * 8) * 0.04);
+      shield.update(dt);
+      if(laserTime>0){
+        laserTime=Math.max(0,laserTime-dt);
+        laser.update(dt,1-(1-laserTime/.78)**2);
+      }
+      if(clashGroup.visible) {
+        clashTime+=dt;
+        playerBeam.update(dt);
+        bossBeam.update(dt);
+        clashHalo.rotation.z+=dt*4.9;
+        clashHalo.rotation.y+=dt*3.6;
       }
 
       for (let i = effects.length - 1; i >= 0; i -= 1) {
@@ -642,6 +323,11 @@ export function createVFXSystem(scene) {
           effects.splice(i, 1);
         }
       }
+      bolts.flush();
+      channels.update(dt);
+      waves.update(dt);
+      vortex.update(dt);
+      if (summonCircle.visible) summonCircle.rotation.z+=dt*(2+summonMat.opacity*5);
       particles.update(dt);
     }
   };

@@ -168,7 +168,7 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     const model=spirits.start({tier:3,hero},playerRig.group);
     playerRig.group.visible=false;
     cameraFX.focusModel(model);
-    hud?.triggerSkillCutIn?.({ heroId: hero, tier: 3, skillName: arts[hero][2].name });
+    hud?.triggerSkillCutIn?.({ heroId: hero, tier: 3, transform: true, skillName: arts[hero][2].name });
     preview.textContent='Hoàn nguyên';
     preview.setAttribute('aria-pressed','true');
     number.textContent='Nộ III · 120 giây';

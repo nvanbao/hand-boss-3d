@@ -1,7 +1,6 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-const loader = new GLTFLoader();
+let loader;
 const availabilityCache = new Map();
 const assetCache = new Map();
 
@@ -51,6 +50,10 @@ export async function loadGLBModel(url, { parent, name = 'glb-actor', targetHeig
   let gltf = assetCache.get(url);
   if (!gltf) {
     try {
+      if (!loader) {
+        const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+        loader ??= new GLTFLoader();
+      }
       gltf = await loader.loadAsync(url);
       assetCache.set(url, gltf);
     } catch {

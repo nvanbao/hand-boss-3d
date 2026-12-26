@@ -33,11 +33,24 @@ export function addFooting(root, radius, color) {
   disc.rotation.x = -Math.PI/2;
   disc.position.y = .009;
   root.add(disc);
+  const contact = new THREE.PlaneGeometry(radius*1.21,radius*1.21);
+  const material = new THREE.ShaderMaterial({
+    transparent:true, depthWrite:false,
+    vertexShader:`
+      varying vec2 local;
+      void main(){
+        local=uv*2.-1.;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 local;
+      void main(){
+        float r=dot(local,local);
+        gl_FragColor=vec4(.007,.012,.032,.66*exp(-r*4.)*(1.-smoothstep(.61,1.,r)));
+      }`
+  });
   for (const side of [-1,1]) {
-    const shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(radius*.47,20),
-      new THREE.MeshBasicMaterial({color:0x030516,transparent:true,opacity:.78,depthWrite:false})
-    );
+    const shadow = new THREE.Mesh(contact,material);
     shadow.name = 'foot-shadow';
     shadow.position.set(side*radius*.44,.006,-side*.12);
     shadow.rotation.x = -Math.PI/2;
@@ -57,7 +70,7 @@ export function addFooting(root, radius, color) {
       varying vec2 vUv;
       void main() {
         float radius = length((vUv-.5)*2.);
-        gl_FragColor=vec4(.035,.013,.028,.48*(1.-smoothstep(.54,1.,radius)));
+        gl_FragColor=vec4(.035,.013,.028,.45*(1.-smoothstep(.08,1.,radius)));
       }`
   }));
   cast.name = 'cast-shadow';

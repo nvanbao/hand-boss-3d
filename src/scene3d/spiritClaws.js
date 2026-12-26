@@ -1,65 +1,80 @@
 import * as THREE from 'three';
 
-// A single reusable mesh traces all three talons from the leading paw.
-// The strike crosses the target on the damage frame, then tapers away.
+// Three curved marks travel as a single view-aligned mesh. The hit queue is
+// independent so a new visual sweep cannot erase a strike already in flight.
 export function createSpiritClaws(scene){
   const geometry=new THREE.BufferGeometry();
-  const steps=20;
-  const pos=new THREE.BufferAttribute(new Float32Array(3*(steps+1)*2*3),3);
-  pos.setUsage(THREE.DynamicDrawUsage);
-  const triangles=[];
-  for(let j=0;j<3;j++) for(let i=0;i<steps;i++){
-    const n=(j*(steps+1)+i)*2;
-    triangles.push(n,n+1,n+2,n+2,n+1,n+3);
+  const steps=28, vertices=[], indices=[];
+  for(let j=-1;j<=1;j++) for(let i=0;i<=steps;i++){
+    const n=vertices.length/3, u=i/steps;
+    vertices.push(u,-1,j,u,1,j);
+    if(i<steps) indices.push(n,n+1,n+2,n+2,n+1,n+3);
   }
-  geometry.setIndex(triangles);
-  geometry.setAttribute('position',pos);
-  const mat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,transparent:true,
-    depthTest:false,depthWrite:false});
+  geometry.setIndex(indices);
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  const uniforms={hand:{value:1},heavy:{value:0},phase:{value:0}};
+  const mat=new THREE.ShaderMaterial({
+    uniforms,side:THREE.DoubleSide,transparent:true,depthTest:false,depthWrite:false,
+    vertexShader:`
+      uniform float hand,heavy,phase;
+      varying vec2 st;
+      void main(){
+        st=position.xy;
+        float u=st.x-.5, j=position.z;
+        float w=sin(3.14159*st.x)*(.135+.055*heavy)*st.y;
+        float x=hand*(u*1.84+.52-2.08*u*u)+j*.23+w;
+        float y=-u*2.48+j*.166+w*hand;
+        vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);
+        p.xy+=vec2(x,y)*(.84+.32*phase+.36*heavy);
+        gl_Position=projectionMatrix*p;
+      }`,
+    fragmentShader:`
+      varying vec2 st;
+      uniform float phase,heavy;
+      void main(){
+        float d=abs(st.y);
+        float edge=1.-smoothstep(.0,.35,d);
+        float wipe=smoothstep(.0,.19,phase*2.4-st.x);
+        vec3 tint=mix(vec3(1.,.53,.068),vec3(1.,.13,.056),heavy);
+        float alpha=(1.-smoothstep(.07,.97,d))*wipe*(1.-smoothstep(.57,1.,phase));
+        gl_FragColor=vec4(mix(tint,vec3(1.,.95,.78),edge),alpha);
+        #include <colorspace_fragment>
+      }`
+  });
+  mat.forceSinglePass=true;
   const mesh=new THREE.Mesh(geometry,mat);
   mesh.name='spirit-claws';
   mesh.frustumCulled=false;
   mesh.renderOrder=11;
   mesh.visible=false;
   scene.add(mesh);
-  const mid=new THREE.Vector3(),side=new THREE.Vector3();
-  let age=0,heavy=false,hand=1,callback;
   const start=new THREE.Vector3(),end=new THREE.Vector3();
+  const hits=[];
+  let age=0;
   return {
     strike(from,to,strong,chain,hit){
       start.copy(from);
       end.copy(to);
-      heavy=strong;
-      hand=chain%2 ? -1 : 1;
-      mat.color.setHex(strong ? 0xff8057 : 0xffdc8e);
-      age=0;
-      callback=hit;
+      mesh.position.copy(start);
+      uniforms.hand.value=chain%2 ? -1 : 1;
+      uniforms.heavy.value=strong ? 1 : 0;
+      uniforms.phase.value=age=0;
+      if(hit) hits.push({left:.19,hit});
       mesh.visible=true;
     },
     update(dt){
-      if(!mesh.visible) return;
+      if(!mesh.visible && !hits.length) return;
       age+=dt;
-      const progress=Math.min(age/.19,1);
-      mat.opacity=.97*(1-THREE.MathUtils.smoothstep(age,.16,.32));
-      mid.lerpVectors(start,end,progress);
-      const scale=heavy ? 1.36 : 1;
-      for(let j=-1;j<=1;j++) for(let i=0;i<=steps;i++){
-        const u=i/steps-.5;
-        const x=hand*(u*1.84+.52-2.08*u*u)+j*.21;
-        const y=-u*2.48+j*.166;
-        const w=Math.sin(Math.PI*i/steps)*(heavy ? .094 : .064);
-        const n=((j+1)*(steps+1)+i)*2;
-        side.set(mid.x+scale*x,mid.y+scale*y,mid.z+.29-.47*u*u);
-        pos.setXYZ(n,side.x-w,side.y-w*hand,side.z);
-        pos.setXYZ(n+1,side.x+w,side.y+w*hand,side.z);
+      mesh.position.lerpVectors(start,end,Math.min(age/.19,1));
+      uniforms.phase.value=Math.min(1,age/.32);
+      mesh.visible=age<.32;
+      for(let i=hits.length-1;i>=0;i--){
+        const strike=hits[i];
+        strike.left-=dt;
+        if(strike.left>0) continue;
+        hits.splice(i,1);
+        strike.hit();
       }
-      pos.needsUpdate=true;
-      if(age>=.19 && callback){
-        const hit=callback;
-        callback=null;
-        hit();
-      }
-      if(age>=.32) mesh.visible=false;
     }
   };
 }
