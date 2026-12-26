@@ -89,7 +89,7 @@ export function createScoutHunt() {
         const zones = [{x:player.x,z:player.z,radius:.78+wave*.045}];
         if (wave>=1) zones.push({x:player.x+(player.x>0?-1.86:1.86),z:player.z,radius:.73});
         if (wave>=3) zones.push({x:player.x,z:player.z+(player.z>1.5?-1.9:1.9),radius:.78});
-        warning = {id:'scout',zones,flight:.42};
+        warning = {id:'scout',zones,windup:timer,flight:.42};
         return {warning};
       }
       if (!flying) {

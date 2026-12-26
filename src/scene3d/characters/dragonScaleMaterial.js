@@ -44,7 +44,7 @@ export function createDragonScaleMaterial() {
         float edgeLight=max(0.,dot(N,normalize(vec3(.88,.44,-.38))));
         vec3 col=pigment*(vec3(.075,.105,.21)+key*vec3(1.06,1.08,1.14));
         col+=pigment*vec3(.04,.16,.28)*max(0.,-N.y);
-        col+=vec3(.12,.42,.68)*edgeLight*edgeLight;
+        col+=vec3(.081,.28,.47)*edgeLight*edgeLight;
         if(light<-.5){
           // Luminous aurora veins fork out from finger bones; scalloped edge glows blazing turquoise->amethyst.
           float u=min(st.x,1.-st.x), v=st.y;
@@ -55,7 +55,7 @@ export function createDragonScaleMaterial() {
           float sheen=pow(.5+.5*cos(v*11.-uTime*3.4),4.5);
           vec3 auroraEdge=mix(vec3(.48,.22,1.),accent,smoothstep(.22,.92,v));
           col*=.34+.82*rib;
-          col+=auroraEdge*(.52*border+.32*vein+.55*sheen*(.42+awakening)+.22*rib*v);
+          col+=auroraEdge*(.36*border+.21*vein+.38*sheen*(.29+awakening)+.18*rib*v);
           col+=vec3(.55,.94,1.)*smoothstep(.95,1.,v)*.78;
         }else{
           // Sculpted obsidian-sapphire dragon scales with glowing bioluminescent veins & metallic lips.
@@ -71,7 +71,7 @@ export function createDragonScaleMaterial() {
           vec3 tint=mix(vec3(.08,.76,1.),vec3(.62,.24,1.),irid);
           col=mix(col,col*mix(vec3(1.),tint*1.32,.48),fade);
           col*=1.+fade*(.42*lip-.56*shade-.22*x*x);
-          col+=tint*fade*lip*(.28+.48*awakening);
+          col+=tint*fade*lip*(.13+.38*awakening);
           float sheen=pow(max(dot(N,normalize(V+sun)),0.),32.);
           col+=mix(accent,vec3(.92,.98,1.),.5)*sheen*(.14+.38*lip*fade);
           // Living pulse on crystal spikes, throat reactor & dorsal spines!
@@ -81,8 +81,8 @@ export function createDragonScaleMaterial() {
         // Flowing glacial energy wave + sharp razor rim backlight
         float flowWave=pow(.5+.5*sin(point.y*3.2-uTime*5.4),9.)*(.16+.84*awakening);
         col+=mix(vec3(.64,.26,1.),accent,.68)*flowWave*.64;
-        col+=rim*mix(vec3(.18,.74,1.),mix(vec3(.74,.28,1.),accent,.52),.38+awakening*.58)*(.78+.38*awakening);
-        col+=vec3(.72,.96,1.)*sharpRim*.45;
+        col+=rim*mix(vec3(.18,.74,1.),mix(vec3(.74,.28,1.),accent,.52),.38+awakening*.58)*(.49+.31*awakening);
+        col+=vec3(.72,.96,1.)*sharpRim*.27;
         col+=flash*vec3(.45,.21,.19);
         gl_FragColor=vec4(col,1.);
         #include <tonemapping_fragment>

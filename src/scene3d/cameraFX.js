@@ -9,6 +9,7 @@ import { ARENA } from '../core/playerMovement.js';
 export function createCameraFX(camera) {
   let mode = 'INTRO';
   let elapsed = 0;
+  let calm = false;
   let shakeIntensity = 0;
   let shakeDuration = 0;
   let shakeTimer = 0;
@@ -63,7 +64,16 @@ export function createCameraFX(camera) {
       }
       if (nextMode !== 'INTRO') clearOffset();
     },
+    setCalm(on) {
+      calm=on;
+      if(calm){
+        shakeIntensity=shakeDuration=shakeTimer=finisherTimer=0;
+        camera.fov=baseFov;
+        camera.updateProjectionMatrix();
+      }
+    },
     triggerFinisher(duration = 2.35, center = null) {
+      if(calm) return;
       finisherDuration = Math.max(0.6, duration);
       finisherTimer = finisherDuration;
       if (center) finisherCenter.copy(center);
@@ -80,6 +90,7 @@ export function createCameraFX(camera) {
       parallaxY = Math.max(-1, Math.min(1, ny));
     },
     triggerShake(intensity = 0.24, duration = 0.2) {
+      if(calm) return;
       shakeIntensity = Math.max(shakeIntensity, Math.min(0.85, intensity));
       shakeDuration = Math.max(shakeDuration, duration);
       shakeTimer = Math.max(shakeTimer, duration);

@@ -14,9 +14,9 @@ export function appShell() {
         '/index.html',
         '/manifest.json',
         ...manifest.icons.map(icon => icon.src),
-        // Manual play is fully local. Camera-only code loads on demand.
+        // Manual play uses procedural actors. Only load optional camera and GLB code on demand.
         ...Object.keys(bundle)
-          .filter(file => /\.(js|css)$/.test(file) && bundle[file].name !== 'mediapipe')
+          .filter(file => /\.(js|css)$/.test(file) && !['mediapipe','three-addons'].includes(bundle[file].name))
           .map(file => '/' + file)
       ]);
       const shell = [...urls].sort();

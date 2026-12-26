@@ -20,18 +20,27 @@ function createBatch(scene, name, geometry, capacity, falling) {
     color: new THREE.Color(), remaining: 0, life: 0
   }));
   const transform = new THREE.Matrix4();
+  const rotation = new THREE.Quaternion();
+  const axis = new THREE.Vector3(0,1,0);
+  const direction = new THREE.Vector3();
+  const size = new THREE.Vector3();
   const tint = new THREE.Color();
   let cursor = 0;
+  let limit = capacity;
 
-  function emit(origin, color, count = 1) {
+  function emit(origin, color, count = 1, debris = false) {
+    if (limit < capacity) count = Math.ceil(count*.5);
     for (let i=0; i<count; i++) {
       const slot = slots[cursor];
-      cursor = (cursor+1) % capacity;
+      cursor = (cursor+1) % limit;
       slot.position.copy(origin);
       slot.color.setHex(color);
-      slot.life = falling ? .3 + Math.random()*.2 : .22;
+      slot.debris = debris;
+      slot.life = debris ? .85+Math.random()*.45 : falling ? .3 + Math.random()*.2 : .22;
       slot.remaining = slot.life;
-      if (falling) {
+      if (debris) {
+        slot.velocity.set((Math.random()-.5)*17, Math.random()*10+1, (Math.random()-.5)*17);
+      } else if (falling) {
         slot.velocity.set((Math.random()-.5)*9, Math.random()*6+1, (Math.random()-.5)*9);
       }
     }
@@ -50,8 +59,17 @@ function createBatch(scene, name, geometry, capacity, falling) {
         slot.velocity.y -= 13*dt;
       }
       const fade = slot.remaining / slot.life;
-      const scale = falling ? .6+.4*fade : .3+.7*fade;
-      transform.makeScale(scale,scale,scale).setPosition(slot.position);
+      if (falling) {
+        // A shard follows its ballistic tangent. Narrow the tail as it cools.
+        direction.copy(slot.velocity).normalize();
+        rotation.setFromUnitVectors(axis,direction);
+        const width=(slot.debris ? .19 : .041)*(.3+.7*fade);
+        size.set(width,width*(slot.debris ? 2.35 : 2+slot.velocity.length()*.46),width);
+        transform.compose(slot.position,rotation,size);
+      } else {
+        const scale=.3+.7*fade;
+        transform.makeScale(scale,scale,scale).setPosition(slot.position);
+      }
       mesh.setMatrixAt(live, transform);
       mesh.setColorAt(live, tint.copy(slot.color).multiplyScalar(fade));
       live++;
@@ -64,15 +82,22 @@ function createBatch(scene, name, geometry, capacity, falling) {
     }
   }
 
-  return { emit, update };
+  return { emit, update, setReduced(on){limit=on ? capacity/2 : capacity; cursor%=limit;} };
 }
 
 export function createCombatParticles(scene) {
-  const sparks = createBatch(scene, 'sparks', new THREE.BoxGeometry(.1,.1,.1), 72, true);
+  const sparks = createBatch(scene, 'sparks', new THREE.OctahedronGeometry(1), 72, true);
   const trails = createBatch(scene, 'bolt-trails', new THREE.SphereGeometry(.11,6,6), 48, false);
   return {
     spawnSparks: sparks.emit,
     spawnTrailParticle: trails.emit,
+    explode(origin) {
+      for(const color of [0xffca64,0xff454b,0xc474ff]) sparks.emit(origin,color,14,true);
+    },
+    setReduced(on){
+      sparks.setReduced(on);
+      trails.setReduced(on);
+    },
     update(dt) {
       sparks.update(dt);
       trails.update(dt);

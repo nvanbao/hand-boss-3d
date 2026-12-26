@@ -71,6 +71,20 @@ Trong trận Boss, cảnh báo hiện trước khoảng 1,4 giây. Các vùng ng
 * Lôi Thần khóa vị trí nhiều lần. Đổi hướng khi thấy các vòng sét thu nhỏ.
 * Hư Vô Đế kéo nhân vật về tâm và phóng hai sao xoay quanh. Giữ hướng ra ngoài, lướt ngang khi sao đến gần.
 
+### Đồ họa và hiệu ứng
+
+Mở **Cài đặt → Đồ họa** ở màn hình chọn nhân vật hoặc khi đang chiến đấu. Game lưu lựa chọn trên thiết bị.
+
+| Chế độ | Khi nào nên dùng |
+| --- | --- |
+| Tự động | Mặc định. Game giảm tải nếu thiết bị ít tài nguyên hoặc FPS trung bình dưới 45 trong 3 giây. |
+| Mượt | Khi máy nóng hoặc giật. Giảm độ phân giải, bớt hạt và mây, giữ nguyên cảnh báo né. |
+| Nét | Khi muốn xem chi tiết nhân vật và sàn đấu trên máy khỏe. Có thể tốn pin hơn. |
+
+Bật **Giảm rung và chớp sáng** để tắt rung camera, góc quay vòng lúc kết liễu và các chớp toàn màn hình. Lần đầu mở game, tùy chọn này theo cài đặt giảm chuyển động của hệ điều hành.
+
+Khi boss nhắm đòn, viền đỏ cố định đánh dấu phạm vi sát thương. Vạch sáng chạy từ giữa ra viền báo thời gian tụ lực. Khi vạch chạm viền, đòn bắt đầu phóng ra. Trên màn hình nhỏ, tên chiêu hiện gọn về bên trái để giữ tầm nhìn ở giữa.
+
 ### Né đòn của Dạ Xoa
 
 Boss khóa vị trí khi vùng đỏ xuất hiện. Ra khỏi vùng đó trước khi đòn đánh trúng hoặc lướt đúng thời điểm để tăng combo. Giữ khiên giảm 70% sát thương.

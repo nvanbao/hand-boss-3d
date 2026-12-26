@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { skyLight, terrainLight } from './realmLighting.js';
 
 // Camera-relative sky and sun. All colours below are in linear space.
 export function createDuskValley(scene, uniforms) {
@@ -11,7 +12,8 @@ export function createDuskValley(scene, uniforms) {
         gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition,1.);
       }`,
     fragmentShader:`
-      uniform float rage, realm, clockTime;
+      uniform float rage, realm, clockTime, detail;
+      ${skyLight}
       varying vec3 ray;
       void main() {
         vec3 d = normalize(ray);
@@ -34,7 +36,11 @@ export function createDuskValley(scene, uniforms) {
           float ribbon = sin(d.x*7.5 + clockTime*.18 + sin(d.z*5.2 + clockTime*.12)*1.6);
           float aurora = smoothstep(.18, .92, ribbon) * smoothstep(.04, .34, altitude) * (1. - smoothstep(.38, .78, altitude));
           vec3 auroraCol = mix(vec3(.06,.78,.72), vec3(.52,.22,.96), clamp(.5+.5*sin(d.x*3.4-clockTime*.22+rage*1.6),0.,1.));
-          color += auroraCol * aurora * (.42 + .36*rage);
+          float fold = 80.*d.x + 7.*drift + 8.*altitude + clockTime*.64;
+          float silk = .81 + .12*sin(fold) + .07*sin(fold*2.29);
+          float hem = abs(altitude - .155 - .064*ribbon - .017*drift);
+          color += auroraCol * silk * (aurora * (.42 + .36*rage) +
+            .16 * smoothstep(-.8,.8,ribbon) * (1.-smoothstep(.0,.079,hem)));
           color += vec3(.65,.88,1.) * smoothstep(.994, 1., star) * smoothstep(.08, .35, altitude);
         }else if(realm==2.){
           color = mix(vec3(.72,.103,.021),vec3(.041,.012,.049),smoothstep(0.,.28,altitude));
@@ -48,12 +54,12 @@ export function createDuskValley(scene, uniforms) {
           color=mix(vec3(.094,.028,.162),vec3(.008,.004,.035),smoothstep(0.,.32,altitude));
           color+=vec3(.79,.57,.34)*smoothstep(.996,1.,star);
         }
-        gl_FragColor = vec4(color,1.);
+        gl_FragColor = vec4(atmosphere(color,d),1.);
         #include <colorspace_fragment>
       }`
   }));
   sky.frustumCulled = false;
-  sky.renderOrder = -10;
+  sky.renderOrder = 100;
   scene.add(sky);
 
   // A flat fighting area blends into wind-carved ridges beyond the playable bounds.
@@ -78,7 +84,8 @@ export function createDuskValley(scene, uniforms) {
         gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
     fragmentShader:`
-      uniform float rage, realm, clockTime;
+      uniform float rage, realm, clockTime, detail;
+      ${terrainLight}
       varying vec3 p, n;
       void main() {
         float r = length(p.xz);
@@ -120,7 +127,7 @@ export function createDuskValley(scene, uniforms) {
           color+=glow*(inlay*.86+arc*.58);
           if(realm==4.) color+=vec3(.11,.041,.19)*(.5+.5*sin(3.*angle+r*2.-clockTime))*ridge;
         }
-        gl_FragColor=vec4(color,1.);
+        gl_FragColor=vec4(illuminate(color,p,dist,r,angle),1.);
         #include <colorspace_fragment>
       }`
   }));

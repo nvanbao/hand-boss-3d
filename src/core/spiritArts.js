@@ -66,7 +66,7 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
       if (tier>=2) aiDirector?.breakShield();
       if (tier===3) heal(25);
       playerRig.setState('ultimate',Math.min(cast.duration, 1.8));
-      hud.triggerSkillCutIn?.({ heroId: hero.id, tier, skillName: cast.name });
+      hud.triggerSkillCutIn?.({ heroId: hero.id, tier, transform: tier === 3, skillName: cast.name });
       hud.pushStyleCallout?.(tier === 3 ? `✦ ${cast.name.toUpperCase()} THỨC TỈNH!` : `✦ ${cast.name.toUpperCase()}!`, tier === 3 ? 'magenta' : 'cyan');
       if (tier === 3) {
         hud.triggerFlash?.('ultimate');

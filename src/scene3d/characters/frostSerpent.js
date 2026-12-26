@@ -29,17 +29,27 @@ function spineWave(mesh,front){
     const u=THREE.MathUtils.clamp((z-start)/(end-start),0,1);
     return (front ? .123 : .373)*u*Math.sin(t-u*4.8);
   }
+  // Factor the travelling wave into two stationary bases. Reuse their
+  // derivatives for the normals instead of sampling four sines per vertex.
+  const basis=new Float32Array(position.count*4);
+  const dx=.013;
+  for(let i=0;i<position.count;i++){
+    const z=base[3*i+2], j=i*4;
+    const a=offset(z,0), b=offset(z,Math.PI/2);
+    basis[j]=a;
+    basis[j+1]=b;
+    basis[j+2]=(offset(z+dx,0)-a)/dx;
+    basis[j+3]=(offset(z+dx,Math.PI/2)-b)/dx;
+  }
   return (t,head)=>{
-    const dx=.013;
-    for(let i=0;i<base.length;i+=3){
-      const z=base[i+2],x=offset(z,t),y=offset(z,t+1.47);
-      position.array[i]=base[i]+x;
-      position.array[i+1]=base[i+1]+y;
-      const nx=normals[i];
-      const ny=normals[i+1];
-      const nz=normals[i+2]-((offset(z+dx,t)-x)*nx+
-        (offset(z+dx,t+1.47)-y)*ny)/dx;
-      const inv=1/Math.max(1e-5,Math.hypot(nx,ny,nz));
+    const cx=Math.cos(t), sx=Math.sin(t), cy=Math.cos(t+1.47), sy=Math.sin(t+1.47);
+    for(let i=0,j=0;i<base.length;i+=3,j+=4){
+      const a=basis[j],b=basis[j+1], da=basis[j+2],db=basis[j+3];
+      position.array[i]=base[i]+a*cx+b*sx;
+      position.array[i+1]=base[i+1]+a*cy+b*sy;
+      const nx=normals[i],ny=normals[i+1];
+      const nz=normals[i+2]-((da*cx+db*sx)*nx+(da*cy+db*sy)*ny);
+      const inv=1/Math.sqrt(Math.max(1e-10,nx*nx+ny*ny+nz*nz));
       normal.array[i]=nx*inv;
       normal.array[i+1]=ny*inv;
       normal.array[i+2]=nz*inv;

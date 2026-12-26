@@ -9,6 +9,7 @@ export default defineConfig({
         codeSplitting: {
           includeDependenciesRecursively: false,
           groups: [
+            { name: 'three-addons', test: /[\\/]three[\\/]examples[\\/]jsm[\\/]/, priority: 12 },
             { name: 'three-core', test: /[\\/]three[\\/]build[\\/]three\.core\.js$/, priority: 10 },
             { name: 'three', test: /[\\/]node_modules[\\/]three[\\/]/ },
             { name: 'mediapipe', test: /[\\/]@mediapipe[\\/]tasks-vision[\\/]/ }

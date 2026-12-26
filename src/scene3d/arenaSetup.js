@@ -21,8 +21,8 @@ export function createArenaSetup(containerEl) {
     antialias: width * height <= 1000000,
     powerPreference: 'default'
   });
-  let reduced = false;
-  renderer.setDrawingBufferSize(width, height, renderRatio(width, height, window.devicePixelRatio, reduced));
+  let quality='balanced';
+  renderer.setDrawingBufferSize(width, height, renderRatio(width, height, window.devicePixelRatio));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.93;
   renderer.domElement.className = 'arena-canvas';
@@ -51,7 +51,7 @@ export function createArenaSetup(containerEl) {
     cameraFX.resize(w,h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    renderer.setDrawingBufferSize(w, h, renderRatio(w, h, window.devicePixelRatio, reduced));
+    renderer.setDrawingBufferSize(w, h, renderRatio(w,h,window.devicePixelRatio,quality==='eco',quality==='high'));
   }
 
   const resizeObserver = new ResizeObserver(resize);
@@ -62,9 +62,10 @@ export function createArenaSetup(containerEl) {
     camera,
     cameraFX,
     environment,
-    reduceQuality() {
-      reduced = true;
-      environment.reduceQuality();
+    setQuality(next) {
+      if(next===quality) return;
+      quality=next;
+      environment.reduceQuality(next==='eco');
       resize();
     },
     update(dt) {

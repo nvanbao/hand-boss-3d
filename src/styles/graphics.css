@@ -1,0 +1,24 @@
+.graphics-settings {
+  display: grid;
+  gap: .42rem;
+  border-bottom: .07rem solid #94a3b840;
+  padding-bottom: .6rem;
+}
+.graphics-settings small {
+  color: #afc8df;
+  font-size: clamp(.68rem, 1.55vmin, .8rem);
+  line-height: 1.45;
+}
+.graphics-settings .settings-ux-row {
+  flex-wrap: wrap;
+}
+.graphics-settings .settings-seg button {
+  min-height: 2.2rem;
+  padding: .4rem .65rem;
+  font-size: clamp(.71rem, 1.6vmin, .84rem);
+}
+.calm-effects .finisher-flash,
+.calm-effects .cutin-flash,
+.calm-effects .screen-flash {
+  display: none;
+}

@@ -10,7 +10,7 @@ import './styles/skillCutIn.css';
 import './pwa/register.js';
 
 import { createGameLoop } from './core/gameLoop.js';
-import { monitorPerformance } from './core/performanceMonitor.js';
+import { mountGraphicsSettings } from './ui/graphicsSettings.js';
 import { enableBattleWakeLock } from './core/wakeLock.js';
 import { createStateManager } from './core/stateManager.js';
 import { createCombatSystem } from './core/combatSystem.js';
@@ -61,15 +61,10 @@ function mountApp() {
   const stateManager = createStateManager('INTRO');
   const progression = createProgressionSystem();
   const arena = createArenaSetup(arenaPanelEl);
-  let reduced = false;
-  monitorPerformance(loop, () => {
-    reduced = true;
-    arena.reduceQuality();
-  });
   enableBattleWakeLock(stateManager);
   const playerRig = createPlayerRig(arena.scene);
   const bossRig = createBossRig(arena.scene);
-  const vfx = createVFXSystem(arena.scene);
+  const vfx = createVFXSystem(arena.scene,arena.environment.lighting);
   const campaign = createHuntCampaign();
   const scout = createScoutRig(arena.scene);
   let introTwoHandsTimer = 0;
@@ -105,6 +100,7 @@ function mountApp() {
   });
   const settings = createControlSettings(arenaPanelEl,bindings,refreshControls,exitBattle,
     () => camera.recenter(), ({ beatHud }) => hud.setBeatHudVisible(beatHud));
+  const graphics=mountGraphicsSettings(arenaPanelEl,loop,arena,vfx);
   attachGlobalUISfx(root);
 
   const landingIntro = createLandingIntro(arenaPanelEl, {
@@ -127,7 +123,7 @@ function mountApp() {
   const camera = createCameraSession({
     videoEl, overlayCanvasEl, hud, intro: landingIntro,
     isClashing: () => combat?.isClashing(),
-    preferCPU: () => reduced,
+    preferCPU: () => graphics.reduced,
     swapped: () => bindings.swapped,
     paused: () => settings.open,
     onFailure(message) {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createRealmLighting } from './realmLighting.js';
 import { createRealmWeather, realms } from './realmWeather.js';
 import { createStormStrike } from './stormStrike.js';
 import { createDuskValley } from './duskValley.js';
@@ -14,7 +15,8 @@ export function createArenaEnvironment(scene) {
   const rage = { value: 0 };
   const realm = {value:realms.oni};
   const clockTime = {value:0};
-  const uniforms = {rage,realm,clockTime};
+  const lighting=createRealmLighting();
+  const uniforms = {rage,realm,clockTime,...lighting.uniforms};
   createDuskValley(scene, uniforms);
   const flutter = createSunkenCitadel(scene);
   const ashCanyon = createAshCanyon(scene);
@@ -51,9 +53,14 @@ export function createArenaEnvironment(scene) {
 
   return {
     chest,
-    reduceQuality:weather.reduceQuality,
+    lighting,
+    reduceQuality(reduced=true){
+      weather.reduceQuality(reduced);
+      lighting.setDetail(!reduced);
+    },
     setStage(stage, gallery=false) {
       preview=gallery;
+      lighting.reset();
       storm.reset();
       stageId = stage?.id || 'oni';
       realm.value = realms[stageId] ?? realms.oni;
@@ -85,8 +92,8 @@ export function createArenaEnvironment(scene) {
       portal.update(dt);
       chest.update(dt);
 
+      lighting.update(dt);
       clockTime.value = time;
-      if (stageId==='frost') frostBridge.update(time);
       if (stageId==='storm') {
         stormSpire.update(time);
         storm.update(dt,rage.value,!preview);

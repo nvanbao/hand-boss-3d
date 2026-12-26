@@ -157,13 +157,16 @@ export function createSpiritMaterial(
 
         float featherSide = abs(vUv.x - 0.5) * 2.0;
         float barbLine = 0.5 + 0.5 * sin((vUv.y * 38.0 - featherSide * 14.0) * 2.2);
-        float quill = smoothstep(0.11, 0.02, featherSide);
+        float quill = 1.0 - smoothstep(0.02, 0.11, featherSide);
         float featherTex = mix(0.84, 1.14, barbLine * 0.72 + quill * 0.28);
 
         float silkFold = 0.5 + 0.5 * sin(vUv.y * 16.0 - uTime * 3.8 + sin(vUv.x * 8.0) * 1.2);
-        float silkAniso = pow(1.0 - abs(dot(N, H1) - 0.25), 4.0) * 0.28;
+        float silkAniso = pow(max(0., 1.0 - abs(dot(N, H1) - 0.25)), 4.0) * 0.28;
 
         float surfaceMod = isFur * furSoft + isFeather * featherTex + isSilk * mix(0.88, 1.15, silkFold) + isMetal;
+
+        // Fade sub-pixel fur and quill patterns as the camera pulls back.
+        surfaceMod=mix(surfaceMod,1.,smoothstep(.013,.085,length(fwidth(vUv))));
 
         // Soft peach-fuzz velvet sheen (high grazing softness, ZERO plastic glare) vs crisp GGX metal specular.
         float fresnelSoft = pow(1.0 - ndv, 1.75);
@@ -192,10 +195,10 @@ export function createSpiritMaterial(
 
         // Apply soft airy velvet edge glow to fur/feathers/silk vs hard crisp metallic glint to armor!
         vec3 galaxyHue = mix(secondary, accent, 0.5 + 0.5 * sin(vUv.y * 4.0 - uTime * 1.6 + vWorldPos.x * 0.75));
-        float rimBoost = 0.86 + 0.3 * strength + 0.6 * awakening + 0.35 * uMotion;
+        float rimBoost = 0.57 + 0.18 * strength + 0.36 * awakening + 0.19 * uMotion;
         lit += mix(vPaint, galaxyHue, 0.58) * velvetSheen * (0.42 + 0.35 * vFlex) * rimBoost;
         lit += galaxyHue * (fresnelSoft * mix(0.36, 0.24, isMetal) + fresnelEdge * mix(0.82, 1.35, isMetal)) * rimBoost;
-        lit += mix(vPaint, vec3(1.0, 0.97, 0.88), 0.72) * metalSpec * (1.1 + 0.3 * strength);
+        lit += mix(vPaint, vec3(1.0, 0.97, 0.88), 0.72) * metalSpec * (.59 + .15 * strength);
         lit += mix(vPaint, accent, 0.4) * silkAniso * isSilk;
 
         // Soft translucent wispy glow along flexible fur tips & feather edges.
@@ -212,7 +215,11 @@ export function createSpiritMaterial(
         lit += accent * flow * vEnergy * 0.3 * strength;
         lit += vec3(0.42, 0.18, 0.12) * flash;
 
-        gl_FragColor = vec4(lit * exposure, 1.0);
+        // Use the same display transform as the knight, bosses and dragon.
+        lit=max(lit*exposure,vec3(0.));
+        gl_FragColor = vec4(lit/(1.+.32*lit), 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `
   });
@@ -287,7 +294,7 @@ export function createSpiritAuraParticles(parent, primaryHex = 0x42f6ff, seconda
         vec2 c = gl_PointCoord * 2.0 - 1.0;
         float d = length(c);
         if (d > 1.0) discard;
-        float star = smoothstep(0.6, 0.0, abs(c.x) + abs(c.y));
+        float star = (1.-smoothstep(0.,.6,abs(c.x)+abs(c.y)));
         float halo = exp(-d * 2.9);
         vec3 col = mix(uPrimary, uSecondary, vMix);
         col = mix(col, vec3(1.0), star * 0.72);
