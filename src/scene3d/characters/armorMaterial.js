@@ -15,9 +15,7 @@ export function createArmorMaterial(accent, exposure = 1) {
       uTime: { value: 0 }
     },
     vertexShader: `
-      #ifdef RELIC
-        varying vec3 localPoint;
-      #endif
+      varying vec3 localPoint;
       attribute vec3 paint;
       attribute float energy;
       uniform float armorStyle;
@@ -27,24 +25,22 @@ export function createArmorMaterial(accent, exposure = 1) {
         vec4 worldPos = modelMatrix * vec4(position, 1.0);
         vWorldPos = worldPos.xyz;
         vec4 view = viewMatrix * worldPos;
-        #ifdef RELIC
-          localPoint = position;
-        #endif
+        localPoint = position;
         vView = -view.xyz;
         vNormal = normalMatrix * normal;
         vPaint = paint;
         float metal = max(paint.r,max(paint.g,paint.b));
         if (armorStyle == 1.0 && paint.b > paint.r) {
-          vPaint = metal * (paint.r > 0.25 ? vec3(.19,.065,.34) : vec3(.79,.34,.045));
+          // Silver ceramic, violet enamel and warm brass stay distinct on the archer.
+          vPaint = metal * (paint.r>.25 ? vec3(.58,.65,.96) :
+            paint.g>paint.r ? vec3(.24,.085,.62) : vec3(.46,.14,.91));
         }
         vEnergy = energy;
         gl_Position = projectionMatrix * view;
       }
     `,
     fragmentShader: `
-      #ifdef RELIC
-        varying vec3 localPoint;
-      #endif
+      varying vec3 localPoint;
       varying vec3 vPaint, vNormal, vView, vWorldPos;
       varying float vEnergy;
       uniform vec3 accent;
@@ -74,7 +70,8 @@ export function createArmorMaterial(accent, exposure = 1) {
         // Ethereal galaxy mist & stardust shimmer for "hư thực / thiên hà" depth.
         float swirl = sin(vWorldPos.y * 2.4 - uTime * 1.4 + sin(vWorldPos.x * 2.0 + vWorldPos.z * 1.7) * 1.5);
         float nebula = smoothstep(-0.2, 0.9, swirl);
-        vec2 starCell = floor((vWorldPos.xy + vec2(vWorldPos.z * 0.7)) * 16.0);
+        vec2 armorUV=vec2(localPoint.x+.37*localPoint.z,localPoint.y+.25*localPoint.z);
+        vec2 starCell = floor(armorUV * 16.0);
         float sSeed = hash21(starCell);
         float stars = smoothstep(0.972, 0.997, sSeed) * (0.5 + 0.5 * sin(uTime * 3.8 + sSeed * 25.0));
         vec3 nebulaHue = mix(vec3(0.14, 0.10, 0.42), mix(accent, vec3(0.56, 0.34, 1.0), 0.45), nebula);
@@ -86,7 +83,18 @@ export function createArmorMaterial(accent, exposure = 1) {
         float metallic = smoothstep(0.18, 0.65, max(vPaint.r, max(vPaint.g, vPaint.b)));
         color = vPaint * (sky + bounce + vec3(1.04, 0.98, 0.94) * wrap + vec3(0.24, 0.28, 0.42) * fillLight) * ao;
         vec3 specTint = mix(vec3(0.88, 0.94, 1.0), vPaint * 1.2 + vec3(0.32), metallic * 0.58);
-        color += specTint * (sheen * 0.12 + spec * (0.24 + 0.22 * metallic));
+        // Staggered scale engraving in the lacquer, filtered out when a
+        // whole scale is narrower than a few screen samples.
+        vec2 row=armorUV*vec2(14.,19.);
+        float footprint=length(fwidth(row));
+        row.x+=mod(floor(row.y),2.)*.5;
+        vec2 tile=fract(row)-.5;
+        float groove=abs(tile.y+.27-.86*tile.x*tile.x);
+        float line=(1.-smoothstep(.012,.046+.37*footprint,groove))*
+          (1.-smoothstep(.1,.46,footprint));
+        float lacquer=smoothstep(.045,.28,vPaint.b-vPaint.r);
+        color+=specTint*(sheen*.1+spec*(.19+.19*metallic));
+        color=mix(color,color*.5+accent*.17,line*lacquer*.7);
         color = mix(color, nebulaHue * (0.58 + 0.72 * rim), clamp(lowerMist * 0.24 + rim * (0.20 + 0.24 * awakening), 0.0, 0.54));
         color += mix(vec3(0.32, 0.64, 1.0), accent, 0.68) * rim * (0.46 + 0.36 * awakening);
         color += vec3(0.92, 0.96, 1.0) * microRim * 0.28;

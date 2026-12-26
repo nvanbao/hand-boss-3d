@@ -26,6 +26,16 @@ Mỗi tay ở một bên camera. Giữ **cùng một thế ấn bằng cả hai 
 
 Mỗi nấc tốn 100 nộ. Dùng chiêu I khi thanh đầy sẽ còn 200 nộ. Nấc II và III phá giáp, nấc III hồi tối đa 25 HP và giảm 55% sát thương nhận vào trong lúc biến hình. Bạn vẫn điều hướng và lướt được. Dạng linh thú tồn tại tối đa 120 giây. Sau 8 giây mở đầu, giữ Kéo hoặc J để đánh thường. Thiên Hồ luân phiên vung vuốt, Thiên Ưng phóng sét từ hai cánh. Trên điện thoại, máy quay lùi và nâng góc nhìn để lộ mục tiêu cùng vùng nguy hiểm. Khi hoàn nguyên, góc nhìn cũ tự khôi phục. Để xem linh thú, bấm **✦ Thiên Hồ** hoặc **✦ Thiên Ưng** trên màn chọn nhân vật rồi kéo xoay.
 
+### Diễn võ
+
+Nhấn **Diễn võ** ở góc trên bên phải màn chọn nhân vật hoặc đồ giám. Dùng hai mũi tên để xem hai chiến binh, hai linh thú và năm boss ở trạng thái cuồng nộ. Bạn có thể xem cả những boss chưa mở khóa.
+
+* Kéo để xoay, chọn **Cận cảnh** để xem khuôn mặt và hoa văn. Chọn **Toàn thân** để trở lại góc rộng.
+* Nhấn nút mang tên chiêu để phát lại. Khi bật **Giảm rung và chớp sáng**, bạn chủ động bấm nút để bắt đầu.
+* Chọn **Quay lại** hoặc nhấn **Esc** để trở về nhân vật và màn đã chọn. Diễn võ không cần camera, không tiêu hao nộ và không thay đổi tiến độ săn boss.
+
+Ngay tại màn chọn nhân vật, **Thử kiếm** và **Thử nỏ** biểu diễn ba đòn liên tiếp. Sau khi hóa linh thú, dùng **Thử combo** để xem cách linh thú tấn công và **Hoàn nguyên** để trở lại.
+
 ### Hành trình săn Boss
 
 Dùng hai mũi tên dưới mô hình để chọn nhân vật. **Xem Boss** mở đồ giám cả năm màn, kể cả các màn chưa mở khóa. Chọn biểu tượng hoặc dùng mũi tên, kéo để xoay, bấm **Biến hình** để xem trạng thái cuồng nộ. **Quay lại** giữ nguyên màn đang chọn. Nút chọn màn chỉ hoạt động khi đã mở khóa.

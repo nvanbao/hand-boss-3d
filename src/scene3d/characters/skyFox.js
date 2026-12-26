@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addSpiritEyes } from './spiritEyes.js';
 import { smoothMesh } from './smoothGeometry.js';
 import {
   createHaloMaterial,
@@ -212,6 +213,7 @@ export function createSkyFox(scene) {
 
   // Refined, fierce sculpted Kitsune War-Fox head: soft velvety fur head + hard forged golden crown/antlers/brow!
   const head = joint(spine, 'fox-crown', 0, 1.02, 1.3);
+  addSpiritEyes(head,furMat,true);
   const source = joint(head, 'fox-muzzle', 0, -0.08, 1.15);
 
   smoothMesh(head, furMat, b => {
@@ -281,16 +283,7 @@ export function createSkyFox(scene) {
           }
         );
       }
-      // Blazing fierce amber-cyan slanted Kitsune slit eye + crimson war-paint.
-      b.tube(
-        [
-          [side * 0.16, 0.045, 0.445],
-          [side * 0.29, 0.115, 0.38],
-          [side * 0.41, 0.205, 0.24]
-        ],
-        [0.018, 0.044, 0.014],
-        { radialSegs: 8, tubularSegs: 10, colorFn: t => lerpHex(GOLD, CYAN_CORE, t), energyFn: () => 1.0 }
-      );
+      // Crimson war-paint below the eyes.
       b.tube(
         [
           [side * 0.21, -0.08, 0.44],

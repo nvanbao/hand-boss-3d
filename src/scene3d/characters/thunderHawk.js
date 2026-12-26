@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addSpiritEyes } from './spiritEyes.js';
 import { smoothMesh } from './smoothGeometry.js';
 import {
   createHaloMaterial,
@@ -45,6 +46,7 @@ export function createThunderHawk(scene) {
 
   const body = joint(root, 'hawk-body', 0, 2.25, 0);
   const head = joint(body, 'eagle-crest', 0, 0.52, 0.96);
+  addSpiritEyes(head,bodyMat,false);
   const source = joint(head, 'thunder-beak', 0, -0.08, 0.98);
 
   // SOFT DOWN: Muscular streamlined avian torso & thighs.
@@ -163,13 +165,6 @@ export function createThunderHawk(scene) {
     b.orb(0, 0.04, 0.06, 0.38, 0.34, 0.46, INDIGO_DEEP, 0.08, 18, 14);
     b.orb(0, 0.16, 0.02, 0.34, 0.24, 0.42, SILVER_HEAD, 0.14, 16, 12);
     b.orb(0, -0.09, 0.58, 0.09, 0.07, 0.14, CYAN_BOLT, 0.96, 10, 8);
-    for (const side of [-1, 1]) {
-      b.tube(
-        [[side * 0.15, 0.085, 0.42], [side * 0.26, 0.14, 0.345], [side * 0.37, 0.21, 0.19]],
-        [0.018, 0.044, 0.014],
-        { radialSegs: 8, tubularSegs: 10, colorFn: () => CYAN_BOLT, energyFn: () => 1.0 }
-      );
-    }
   }, 'hawk-head');
 
   smoothMesh(head, metalMat, b => {

@@ -9,6 +9,7 @@ import { addFooting, approach, poseLegs } from './characters/stance.js';
 export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65)) {
   const group = new THREE.Group();
   group.name = 'Bạch Hồ';
+  group.userData.hero='fox';
   group.position.copy(position);
   group.rotation.y = Math.PI - .16;
   scene.add(group);
@@ -138,7 +139,7 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
     }
     if (hawk) bow.aim(torso,arms[1],strike ? pitch : guard ? .6 : -.29,recoil);
     else animateSword(dt,stroke,guard,casting);
-    trail(!hawk && slash,dt);
+    trail(!hawk && slash,dt,style);
     spread = approach(spread,ultimate ? 1 : Math.max(charge,.59*swing),10,dt);
     for (const {wing,side,tier} of wings) {
       const angle = 2.02+tier*.261 - spread*(1.424-.302*tier);
@@ -164,9 +165,17 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
   update(1);
   return {
     group, update,
+    resetPreviewPose(){
+      motion=armPose=null;
+      guarding=false;
+      strafe=charge=spread=pitch=0;
+      group.position.copy(position);
+      this.setState('idle');
+    },
     setHero(hero) {
       group.name = hero.name;
       hawk = hero.id==='hawk';
+      group.userData.hero=hero.id;
       setHelm(hero.id);
       sword.visible=!hawk;
       bow.bow.visible=hawk;
