@@ -49,6 +49,7 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
   const gallery = createBossGallery(el,campaign,stage=>{
     demo.stop();
     bossRig.setBoss(stage);
+    bossRig.playIntro?.();
     environment.setStage(stage,true);
     select(1);
   },()=>{
