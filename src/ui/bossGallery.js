@@ -78,6 +78,7 @@ export function createBossGallery(el,campaign,preview,back,focusFace) {
   pane.querySelector('[data-back]').onclick=back;
   return {
     phase,
+    get stage(){return stages[current];},
     open:(id=campaign.stage.id,closeUp=false)=>show(stages.findIndex(s=>s.id===id),closeUp),
     cycle:direction=>show(current+direction)
   };

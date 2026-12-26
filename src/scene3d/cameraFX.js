@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createSpiritFraming } from './spiritFraming.js';
+import { exhibitionFrame } from './exhibitionFraming.js';
 import { ARENA } from '../core/playerMovement.js';
 
 /**
@@ -18,6 +19,8 @@ export function createCameraFX(camera) {
   let parallaxY = 0;
   let model = null;
   let detail = null;
+  let exhibition = false;
+  let previewAction = 0;
   let lastViewKey = '';
   let finisherTimer = 0;
   let finisherDuration = 0;
@@ -45,7 +48,10 @@ export function createCameraFX(camera) {
     resize:spiritView.resize,
     frameSpirit:spiritView.follow,
     clearSpirit:spiritView.clear,
-    focusModel(group, anchor = null) {
+    get calm(){return calm;},
+    setPreviewAction(amount){ previewAction=amount; },
+    focusModel(group, anchor = null, centered = false) {
+      exhibition = centered && !!group;
       model = group;
       detail = anchor;
       if (!group) clearOffset();
@@ -132,7 +138,10 @@ export function createCameraFX(camera) {
         // A wingtip swings towards the lens on side views. Leave extra
         // perspective clearance there while keeping the frontal pose large.
         const sideView = dragon ? Math.sin(model.rotation.y)**2 : 0;
-        const height = detail
+        const framing=exhibition && exhibitionFrame(model,!!detail,aspect);
+        let height = framing
+          ? framing.height
+          : detail
           ? Math.max(portrait ? 4.2 : 2.8, (portrait ? 2.95 : 5.1) / aspect)
           : spirit
           ? Math.max(portrait ? 11.4 : 8.5, wingspan * (portrait ? 1.18 : 1.78) / aspect)
@@ -140,15 +149,24 @@ export function createCameraFX(camera) {
           ? Math.max(portrait ? 11.96 : 7.46 + sideView*2.35, (portrait ? 9.87 : 16.44) / aspect)
           : bossWide
           ? (portrait ? Math.max(9.2, 6.2 / aspect) : Math.max(6.4, 10.6 / aspect))
-          : (portrait ? Math.max(6.2, 3.8 / aspect) : Math.max(4.15, 5.65 / aspect));
-        const centerX = portrait ? 0.5 : dragon && !detail ? .682 : .694;
-        const centerY = portrait ? 0.319 : 0.458;
+          : (portrait ? Math.max(6.2, (model.userData.hero==='fox' ? 4.58 : 3.8) / aspect) :
+            Math.max(4.15, 5.65 / aspect));
+        const action = !exhibition && !detail && !calm ? previewAction : 0;
+        const actionFrame=action>0 && exhibitionFrame(model,false,
+          aspect/(portrait ? 1 : 1.76),portrait ? 1.57 : 1.06);
+        if(actionFrame){
+          height=THREE.MathUtils.lerp(height,Math.max(height,actionFrame.height),action);
+        }
+        const centerX = exhibition || portrait ? 0.5 : dragon && !detail ? .682 : .694;
+        const centerY = exhibition ? .465 : portrait ? 0.319 : 0.458;
         if (detail) {
           detail.getWorldPosition(targetLook);
-          targetLook.y += scale * .1;
+          targetLook.y += scale * (exhibition && !dragon ? .055 : .1);
         } else {
           targetLook.copy(model.position);
-          targetLook.y += scale * (spirit ? (spirit === 'hawk' ? 2.55 : 2.15) : dragon ? 2.565 : bossWide ? 1.62 : 1.35);
+          const center=framing ? framing.center : spirit ? (spirit === 'hawk' ? 2.55 : 2.15) :
+            dragon ? 2.565 : bossWide ? 1.62 : 1.35;
+          targetLook.y += scale * (actionFrame ? THREE.MathUtils.lerp(center,actionFrame.center,action) : center);
         }
         camera.position.copy(targetLook);
         camera.position.z += scale * height / (2 * Math.tan(camera.fov * Math.PI / 360));

@@ -161,6 +161,7 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
   update(1);
   return {
     group,update,
+    get face(){return beast?.head || head;},
     setBoss(stage) {
       group.name = stage.boss;
       motion.reset();
@@ -199,6 +200,7 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       warning.material.color.setHex(stage.color);
       const celestial = stage.id==='storm' || stage.id==='void';
       stageId = stage.id;
+      group.userData.boss=stageId;
       auraVFX.setStage(stageId);
       transformTimer = 0;
       group.userData.celestial = celestial;
@@ -231,10 +233,11 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
     },
     previewAttack(){
       transformTimer = 1.35;
-      state='idle';
       timer=progress=0;
-      preview=0;
-      const move = stageId === 'sand' ? 'meteors' : stageId === 'frost' ? 'glacier' : stageId === 'void' ? 'eclipse' : 'cross';
+      preview=.93;
+      state='telegraph';
+      const move = stageId === 'sand' ? 'upheaval' : stageId === 'frost' ? 'glacier' :
+        stageId === 'void' ? 'eclipse' : stageId==='storm' ? 'tempest' : 'inferno';
       motion.prepare(move);
     },
     setState(next,seconds=0,kind='') {

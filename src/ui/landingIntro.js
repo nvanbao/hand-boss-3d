@@ -117,6 +117,7 @@ export function createLandingIntro(containerEl, { onStartCamera, onQuickPlay, on
   armoryBtn.addEventListener('click', () => onOpenArmory?.());
 
   return {
+    update: showcase.update,
     setRoles(swapped) {
       el.querySelector('[data-roles]').textContent = swapped ? 'Phải di chuyển · Trái đánh' : 'Trái di chuyển · Phải đánh';
     },

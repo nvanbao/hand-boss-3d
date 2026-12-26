@@ -1,6 +1,9 @@
+import { hawkInlay } from './heroInlays.js';
 import { armor, ENERGY } from './armorGeometry.js';
 
-function hawk({loft,plate,pair,gem}) {
+function hawk(g) {
+  const {loft,plate,pair,gem}=g;
+  hawkInlay(g);
   loft(0x271439,[[-.2,.12,.14],[-.1,.23,.2],[.14,.25,.23],[.27,.11,.12]]);
   // Hooked beak, swept cheek feathers and split gold crest.
   plate(0xffb540,[[-.106,.026,.23],[0,.13,.239],[.106,.026,.23],[0,-.235,.33]],[0,-.03,.42],.09);

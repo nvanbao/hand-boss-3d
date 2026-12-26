@@ -1,14 +1,16 @@
 import '../styles/showcase.css';
 import '../styles/hunt.css';
+import { createShowcasePerformance } from '../scene3d/showcasePerformance.js';
+import { createExhibition, signatureColor } from './exhibition.js';
 import { createBossGallery } from './bossGallery.js';
 import { heraldry } from './bossHeraldry.js';
-import { playUISwitch } from '../audio/uiSFX.js';
+import { playUISwitch, playExhibitionHit } from '../audio/uiSFX.js';
 import { arts } from '../core/rageSystem.js';
 import { heroes, stages, quick } from '../core/huntCampaign.js';
 
 // The intro displays the actual combat rigs. Preview controls never call
 // combat, request camera access or unlock encounters.
-export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, campaign, environment, spirits, hud }) {
+export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, campaign, environment, spirits, hud, graphics }) {
   const shell = el.closest('.app-shell');
   const stage = el.querySelector('.model-stage');
   const controls = el.querySelector('.model-controls');
@@ -18,14 +20,19 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
   const preview=el.querySelector('[data-spirit-preview]');
   const cast = [playerRig,bossRig];
   const headings = cast.map(rig => rig.group.rotation.y);
+  const demo=createShowcasePerformance({
+    playerRig,bossRig,spirits,cameraFX,graphics,onContact:playExhibitionHit
+  });
   let selected = 0;
   let active = false;
   let transformed = false;
   let drag = null;
   let closeUp = false;
   const hint = stage.querySelector('span');
+  function turntable(){return exhibition.actor || cast[selected].group;}
+  function nearFace(){return exhibition.actor ? exhibition.closeUp : closeUp;}
   function rotate(yaw) {
-    cast[selected].group.rotation.y = closeUp ? Math.max(-.9,Math.min(.9,yaw)) : yaw;
+    turntable().rotation.y = nearFace() ? Math.max(-.9,Math.min(.9,yaw)) : yaw;
   }
   const menu = el.querySelector('[data-stage]');
   const stagePills = el.querySelector('[data-stage-pills]');
@@ -40,6 +47,7 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
   const statRngBar = el.querySelector('[data-stat-rng]');
   const enemy = el.querySelector('[data-enemy]');
   const gallery = createBossGallery(el,campaign,stage=>{
+    demo.stop();
     bossRig.setBoss(stage);
     environment.setStage(stage,true);
     select(1);
@@ -53,6 +61,32 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     const model=bossRig.group;
     if(on) rotate(-.1);
     cameraFX.focusModel(model,on ? model.getObjectByName('dragon-skull') : null);
+  });
+  function selection(){
+    const kind=selected ? 'boss' : transformed ? 'spirit' : 'hero';
+    const stage=selected ? gallery.stage : campaign.stage;
+    return {kind,stage,id:selected ? stage.id : campaign.hero.id,yaw:cast[selected].group.rotation.y};
+  }
+  function showActor(model){
+    const {id,kind,stage}=selection();
+    cameraFX.focusModel(model,closeUp ? bossRig.face : null);
+    demo.show(model,id,kind,selected ? stage.color : signatureColor(id));
+  }
+  const exhibition=createExhibition(el,{
+    playerRig,bossRig,spirits,cameraFX,environment,demo,selection,
+    restore({kind,stage,yaw,id}){
+      drag=null;
+      playerRig.setHero(campaign.hero);
+      bossRig.setBoss(stage);
+      environment.setStage(stage,true);
+      bossRig.setEnraged(!!selected && transformed);
+      environment.setEnraged(!!selected && transformed);
+      playerRig.group.visible=kind==='hero';
+      bossRig.group.visible=kind==='boss';
+      cast[selected].group.rotation.y=yaw;
+      cast[selected].setState('idle');
+      showActor(kind==='spirit' ? spirits.start({tier:3,hero:id},playerRig.group) : cast[selected].group);
+    }
   });
   const query=new URLSearchParams(globalThis.location?.search);
   let requestedBoss=stages.find(stage=>stage.id===query.get('boss'));
@@ -122,6 +156,7 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
   }
 
   function select(index) {
+    demo.stop();
     spirits.hide();
     selected = index;
     closeUp = false;
@@ -140,14 +175,14 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
       actor.group.rotation.y = i === index ? yaw : headings[i];
       actor.setState('idle');
     });
-    cameraFX.focusModel(rig.group);
+    showActor(rig.group);
     name.textContent = rig.group.name;
     el.querySelector('[data-lore]').textContent = campaign.hero.skill+' · '+campaign.hero.hint;
     number.textContent = index ? 'Boss' : campaign.hero.skill;
     controls.querySelectorAll('[data-cycle]').forEach((button,i)=>{
       button.setAttribute('aria-label',(index ? 'Boss' : 'Nhân vật')+(i ? ' tiếp theo' : ' trước'));
     });
-    action.textContent = index ? 'Biến hình' : campaign.hero.id==='fox' ? 'Vung kiếm' : 'Giương nỏ';
+    action.textContent = index ? 'Biến hình' : campaign.hero.id==='fox' ? 'Thử kiếm' : 'Thử nỏ';
     action.setAttribute('aria-pressed','false');
     el.classList.toggle('show-boss',Boolean(index));
     el.querySelector('.intro-content').scrollTop=0;
@@ -163,11 +198,12 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
   });
   preview.onclick=()=>{
     if (selected || transformed) return select(0);
+    demo.stop();
     transformed=true;
     const hero=campaign.hero.id;
     const model=spirits.start({tier:3,hero},playerRig.group);
     playerRig.group.visible=false;
-    cameraFX.focusModel(model);
+    showActor(model);
     hud?.triggerSkillCutIn?.({ heroId: hero, tier: 3, transform: true, skillName: arts[hero][2].name });
     preview.textContent='Hoàn nguyên';
     preview.setAttribute('aria-pressed','true');
@@ -175,10 +211,9 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     name.textContent=arts[hero][2].name;
     el.querySelector('[data-lore]').textContent=arts[hero].map((art,i)=>
       ['I','II','III'][i]+' · '+art.name+' ('+art.hits.length+' đòn)').join('   /   ');
-    action.textContent='Hoàn nguyên';
+    action.textContent='Thử combo';
   };
   action.addEventListener('click', () => {
-    if (!selected && transformed) return select(0);
     if (selected) {
       transformed = !transformed;
       bossRig.setEnraged(transformed);
@@ -189,30 +224,36 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
       action.setAttribute('aria-pressed',String(transformed));
       action.textContent = transformed ? 'Hoàn nguyên' : 'Biến hình';
     } else {
-      playerRig.setState(campaign.hero.id==='fox' ? 'slash' : 'attack',.64);
+      demo.play();
     }
   });
 
   stage.addEventListener('pointerdown',event => {
     if (!event.isPrimary || event.button !== 0) return;
-    drag = { id:event.pointerId, x:event.clientX, angle:cast[selected].group.rotation.y };
+    drag = { id:event.pointerId, x:event.clientX, angle:turntable().rotation.y };
     stage.setPointerCapture(event.pointerId);
   });
   stage.addEventListener('pointermove',event => {
     if (drag?.id !== event.pointerId) return;
-    rotate(drag.angle+(event.clientX-drag.x)*(closeUp ? 2.5 : 6)/stage.clientWidth);
+    rotate(drag.angle+(event.clientX-drag.x)*(nearFace() ? 2.5 : 6)/stage.clientWidth);
   });
   stage.addEventListener('lostpointercapture', () => { drag = null; });
   stage.addEventListener('keydown',event => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    rotate(cast[selected].group.rotation.y+(event.key==='ArrowRight' ? .26 : -.26));
+    rotate(turntable().rotation.y+(event.key==='ArrowRight' ? .26 : -.26));
   });
 
   return {
+    update(dt){
+      if(!active) return;
+      demo.update(dt);
+      exhibition.update();
+    },
     show() {
       if (active) return;
       active = true;
+      playerRig.resetPreviewPose();
       shell.classList.add('showcase-active');
       refreshStages();
       if(requestedBoss){
@@ -223,6 +264,8 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     hide() {
       if (!active) return;
       active = false;
+      exhibition.exit();
+      demo.hide();
       spirits.hide();
       drag = null;
       shell.classList.remove('showcase-active');

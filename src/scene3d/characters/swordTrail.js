@@ -7,20 +7,45 @@ export function createSwordTrail(root, sword) {
   const geometry = new THREE.BufferGeometry();
   const positions = new THREE.BufferAttribute(new Float32Array(count*6),3);
   positions.setUsage(THREE.DynamicDrawUsage);
-  const colors = [], indices = [];
+  const uv = [], indices = [];
   for (let i=0; i<count; i++) {
-    const a = (1-i/(count-1))**2;
-    colors.push(0,.09*a,.24*a, .46*a,1.75*a,2.6*a);
+    const age=i/(count-1);
+    uv.push(0,age,1,age);
     const j = i*2;
     if (i) indices.push(j-2,j-1,j,j-1,j+1,j);
   }
   geometry.setIndex(indices);
   geometry.setAttribute('position',positions);
-  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-  const mesh = new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({
-    vertexColors:true, side:THREE.DoubleSide, transparent:true,
-    blending:THREE.AdditiveBlending, depthWrite:false
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  const opacity={value:0},stroke={value:0};
+  const mesh = new THREE.Mesh(geometry,new THREE.ShaderMaterial({
+    side:THREE.DoubleSide, transparent:true, depthWrite:false,
+    uniforms:{opacity,stroke},
+    vertexShader:`
+      varying vec2 st;
+      void main(){
+        st=uv;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 st;
+      uniform float opacity,stroke;
+      void main(){
+        float t=st.y, r=st.x;
+        float w=min(.07,fwidth(r));
+        float line=1.-smoothstep(.012,.048+w,abs(r-.953+.06*t));
+        float threads=.5+.5*sin(r*44.+t*4.);
+        float bands=1.-smoothstep(.012,.046+w,abs(r-.72+.16*t));
+        vec3 ink=stroke>1.5 ? vec3(1.,.41,.068) :
+          stroke>.5 ? vec3(.26,.39,1.) : vec3(.015,.84,1.);
+        float hot=line+.55*bands;
+        vec3 color=mix(ink,vec3(1.),.8*hot);
+        float a=(.16+.26*r+.13*threads+.69*hot)*(1.-t)*(1.-t);
+        gl_FragColor=vec4(color,opacity*a*smoothstep(.03,.7,r));
+        #include <colorspace_fragment>
+      }`
   }));
+  mesh.material.forceSinglePass=true;
   mesh.name = 'sword-trail';
   mesh.frustumCulled = false;
   mesh.visible = false;
@@ -29,11 +54,11 @@ export function createSwordTrail(root, sword) {
   const transform = new THREE.Matrix4();
   const point = new THREE.Vector3();
 
-  return (active,dt) => {
+  return (active,dt,style=0) => {
     if (!active) {
       samples = 0;
-      mesh.material.opacity = Math.max(0,mesh.material.opacity-dt*9);
-      if (!mesh.material.opacity) mesh.visible = false;
+      opacity.value = Math.max(0,opacity.value-dt*9);
+      if (!opacity.value) mesh.visible = false;
       return;
     }
     sword.updateWorldMatrix(true,false);
@@ -47,6 +72,7 @@ export function createSwordTrail(root, sword) {
     positions.needsUpdate = true;
     geometry.setDrawRange(0,(samples-1)*6);
     mesh.visible = samples > 1;
-    mesh.material.opacity = .86;
+    opacity.value = .94;
+    stroke.value=style;
   };
 }

@@ -79,6 +79,20 @@ export function playBossSplash() {
   tone({ freq: 1080, endFreq: 760, type: 'sine', gain: 0.045, duration: 0.18, delay: 0.09 });
 }
 
+// Each note is triggered by contact, so cancelling a preview cancels the next beat.
+export function playExhibitionHit(kind,id,index) {
+  if (kind==='boss') {
+    tone({freq:174,endFreq:46,type:'triangle',gain:.105,duration:.36});
+    tone({freq:id==='frost' ? 1380 : 640,endFreq:204,type:'sine',gain:.05,duration:.23});
+    return;
+  }
+  const heavy=index===2;
+  const pitch=(id==='hawk' ? 784 : 438)*[1,1.25,1.5][index];
+  tone({freq:pitch,endFreq:id==='hawk' ? pitch*1.85 : 145,
+    type:'triangle',gain:.061,duration:heavy ? .20 : .11});
+  if(heavy) tone({freq:kind==='spirit' ? 196 : 262,endFreq:84,type:'sine',gain:.105,duration:.29});
+}
+
 export function playCutInSlash() {
   tone({ freq: 980, endFreq: 260, type: 'sawtooth', gain: 0.09, duration: 0.14 });
   tone({ freq: 520, endFreq: 1320, type: 'triangle', gain: 0.09, duration: 0.16, delay: 0.04 });

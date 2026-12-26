@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { armor, ENERGY, joint } from './armorGeometry.js';
+import { bowInlay } from './heroInlays.js';
 import { regalia } from './regalia.js';
 
 // The forward rail and both recurved limbs share a local +Z firing axis.
@@ -7,6 +8,7 @@ export function createThunderBow(hand,material) {
   const bow=joint(hand,'thunder-crossbow',0,-.079,.015);
   const muzzle=joint(bow,'bolt-socket',0,.038,.85);
   armor(bow,material,g=>{
+    bowInlay(g);
     const {ribbon}=regalia(g);
     const {plate,gem,pair}=g;
     pair(()=>{

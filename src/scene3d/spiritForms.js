@@ -43,11 +43,13 @@ export function createSpiritForms(scene) {
       active.root.position.copy(player.position);
       return active.root;
     },
-    preview(dt, player) {
+    preview(dt, player, pose) {
       if (!active) return;
       previewTime += dt;
       active.root.rotation.y = player.rotation.y;
-      active.pose(previewTime, 0, false, 0);
+      const hit=pose?.force ?? 0, step=pose?.step ?? 0;
+      active.pose(previewTime,hit,hit>.85 && step===2,1.15,hit ? step%2*2-1 : 0,
+        hit ? 'combo'+step : 'idle');
     },
     animate(art, t, player, target, dt = 0, framing = 1) {
       const { root, pose } = active;

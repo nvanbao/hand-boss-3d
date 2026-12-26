@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 export function approach(value, target, rate, dt) {
+  if (value === target) return target;
   return THREE.MathUtils.damp(value, target, rate, dt);
 }
 

@@ -1,5 +1,6 @@
 import { armor, ENERGY, joint } from './armorGeometry.js';
 import { createArmorMaterial } from './armorMaterial.js';
+import { foxInlay, heartInlay, bladeInlay } from './heroInlays.js';
 import { createScarf } from './scarf.js';
 
 const PEARL = 0xbdcfe3;
@@ -9,7 +10,9 @@ const BLUE = 0x2452bc;
 const GOLD = 0xffb639;
 const SILK = 0xff382c;
 
-function mask({ loft, plate, pair, gem }) {
+function mask(g) {
+  const { loft, plate, pair, gem }=g;
+  foxInlay(g);
   loft(INK, [[-.21,.095,.12,.06],[-.09,.214,.23],[.12,.237,.22],[.245,.14,.14]]);
   loft(PEARL, [[.06,.243,.234],[.16,.228,.217],[.245,.143,.155],[.275,.055,.075]]);
   // Lower muzzle and the central ridge between the eye sockets.
@@ -33,7 +36,9 @@ function mask({ loft, plate, pair, gem }) {
   loft(GOLD, [[-.12,.04,.014,-.235],[.04,.072,.025,-.227],[.192,.024,.02,-.205]], 5);
 }
 
-function cuirass({ loft, plate, pair, gem }) {
+function cuirass(g) {
+  const { loft, plate, pair, gem }=g;
+  heartInlay(g);
   loft(INK, [[-.08,.213,.17],[.2,.186,.156],[.52,.344,.216],[.691,.335,.198],[.75,.125,.123]]);
   for (let i=0; i<3; i++) {
     const y = .047+i*.112;
@@ -115,7 +120,9 @@ function leg(root, material, side) {
 
 function katana(hand, material) {
   const sword = joint(hand,'dawnblade',0,-.103,.017);
-  armor(sword, material, ({loft,plate}) => {
+  armor(sword, material, g => {
+    const {loft,plate}=g;
+    bladeInlay(g);
     loft(INK,[[-.222,.038,.037],[.24,.041,.04]]);
     for (const y of [-.222,.17,.229]) loft(GOLD,[[y,.052,.052],[y+.034,.05,.05]]);
     loft(GOLD,[[.19,.122,.067],[.236,.153,.063],[.265,.094,.046]],6);
