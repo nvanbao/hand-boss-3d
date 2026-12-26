@@ -8,6 +8,7 @@ import { createAshCanyon } from './ashCanyon.js';
 import { createFrostBridge } from './frostBridge.js';
 import { createStormSpire } from './stormSpire.js';
 import { createVoidSanctum } from './voidSanctum.js';
+import { createAbyssCrater } from './abyssCrater.js';
 import { createPortalGate } from './portalGate.js';
 import { createTreasureChest } from './treasureChest.js';
 
@@ -23,6 +24,7 @@ export function createArenaEnvironment(scene) {
   const frostBridge = createFrostBridge(scene);
   const stormSpire = createStormSpire(scene);
   const voidSanctum = createVoidSanctum(scene);
+  const abyssCrater = createAbyssCrater(scene);
   const portal = createPortalGate(scene);
   const chest = createTreasureChest(scene);
   const citadel = scene.getObjectByName('sunken-citadel');
@@ -46,6 +48,8 @@ export function createArenaEnvironment(scene) {
       scene.fog.color.setHex(enraged ? 0x261d66 : 0x141338);
     } else if (stageId === 'void') {
       scene.fog.color.setHex(enraged ? 0x240d33 : 0x0d071a);
+    } else if (stageId === 'abyss') {
+      scene.fog.color.setHex(enraged ? 0x3b050f : 0x1a040c);
     } else {
       scene.fog.color.setHex(enraged ? 0x4d0e18 : 0x611e18);
     }
@@ -71,6 +75,7 @@ export function createArenaEnvironment(scene) {
       frostBridge.group.visible = stageId === 'frost';
       stormSpire.group.visible = stageId === 'storm';
       voidSanctum.group.visible = stageId === 'void';
+      abyssCrater.group.visible = stageId === 'abyss';
       chest.hide();
 
       this.setEnraged(false);
@@ -99,6 +104,7 @@ export function createArenaEnvironment(scene) {
         storm.update(dt,rage.value,!preview);
       }
       if (stageId==='void') voidSanctum.update(time);
+      if (stageId==='abyss') abyssCrater.update(time);
       if (stageId==='oni') flutter(time);
     }
   };

@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { createSkyFox } from './characters/skyFox.js';
 import { createThunderHawk } from './characters/thunderHawk.js';
+import { createFlameQilin } from './characters/flameQilin.js';
 
-// Colossal scale so both mythic spirit beasts tower over the arena and feel truly overwhelming.
-const BEAST_SCALE = { fox: 1.95, hawk: 1.85 };
+// Colossal scale so mythic spirit beasts tower over the arena and feel truly overwhelming.
+const BEAST_SCALE = { fox: 1.95, hawk: 1.85, flame: 1.92 };
 
 // Build each animal once, only after the first transformation.
 export function createSpiritForms(scene) {
@@ -34,7 +35,7 @@ export function createSpiritForms(scene) {
     start(art, player) {
       hide();
       if (art.tier !== 3) return;
-      const build = art.hero === 'fox' ? createSkyFox : createThunderHawk;
+      const build = art.hero === 'flame' ? createFlameQilin : art.hero === 'fox' ? createSkyFox : createThunderHawk;
       active = models[art.hero] ??= build(scene);
       active.root.visible = true;
       active.root.userData.spirit = art.hero;

@@ -28,7 +28,7 @@ export function createHeroAttack({playerRig,vfx,skills}) {
       cooldown=Math.max(0,cooldown-dt);
       gap+=dt;
       if (gap>1.05) chain=0;
-      const effectiveReach = beast==='fox' ? reach + 1.45 : reach;
+      const effectiveReach = beast==='fox' || beast==='flame' ? reach + 1.45 : hero.id==='flame' ? reach + .85 : reach;
       if (pending) {
         const hit=pending;
         if (hit.target!==target || hit.beast!==beast || !valid() || (!hit.beast && playerRig.state!==hit.state) ||
@@ -39,16 +39,16 @@ export function createHeroAttack({playerRig,vfx,skills}) {
           const to=anchor();
           const spiritFrom=hit.beast ? vfx.spirits?.origin?.(hit.chain) : null;
           if (hit.beast && vfx.spawnSpiritBasicAttack) {
-            const from=spiritFrom || playerRig.getAnchor(hit.beast==='fox' ? 'front' : 'muzzle');
+            const from=spiritFrom || playerRig.getAnchor(hit.beast==='hawk' ? 'muzzle' : 'front');
             const resolve=()=>{
               if (hit.generation===generation && valid()) impact(skills.shot(to,hit.amount),hit.heavy);
             };
-            if (hit.beast==='fox') {
-              playSlash();
-              vfx.spawnSpiritBasicAttack(from,to,'fox',hit.heavy || hit.finisher,hit.chain,resolve);
-            } else {
+            if (hit.beast==='hawk') {
               playThunderBarrage();
               vfx.spawnSpiritBasicAttack(from,to,'hawk',hit.heavy || hit.finisher,hit.chain,resolve);
+            } else {
+              playSlash();
+              vfx.spawnSpiritBasicAttack(from,to,hit.beast,hit.heavy || hit.finisher,hit.chain,resolve);
             }
           } else if (hit.state==='slash') {
             if (range()<=hit.reach) {
@@ -74,7 +74,7 @@ export function createHeroAttack({playerRig,vfx,skills}) {
       if (pending || cooldown>0 || !valid() || (!heavy && active!=='DOUBLE_PINCH')) return;
       // Colossal Thiên Hồ attacks with ranged foxfire crescent waves & comet orbs,
       // so skip the short melee range gate whenever transformed (beast !== null)!
-      const melee=hero.id==='fox' && !beast;
+      const melee=(hero.id==='fox' || hero.id==='flame') && !beast;
       if (melee && range()>effectiveReach) return;
       const upgraded = equipped.attack.id === 'thunder_barrage';
       const beastStep = beast ? getBeastComboStep(beast, chain) : null;

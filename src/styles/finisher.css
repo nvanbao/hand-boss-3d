@@ -23,6 +23,9 @@
 .finisher-overlay.hero-fox .finisher-flash {
   background: radial-gradient(circle, rgba(255, 248, 220, 0.92) 0%, rgba(255, 140, 59, 0.5) 42%, transparent 86%);
 }
+.finisher-overlay.hero-flame .finisher-flash {
+  background: radial-gradient(circle, rgba(255, 244, 198, 0.94) 0%, rgba(255, 56, 40, 0.56) 42%, transparent 86%);
+}
 .finisher-overlay.active .finisher-flash {
   animation: animeImpactFlash 0.28s ease-out forwards;
 }
@@ -71,6 +74,10 @@
 .finisher-overlay.hero-hawk .finisher-bar.bottom {
   border-color: rgba(216, 128, 255, 0.48);
 }
+.finisher-overlay.hero-flame .finisher-bar.top,
+.finisher-overlay.hero-flame .finisher-bar.bottom {
+  border-color: rgba(255, 92, 54, 0.58);
+}
 .finisher-overlay.active .finisher-bar {
   animation: animeLetterbox var(--finisher-ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
@@ -110,6 +117,11 @@
   text-shadow:
     0 0 1.4rem rgba(224, 121, 249, 0.95),
     0 0.24rem 0 rgba(20, 8, 42, 0.95);
+}
+.finisher-overlay.hero-flame .finisher-title strong {
+  text-shadow:
+    0 0 1.5rem rgba(255, 74, 42, 0.96),
+    0 0.24rem 0 rgba(36, 4, 10, 0.95);
 }
 .finisher-overlay.active .finisher-title {
   animation: animeTitleGlide var(--finisher-ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;

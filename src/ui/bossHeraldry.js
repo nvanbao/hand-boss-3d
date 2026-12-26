@@ -24,6 +24,11 @@ export const heraldry = {
     tint:'#ffda8b',title:'Đế quân nhật thực',
     mark:'M2 16Q16 0 30 16 16 32 2 16ZM16 10a6 6 0 1 1 0 12 6 6 0 1 1 0-12ZM16 3v3m0 20v3M6 5l3 3m14 16 3 3M6 27l3-3M23 8l3-3M16 14v4',
     tip:'Rời vòng thiên thạch trước, giữ một lần lướt để thoát đòn thập tự kế tiếp.'
+  },
+  abyss: {
+    tint:'#ff4b64',title:'Huyết ngục ma đế',
+    mark:'M6 6 12 13 16 4 20 13 26 6 22 18 28 24 16 29 4 24 10 18ZM16 13a4 4 0 1 1 0 8 4 4 0 1 1 0-8Z',
+    tip:'Né vòng huyết nguyệt mở rộng rồi lướt chéo thoát khỏi song trảm của Huyết Đế.'
   }
 };
 

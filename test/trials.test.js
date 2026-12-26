@@ -8,8 +8,8 @@ import { createHuntLoot, drops } from '../src/core/huntLoot.js';
 
 test('each boss has a separate animated body, live head and heart, and reusable geometry',()=>{
   const rig = createBossRig(new THREE.Scene());
-  const names = ['basalt-colossus','glacial-coil','eclipse-warlord','storm-lord','void-emperor'];
-  for (const i of [0,1,2,3,4,3,4,2,1,0]) {
+  const names = ['basalt-colossus','glacial-coil','eclipse-warlord','storm-lord','void-emperor','abyss-overlord'];
+  for (const i of [0,1,2,3,4,5,4,3,2,1,0]) {
     rig.setBoss(stages[i]);
     for (let j=0;j<names.length;j++) {
       assert.equal(!!rig.group.getObjectByName(names[j])?.visible,i===j);
@@ -49,8 +49,8 @@ test('each boss has a separate animated body, live head and heart, and reusable 
   assert.equal(dragon.getObjectsByProperty('name','frost-claw').length,4);
 });
 
-test('3/4/5 multi-enemy waves allow early collection by walking into the drop',()=>{
-  assert.deepEqual(stages.map(s=>s.count),[3,4,5,5,6]);
+test('3/4/5/6 multi-enemy waves allow early collection by walking into the drop',()=>{
+  assert.deepEqual(stages.map(s=>s.count),[3,4,5,5,6,6]);
   const hunt = createScoutHunt();
   for (const stage of stages) {
     hunt.start(stage);

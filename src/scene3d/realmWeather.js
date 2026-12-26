@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // One static seed buffer. The vertex shader computes motion in world space.
-export const realms = {sand:0,frost:1,oni:2,storm:3,void:4};
+export const realms = {sand:0,frost:1,oni:2,storm:3,void:4,abyss:5};
 export function createRealmWeather(scene,uniforms) {
   const seeds=new Float32Array(960*3);
   for(let i=0;i<seeds.length;i++) seeds[i]=Math.random();
@@ -42,12 +42,18 @@ export function createRealmWeather(scene,uniforms) {
           p.x+=p.y*.24;
           tint=vec3(.39,.64,1.);
           size=13.;
-        }else{
+        }else if(realm<4.5){
           float a=s.x*6.283+t*(.118+s.y*.088);
           float r=5.1+s.z*10.;
           p=vec3(cos(a)*r,mod(p.y+t*.34,12.)+.48*sin(t+phase),sin(a)*r-3.);
           tint=mix(vec3(.51,.25,1.),vec3(1.,.72,.25),step(.46,s.y));
           size=(5.5+3.5*sin(t*1.44+phase));
+        }else{
+          float a=s.x*6.283-t*(.22+s.y*.12);
+          float r=5.4+s.z*9.2;
+          p=vec3(cos(a)*r,mod(p.y+t*(2.1+s.x*1.2),12.),sin(a)*r-2.5);
+          tint=mix(vec3(1.,.12,.22),vec3(1.,.64,.16),step(.62,s.y));
+          size=5.+s.y*6.;
         }
         vec4 eye=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*eye;

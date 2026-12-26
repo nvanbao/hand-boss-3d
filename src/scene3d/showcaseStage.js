@@ -87,7 +87,7 @@ export function createShowcaseStage(scene) {
       arch.visible=lunar && !compact;
       arch.position.set(0,1.59,-.94);
       arch.scale.setScalar(3.68);
-      uniforms.petals.value=id==='fox' ? 7 : id==='frost' ? 6 : id==='void' ? 5 : 8;
+      uniforms.petals.value=id==='fox' ? 7 : id==='frost' ? 6 : id==='void' ? 5 : id==='abyss' ? 9 : 8;
       uniforms.ink.value.setHex(accent);
       uniforms.pulse.value=0;
       group.visible=true;

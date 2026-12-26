@@ -90,12 +90,12 @@ export function drawHandEnergyAR(
   if (!w || !h) return;
 
   if (spatial?.origin || spatial?.palm) {
-    const { origin, palm, dash, radii } = spatial;
+    const { origin, palm, dash, radii, recenterProgress = 0, recentered = false } = spatial;
     const rx = radii?.x || joystick.x;
     const ry = radii?.y || joystick.y;
     ctx.save();
     ctx.lineWidth = w * 0.005;
-    ctx.strokeStyle = !origin || dash ? '#ffcf65' : '#66f4ff';
+    ctx.strokeStyle = !origin || dash || recentered ? '#ffcf65' : '#66f4ff';
     ctx.fillStyle = '#09172d55';
     if (origin) {
       for (const r of [1, joystick.deadZone]) {
@@ -112,9 +112,17 @@ export function drawHandEnergyAR(
         ctx.lineTo(palm.x * w, palm.y * h);
         ctx.stroke();
       }
+      // Show golden progress ring around FIST when auto re-locking center under the hand!
+      if (recenterProgress > 0.12) {
+        ctx.beginPath();
+        ctx.lineWidth = w * 0.009;
+        ctx.strokeStyle = '#ffcf65';
+        ctx.arc(palm.x * w, palm.y * h, w * 0.045, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * recenterProgress);
+        ctx.stroke();
+      }
       ctx.beginPath();
       ctx.arc(palm.x * w, palm.y * h, w * 0.018, 0, Math.PI * 2);
-      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fillStyle = recenterProgress > 0.12 ? '#ffcf65' : ctx.strokeStyle;
       ctx.fill();
     }
     ctx.restore();

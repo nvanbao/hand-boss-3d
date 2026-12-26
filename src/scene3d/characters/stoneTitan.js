@@ -3,7 +3,7 @@ import { armor, ENERGY, joint } from './armorGeometry.js';
 import { createArmorMaterial } from './armorMaterial.js';
 import { approach } from './stance.js';
 
-const basalt = 0x16121d, clay = 0x5c2918, ochre = 0xd97d2e, gold = 0xffd56e;
+const basalt = 0x110e16, clay = 0x3b180e, ochre = 0xb85b1c, gold = 0xe8a838;
 export function createStoneTitan(parent) {
   const root = joint(parent,'basalt-colossus');
   const material = createArmorMaterial(0xff8521);

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-const tints={sand:0xffbf58,frost:0x99eaff,oni:0xff5027,storm:0xbb94ff,void:0xf28cff};
+const tints={sand:0xffbf58,frost:0x99eaff,oni:0xff5027,storm:0xbb94ff,void:0xf28cff,abyss:0xff2846};
 const kinds={sandpit:0,cyclone:1,ice:2,flame:3,bolt:4,vortex:5,star:6};
 
 // Static coordinates encode distance along the band, across it, and band ID.

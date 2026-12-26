@@ -145,14 +145,19 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     if (!heroRoleEl) return;
     const h = campaign.hero;
     const isFox = h.id === 'fox';
-    heroRoleEl.textContent = isFox ? '⚔️ CẬN CHIẾN · HỒ ẢNH' : '⚡ XẠ THỦ · LÔI KÍCH';
+    const isFlame = h.id === 'flame';
+    heroRoleEl.textContent = isFlame
+      ? '🔥 ĐẤU SĨ · HỎA ĐẾ'
+      : isFox
+        ? '⚔️ CẬN CHIẾN · HỒ ẢNH'
+        : '⚡ XẠ THỦ · LÔI KÍCH';
     heroSpiritEl.textContent = '✦ Linh Thú: ' + arts[h.id][2].name;
     statHpVal.textContent = String(h.maxHp);
-    statHpBar.style.setProperty('--val', isFox ? '92%' : '58%');
+    statHpBar.style.setProperty('--val', isFox ? '95%' : isFlame ? '82%' : '58%');
     statAtkVal.textContent = String(h.slashDmg);
-    statAtkBar.style.setProperty('--val', isFox ? '94%' : '76%');
-    statRngVal.textContent = isFox ? 'Gần' : 'Xa';
-    statRngBar.style.setProperty('--val', isFox ? '44%' : '96%');
+    statAtkBar.style.setProperty('--val', isFlame ? '100%' : isFox ? '86%' : '68%');
+    statRngVal.textContent = isFlame ? 'Trung' : isFox ? 'Gần' : 'Xa';
+    statRngBar.style.setProperty('--val', isFlame ? '68%' : isFox ? '44%' : '96%');
   }
 
   function select(index) {
@@ -182,7 +187,7 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     controls.querySelectorAll('[data-cycle]').forEach((button,i)=>{
       button.setAttribute('aria-label',(index ? 'Boss' : 'Nhân vật')+(i ? ' tiếp theo' : ' trước'));
     });
-    action.textContent = index ? 'Biến hình' : campaign.hero.id==='fox' ? 'Thử kiếm' : 'Thử nỏ';
+    action.textContent = index ? 'Biến hình' : campaign.hero.id==='flame' ? 'Thử đao' : campaign.hero.id==='fox' ? 'Thử kiếm' : 'Thử nỏ';
     action.setAttribute('aria-pressed','false');
     el.classList.toggle('show-boss',Boolean(index));
     el.querySelector('.intro-content').scrollTop=0;

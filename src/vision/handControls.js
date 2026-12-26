@@ -48,13 +48,18 @@ export function createHandControls() {
       pending = null;
     }
     let {move,attack} = splitHands(landmarks,swapped,paired);
-    // A hand that strays across the divider must not acquire the other skill.
+    // A hand that strays across the divider must not acquire the other skill — AND must NOT drop
+    // out when sweeping continuously across the center line (x ≈ 0.5) while soloRole is locked!
     if (landmarks.length===1) {
       const x = palmCenter(landmarks[0])?.x;
       // A discontinuous jump between opposite sides means the detector
-      // alternated hands. A continuous sweep keeps its original role.
+      // alternated hands. A continuous sweep keeps its original role seamlessly!
       if (Math.abs(x-lastSoloX)>.3 && (x-.5)*(lastSoloX-.5)<0) soloRole = null;
       lastSoloX = x;
+      if (!move && !attack && soloRole && x != null) {
+        if (soloRole === 'move') move = landmarks[0];
+        else attack = landmarks[0];
+      }
       if (move || attack) soloRole ??= move ? 'move' : 'attack';
       if (soloRole==='move') attack = null;
       if (soloRole==='attack') move = null;

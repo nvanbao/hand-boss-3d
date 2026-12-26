@@ -42,7 +42,7 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
       if (active) {
         patrol.start(stage);
         scout.update(0,patrol,playerRig.group.position,false,stage.color);
-        hud.showBanner('Đợt 1/'+stage.count+(hero.id==='fox' ? ' · Giữ đánh để áp sát' : ' · Giữ đánh để bắn nỏ'),'parry',2200);
+        hud.showBanner('Đợt 1/'+stage.count+(hero.id==='hawk' ? ' · Giữ đánh để bắn nỏ' : ' · Giữ đánh để áp sát'),'parry',2200);
       }
     },
     update(dt,pose,gesture,slash,equipped,beast=null,onBeastStrike) {
@@ -110,7 +110,7 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
       const label = patrol.drop ? 'Hút '+patrol.drop.name : patrol.position.name+' ×'+patrol.remaining;
       const hint = patrol.drop
         ? (patrol.wave===stage.count ? 'Sắp gặp Boss' : 'Sắp sang đợt mới')
-        : (distance>range ? direction+(hero.id==='fox' ? ' Áp sát' : ' Bắn xa') : 'Cận chiến');
+        : (distance>range ? direction+(hero.id==='hawk' ? ' Bắn xa' : ' Áp sát') : 'Cận chiến');
       return {
         pickupSeconds:patrol.pickupSeconds, pickupProgress:patrol.pickupProgress,
         bossHp:event?.boss ? stage.hp : patrol.position.hp, bossMaxHp:event?.boss ? stage.hp : patrol.position.maxHp, attackCd:weapon.cooldown,attackMaxCd,ultCd,ultMaxCd,

@@ -114,3 +114,18 @@ export function bowInlay(g){
     ribbon(pale,[[.05,.104,.785,.008],[.098,.113,.61,.009],[.118,.116,.135,.003]]);
   });
 }
+
+export function flameInlay(g){
+  const {ribbon}=regalia(g);
+  const {pair,gem}=g;
+  pair(()=>{
+    // Fiery obsidian-gold demon-emperor brow crests & sweeping volcanic horn ridges.
+    ribbon(ink,[[.03,.06,.26,.014],[.14,.1,.255,.024],[.26,.16,.18,.006]]);
+    ribbon(gold,[[.05,.09,.265,.008],[.16,.14,.24,.016],[.29,.22,.14,.003]],pale);
+    ribbon(red,[[.07,-.05,.27,.008],[.17,-.06,.23,.014],[.28,.02,.15,.003]],0xff9a44);
+    ribbon(gold,[[.1,.24,.18,.026],[.2,.44,.04,.022],[.31,.68,-.18,.002]],pale);
+  });
+  gem(ink,0,.22,.23,.058,.094);
+  gem(gold,0,.22,.245,.044,.076);
+  gem(ENERGY,0,.22,.265,.024,.052);
+}

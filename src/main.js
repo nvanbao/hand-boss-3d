@@ -87,6 +87,7 @@ function mountApp() {
     bindings, campaign, progression, onSettings: showSettings, onExit: exitBattle,
     onToggleMute: () => toggleAudioMute(),
     onOpenArmory: () => armoryPanel.open(),
+    onRecenter: () => camera.recenter(),
     onRestart(advance) {
       if (advance) campaign.select(campaign.index + 1);
       if (stateManager.getState() === 'BATTLE') {

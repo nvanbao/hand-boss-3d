@@ -27,29 +27,39 @@ export function palmCenter(hand) {
 }
 
 // Wait until the hand settles. Never snap the anchor to a screen column.
+// Wider settle radius (0.055) prevents natural mid-air hand tremor from aborting lock-on.
 export function createPalmAnchor() {
   let fixed = null, candidate = null, first, start;
+  function clampAnchor(p) {
+    return {
+      x: clamp(p.x, 0.14, 0.86),
+      y: clamp(p.y, 0.16, 0.84)
+    };
+  }
   return {
     reset() { fixed = candidate = null; },
-    sample(palm,now) {
+    recenter(palm) {
+      if (!palm) return fixed;
+      fixed = clampAnchor(palm);
+      candidate = { ...fixed };
+      return fixed;
+    },
+    sample(palm, now) {
       if (fixed) return fixed;
       if (!palm) {
         candidate = null;
         return null;
       }
-      if (!candidate || Math.hypot(palm.x-first.x,palm.y-first.y)>.025) {
+      if (!candidate || Math.hypot(palm.x - first.x, palm.y - first.y) > 0.055) {
         start = now;
         first = palm;
-        candidate = {...palm};
+        candidate = { ...palm };
       } else {
-        candidate.x += (palm.x-candidate.x)*.4;
-        candidate.y += (palm.y-candidate.y)*.4;
-        if (now-start >= 180) {
+        candidate.x += (palm.x - candidate.x) * 0.4;
+        candidate.y += (palm.y - candidate.y) * 0.4;
+        if (now - start >= 180) {
           // Keep the locked center inside the visible frame so the ring is never clipped.
-          fixed = {
-            x: clamp(candidate.x, 0.16, 0.84),
-            y: clamp(candidate.y, 0.18, 0.82)
-          };
+          fixed = clampAnchor(candidate);
         }
       }
       return fixed;

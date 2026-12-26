@@ -128,7 +128,7 @@ test('leaving mid-attack clears preview meshes and cannot queue another contact'
 
 test('armor and cloth are reused and movement from the last battle is cleared',()=>{
   const {playerRig}=setup();
-  playerRig.setHero(heroes[1]);
+  for(const hero of heroes) playerRig.setHero(hero);
   const count=playerRig.group.getObjectsByProperty('isMesh',true).length;
   const cloth=playerRig.group.getObjectByName('brocade-streamers');
   for(const hero of heroes){
@@ -139,7 +139,7 @@ test('armor and cloth are reused and movement from the last battle is cleared',(
     playerRig.update(.05);
     assert.equal(playerRig.group.position.x,-.9);
     assert.equal(playerRig.group.getObjectsByProperty('isMesh',true).length,count);
-    assert.equal(cloth.material.uniforms.styleId.value,Number(hero.id==='hawk'));
+    assert.equal(cloth.material.uniforms.styleId.value,hero.id==='flame' ? 2 : Number(hero.id==='hawk'));
     assert.ok(cloth.geometry.attributes.position.array.every(Number.isFinite));
   }
 });

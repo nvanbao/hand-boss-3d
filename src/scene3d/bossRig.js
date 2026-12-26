@@ -5,6 +5,7 @@ import { createStoneTitan } from './characters/stoneTitan.js';
 import { createFrostSerpent } from './characters/frostSerpent.js';
 import { createStormLord } from './characters/stormLord.js';
 import { createVoidEmperor } from './characters/voidEmperor.js';
+import { createAbyssOverlord } from './characters/abyssOverlord.js';
 import { createOniLord } from './characters/oniLord.js';
 import { createEclipseHalo } from './characters/eclipseHalo.js';
 import { approach, addFooting, poseLegs } from './characters/stance.js';
@@ -16,7 +17,8 @@ const GLB_BOSS_FILES = {
   frost: '/models/bang-long.glb',
   oni: '/models/da-xoa.glb',
   storm: '/models/loi-than.glb',
-  void: '/models/hu-vo-de.glb'
+  void: '/models/hu-vo-de.glb',
+  abyss: '/models/huyet-de.glb'
 };
 
 export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
@@ -173,7 +175,8 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
           sand: createStoneTitan,
           frost: createFrostSerpent,
           storm: createStormLord,
-          void: createVoidEmperor
+          void: createVoidEmperor,
+          abyss: createAbyssOverlord
         };
         const build = builders[stage.id] || createStoneTitan;
         const form = build(group);
@@ -195,10 +198,11 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
         stage.id === 'frost' ? 0xa855f7 :
         stage.id === 'storm' ? 0x67e8f9 :
         stage.id === 'void' ? 0xff72ee :
+        stage.id === 'abyss' ? 0xff9a2e :
         0xff890e
       );
       warning.material.color.setHex(stage.color);
-      const celestial = stage.id==='storm' || stage.id==='void';
+      const celestial = stage.id==='storm' || stage.id==='void' || stage.id==='abyss';
       stageId = stage.id;
       group.userData.boss=stageId;
       auraVFX.setStage(stageId);
@@ -237,7 +241,8 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       preview=.93;
       state='telegraph';
       const move = stageId === 'sand' ? 'upheaval' : stageId === 'frost' ? 'glacier' :
-        stageId === 'void' ? 'eclipse' : stageId==='storm' ? 'tempest' : 'inferno';
+        stageId === 'void' ? 'eclipse' : stageId==='storm' ? 'tempest' :
+        stageId === 'abyss' ? 'bloodmoon' : 'inferno';
       motion.prepare(move);
     },
     setState(next,seconds=0,kind='') {

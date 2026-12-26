@@ -5,7 +5,8 @@ const realms={
   frost:['Bạch Dạ','Trượt trên băng · Lướt để phá băng',24],
   oni:['Hồng Liên','Lướt xuyên vòng lửa',30],
   storm:['Thiên Phạt','Rời tâm sét trước khi chớp',32],
-  void:['Tinh Vực','Thoát lực hút, tránh tâm đen',28]
+  void:['Tinh Vực','Thoát lực hút, tránh tâm đen',28],
+  abyss:['Huyết Nguyệt','Lướt xuyên vòng huyết, né cầu đỏ',34]
 };
 export function createRealmUltimate(){
   let id,wait,age,anchor,locked,beat,freeze,immunity,zones,frame;
@@ -65,6 +66,12 @@ export function createRealmUltimate(){
         zone(locked.x+(cycle%2 ? 0 : s*2.53),locked.z+(cycle%2 ? s*2.53 : 0),
           1.09,'bolt',firing,0,Math.min(progress,1));
       }
+    } else if (id==='abyss') {
+      for(let i=0;i<2;i++){
+        const radius=.76+Math.max(0,t-1.85*i)*2.95;
+        if(t>=1.85*i) zone(x,z,radius,'flame',true,Math.max(0,radius-.96));
+      }
+      for(const s of [-1,1]) zone(s*Math.cos(t*2.1)*2.9,1+s*Math.sin(t*2.1)*2.8,.94,'star');
     } else {
       zone(0,1,1.53,'vortex');
       for(const s of [-1,1]) zone(s*Math.cos(t*1.68)*3,1+s*Math.sin(t*1.68)*3,.92,'star');
