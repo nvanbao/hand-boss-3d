@@ -10,7 +10,7 @@ export const quick = { ...stages[2], area:'Đấu nhanh', hp:2000, count:0 };
 export const heroes = [
   { id:'fox', name:'Bạch Hồ', skill:'Hồ Ảnh', maxHp:200, shotDmg:84, shotCd:.46, slashDmg:116, hint:'200 HP · Giữ đánh để áp sát và liên hoàn kiếm.' },
   { id:'hawk', name:'Lôi Ưng', skill:'Lôi Kích', maxHp:125, shotDmg:58, shotCd:.42, slashDmg:68, hint:'125 HP · Nỏ sét tầm xa, phát thứ ba gọi sét và hồi máu.' },
-  { id:'flame', name:'Viêm Hoàng', skill:'Hỏa Đế', maxHp:170, shotDmg:96, shotCd:.5, slashDmg:138, hint:'170 HP · Cự đao hỏa diễm tầm trung, chém nổ diện rộng đốt cháy mục tiêu.' }
+  { id:'flame', name:'Viêm Hoàng', skill:'Hỏa Đế', maxHp:170, shotDmg:96, shotCd:.5, slashDmg:138, hint:'170 HP · Long Kích Hỏa Diễm tầm trung, hóa thân Pháp Thân Chiến Thần Viêm Thần.' }
 ];
 
 const saveKey = 'handboss.hunt.v1';

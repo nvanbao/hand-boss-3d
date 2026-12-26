@@ -56,22 +56,22 @@ export const BEAST_COMBO = {
   ],
   flame: [
     {
-      name: 'Viêm Trảo Phá Sơn',
-      short: 'VIÊM TRẢO',
+      name: 'Thái Dương Trảm',
+      short: 'THÁI DƯƠNG TRẢM',
       mult: 1.06,
       mode: 'combo0',
       tone: 'gold'
     },
     {
-      name: 'Liệt Diễm Xung Kích',
-      short: 'LIỆT DIỄM',
+      name: 'Tu La Hỏa Xung',
+      short: 'TU LA HỎA XUNG',
       mult: 1.3,
       mode: 'combo1',
       tone: 'gold'
     },
     {
-      name: 'Phần Thiên Hỏa Lân',
-      short: '🔥 PHẦN THIÊN HỎA LÂN!',
+      name: 'Viêm Thần Phá Thiên',
+      short: '🔥 VIÊM THẦN PHÁ THIÊN!',
       mult: 1.66,
       mode: 'combo2',
       tone: 'magenta',
@@ -170,8 +170,8 @@ export const BEAST_ARTS = {
     },
     {
       tier: 3,
-      name: 'Thái Dương Hỏa Lân · Diệt Thế',
-      fx: 'Tối thượng +30s Linh Thú',
+      name: 'Tu La Viêm Thần · Diệt Thế',
+      fx: 'Tối thượng +30s Pháp Thân',
       duration: 2.48,
       mode: 'art3',
       heal: 28,
