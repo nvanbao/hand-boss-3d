@@ -70,10 +70,18 @@ test('Viêm Hoàng trails the moving glaive tip, including after switching from 
 test('fire mantle shares animated material with the blade and the imperial scythe pivots on impact', () => {
   const scene=new THREE.Scene();
   const avatar=createFlameQilin(scene);
+  const fans=avatar.root.getObjectsByProperty('name','fire-flight');
+  const legs=avatar.root.getObjectsByProperty('name','flight-leg');
+  assert.equal(fans.length,2);
+  assert.equal(legs.length,2);
+  const wingRest=fans[0].parent.quaternion.clone();
+  const legRest=legs[1].quaternion.clone();
   const wings=avatar.root.getObjectsByProperty('name','mantle-streams');
   assert.equal(wings.length,2);
   assert.equal(wings[0].material,wings[1].material);
   avatar.pose(1,.8,true,2,1,'art3');
+  assert.ok(fans[0].parent.quaternion.angleTo(wingRest)>.3);
+  assert.ok(legs[1].quaternion.angleTo(legRest)>.1);
   assert.equal(wings[0].material,avatar.root.getObjectByName('blade-fire').material);
   assert.equal(wings[0].material.uniforms.uMotion.value,1);
   assert.equal(wings[0].material.depthWrite,false);

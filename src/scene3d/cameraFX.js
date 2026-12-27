@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createSpiritFraming } from './spiritFraming.js';
 import { exhibitionFrame } from './exhibitionFraming.js';
+import { bloodFraming } from './bloodFraming.js';
 import { flameFraming } from './flameFraming.js';
 import { ARENA } from '../core/playerMovement.js';
 
@@ -141,8 +142,10 @@ export function createCameraFX(camera) {
         // A wingtip swings towards the lens on side views. Leave extra
         // perspective clearance there while keeping the frontal pose large.
         const sideView = dragon ? Math.sin(model.rotation.y)**2 : 0;
-        const solar = !exhibition && !detail && flameFraming(model,aspect,previewAction);
-        const framing=exhibition ? exhibitionFrame(model,!!detail,aspect) : solar;
+        const customFrame = !exhibition && !detail && (
+          flameFraming(model,aspect,previewAction) ?? bloodFraming(model,aspect,previewAction)
+        );
+        const framing=exhibition ? exhibitionFrame(model,!!detail,aspect) : customFrame;
         let height = framing
           ? framing.height
           : detail
@@ -155,16 +158,16 @@ export function createCameraFX(camera) {
           ? (portrait ? Math.max(9.2, 6.2 / aspect) : Math.max(6.4, 10.6 / aspect))
           : (portrait ? Math.max(6.2, (model.userData.hero==='fox' ? 4.58 : 3.8) / aspect) :
             Math.max(4.15, 5.65 / aspect));
-        const action = !solar && !exhibition && !detail && !calm ? previewAction : 0;
+        const action = !customFrame && !exhibition && !detail && !calm ? previewAction : 0;
         const actionFrame=action>0 && exhibitionFrame(model,false,
           aspect/(portrait ? 1 : 1.76),portrait ? 1.57 : 1.06);
         if(actionFrame){
           height=THREE.MathUtils.lerp(height,Math.max(height,actionFrame.height),action);
         }
-        const centerX = solar ? solar.centerX : exhibition || portrait ? 0.5 : dragon && !detail ? .682 : .694;
+        const centerX = customFrame ? customFrame.centerX : exhibition || portrait ? 0.5 : dragon && !detail ? .682 : .694;
         // A longer lens keeps the near wing and the glaive from ballooning
         // when the model is turned. The offset is cleared on entering battle.
-        const lens = solar ? solar.lens : 1;
+        const lens = customFrame ? customFrame.lens : 1;
         const centerY = exhibition ? .465 : portrait ? 0.319 : 0.458;
         if (detail) {
           detail.getWorldPosition(targetLook);
@@ -183,7 +186,7 @@ export function createCameraFX(camera) {
         camera.lookAt(currentLook);
         // Keep foreground rocks and ice spires out of the longer portrait shot.
         // Quantize to avoid updating the projection on every small change in yaw.
-        camera.near = solar ? Math.max(baseNear,Math.floor(distance-5*scale)) : baseNear;
+        camera.near = customFrame ? Math.max(baseNear,Math.floor(distance-5*scale)) : baseNear;
         const viewKey = `${aspect.toFixed(3)}:${centerX}:${centerY}:${lens}:${camera.near}`;
         if (lastViewKey !== viewKey) {
           camera.setViewOffset(aspect*lens, lens, aspect * (lens*.5 - centerX), lens*.5 - centerY, aspect, 1);

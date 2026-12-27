@@ -1,3 +1,4 @@
+import { bloodMoonMaterial } from './bloodMoon.js';
 import * as THREE from 'three';
 
 /**
@@ -23,7 +24,7 @@ export function createAbyssCrater(scene) {
     transparent: true,
     opacity: 0.9
   });
-  const eclipseCoreMat = new THREE.MeshBasicMaterial({ color: 0x07030a });
+  const eclipseCoreMat = bloodMoonMaterial();
   const eclipseRimMat = new THREE.MeshBasicMaterial({
     color: 0xff2846,
     transparent: true,
@@ -62,9 +63,9 @@ export function createAbyssCrater(scene) {
   const moonGroup = new THREE.Group();
   moonGroup.position.set(0.4, 13.5, -28);
   const darkDisc = new THREE.Mesh(new THREE.CircleGeometry(6.8, 48), eclipseCoreMat);
-  const bloodCorona = new THREE.Mesh(new THREE.RingGeometry(6.55, 8.2, 56), eclipseRimMat);
+  const bloodCorona = new THREE.Mesh(new THREE.RingGeometry(6.71, 6.95, 96), eclipseRimMat);
   const outerHalo = new THREE.Mesh(
-    new THREE.RingGeometry(8.8, 9.25, 56),
+    new THREE.RingGeometry(7.38, 7.43, 96),
     new THREE.MeshBasicMaterial({ color: 0xff7b29, transparent: true, opacity: 0.62, side: THREE.DoubleSide })
   );
   moonGroup.add(bloodCorona, outerHalo, darkDisc);
@@ -86,9 +87,10 @@ export function createAbyssCrater(scene) {
 
   return {
     group,
-    update(time) {
-      moonGroup.rotation.z = time * 0.08;
-      const pulse = 1 + 0.04 * Math.sin(time * 2.6);
+    update(time,phase=0) {
+      eclipseCoreMat.uniforms.phase.value=phase;
+      moonGroup.rotation.z = time * 0.012;
+      const pulse = 1 + 0.013 * Math.sin(time * 2.6);
       bloodCorona.scale.setScalar(pulse);
       outerHalo.rotation.z = -time * 0.22;
       for (const f of floaters) {

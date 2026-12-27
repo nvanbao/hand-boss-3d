@@ -39,7 +39,7 @@ function setup(){
     cameraFX.focusModel(model,null,true);
     return model;
   }
-  return {scene,camera,cameraFX,playerRig,demo,tick,select,hits};
+  return {scene,camera,cameraFX,playerRig,bossRig,demo,tick,select,hits};
 }
 
 test('flame selection fits the glaive and fire mantle through a turn and the preview combo',()=>{
@@ -74,7 +74,7 @@ test('flame selection fits the glaive and fire mantle through a turn and the pre
       tick();
       inspect();
     }
-    playerRig.group.rotation.y=kind==='hero' ? .16 : -.12;
+    playerRig.group.rotation.y=kind==='hero' ? .16 : .32;
     demo.play();
     for(let j=0;j<82;j++){
       tick();
@@ -84,6 +84,41 @@ test('flame selection fits the glaive and fire mantle through a turn and the pre
   cameraFX.setMode('BATTLE');
   assert.equal(camera.view.enabled,false);
   assert.equal(camera.near,.1);
+});
+
+test('blood emperor wing tips stay visible on a full turn in both phases',()=>{
+  const {camera,cameraFX,bossRig,select,tick}=setup();
+  const model=select(stages.find(stage=>stage.id==='abyss'),'boss');
+  cameraFX.focusModel(model);
+  const wings=model.getObjectsByProperty('name','abyss-wing-mesh');
+  assert.equal(wings.length,2);
+  const point=new THREE.Vector3();
+  for(const rage of [false,true]){
+    bossRig.setEnraged(rage);
+    for(let j=0;j<45;j++) tick();
+    for(let i=0;i<36;i++){
+      model.rotation.y=i*Math.PI/18;
+      tick();
+      model.updateMatrixWorld(true);
+      for(const aspect of [.46,.68,1.1,1.5,16/9,1.98]){
+        camera.aspect=aspect;
+        camera.updateProjectionMatrix();
+        cameraFX.update(1/30);
+        camera.updateMatrixWorld();
+        for(const wing of wings){
+          const vertices=wing.geometry.attributes.position;
+          for(let j=0;j<vertices.count;j+=3){
+            point.fromBufferAttribute(vertices,j);
+            const tag=wing.geometry.attributes.energy.getX(j);
+            if(tag===-2) point.y+=Math.abs(point.x)*(.062+.14*Number(rage));
+            point.applyMatrix4(wing.matrixWorld).project(camera);
+            assert.ok(Math.max(Math.abs(point.x),Math.abs(point.y),Math.abs(point.z))<1,
+              'Wing clipped at aspect '+aspect+' frame '+i);
+          }
+        }
+      }
+    }
+  }
 });
 
 test('all performances resolve once and keep the solid models in frame',()=>{

@@ -17,7 +17,7 @@ export function createSpiritFraming(camera) {
       else focus.set(player.x,1.2,player.z-2.4);
       const separation=Math.hypot(focus.x-player.x,focus.z-player.z);
       const space=THREE.MathUtils.smoothstep(separation,1.65,6);
-      if(compact()) return id==='hawk' ? .37+.073*space : .46+.112*space;
+      if(compact()) return (id==='hawk' || id==='flame') ? .37+.073*space : .46+.112*space;
       return .65+.21*space;
     },
     frame(position,look,mode) {

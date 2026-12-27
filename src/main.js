@@ -7,6 +7,7 @@ import './styles/controls.css';
 import './styles/finisher.css';
 import './styles/genzUI.css';
 import './styles/skillCutIn.css';
+import './styles/awakening.css';
 import './pwa/register.js';
 
 import { createGameLoop } from './core/gameLoop.js';

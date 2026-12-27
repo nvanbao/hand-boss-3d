@@ -303,6 +303,20 @@ export function createSmoothBuilder() {
     }
   }
 
+  // Open parametric patch. Independent edge vertices preserve folds and UV seams.
+  function patch(cols, rows, sample, paint, energy = 0) {
+    const starts = [];
+    for (let j = 0; j <= rows; j++) {
+      starts.push(positions.length / 3);
+      for (let i = 0; i <= cols; i++) {
+        const u = i / cols, v = j / rows;
+        const [x, y, z] = sample(u, v);
+        pushVertex(x, y, z, typeof paint === 'function' ? paint(u, v) : paint, energy, u, v);
+      }
+    }
+    pushRingGrid(starts, cols, false);
+  }
+
   function build() {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -315,7 +329,7 @@ export function createSmoothBuilder() {
     return geometry;
   }
 
-  return { tube, orb, feather, ribbon, sail, build };
+  return { tube, orb, feather, ribbon, sail, patch, build };
 }
 
 export function smoothMesh(parent, material, sculpt, name = 'smooth-part') {

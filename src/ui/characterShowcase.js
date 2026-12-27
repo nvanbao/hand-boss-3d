@@ -1,3 +1,4 @@
+import { createArtViewer } from './awakeningArt.js';
 import '../styles/showcase.css';
 import '../styles/hunt.css';
 import { createShowcasePerformance } from '../scene3d/showcasePerformance.js';
@@ -13,6 +14,7 @@ import { heroes, stages, quick } from '../core/huntCampaign.js';
 export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, campaign, environment, spirits, hud, graphics }) {
   const shell = el.closest('.app-shell');
   const stage = el.querySelector('.model-stage');
+  const displayArt=createArtViewer(stage);
   const controls = el.querySelector('.model-controls');
   const name = el.querySelector('[data-character]');
   const number = el.querySelector('[data-number]');
@@ -90,6 +92,7 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     }
   });
   const query=new URLSearchParams(globalThis.location?.search);
+  let requestedSpirit=query.get('spirit')==='flame';
   let requestedBoss=stages.find(stage=>stage.id===query.get('boss'));
   function refreshStages() {
     menu.replaceChildren();
@@ -165,6 +168,10 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     demo.stop();
     spirits.hide();
     selected = index;
+    const subject=index ? gallery.stage.id : campaign.hero.id;
+    hud?.awakening?.reset();
+    hud?.awakening?.prepare(subject);
+    displayArt(subject);
     closeUp = false;
     hint.textContent='Kéo để xoay 360°';
     preview.setAttribute('aria-pressed','false');
@@ -207,7 +214,7 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     demo.stop();
     transformed=true;
     const hero=campaign.hero.id;
-    if(hero==='flame') playerRig.group.rotation.y=-.12;
+    if(hero==='flame') playerRig.group.rotation.y=.32;
     const model=spirits.start({tier:3,hero},playerRig.group);
     playerRig.group.visible=false;
     showActor(model);
@@ -226,8 +233,13 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
       bossRig.setEnraged(transformed);
       environment.setEnraged(transformed);
       gallery.phase(transformed);
-      if(transformed) bossRig.previewAttack();
-      else bossRig.setState('idle');
+      if(transformed) {
+        hud?.awakening?.play(gallery.stage.id);
+        bossRig.previewAttack();
+      } else {
+        hud?.awakening?.reset();
+        bossRig.setState('idle');
+      }
       action.setAttribute('aria-pressed',String(transformed));
       action.textContent = transformed ? 'Hoàn nguyên' : 'Biến hình';
     } else {
@@ -266,11 +278,18 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
       if(requestedBoss){
         gallery.open(requestedBoss.id,query.get('view')==='face');
         requestedBoss=null;
+      }else if(requestedSpirit){
+        campaign.pickHero(heroes.findIndex(item=>item.id==='flame'));
+        select(0);
+        preview.click();
       }else select(0);
+      requestedSpirit=false;
     },
     hide() {
       if (!active) return;
       active = false;
+      hud?.awakening?.reset();
+      displayArt(null);
       exhibition.exit();
       demo.hide();
       spirits.hide();
