@@ -104,7 +104,7 @@ export function createArenaEnvironment(scene) {
         storm.update(dt,rage.value,!preview);
       }
       if (stageId==='void') voidSanctum.update(time);
-      if (stageId==='abyss') abyssCrater.update(time);
+      if (stageId==='abyss') abyssCrater.update(time,rage.value);
       if (stageId==='oni') flutter(time);
     }
   };

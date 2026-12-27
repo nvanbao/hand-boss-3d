@@ -1,3 +1,4 @@
+import { createAwakeningRift } from './awakeningRift.js';
 import * as THREE from 'three';
 import { createSkyFox } from './characters/skyFox.js';
 import { createThunderHawk } from './characters/thunderHawk.js';
@@ -9,13 +10,14 @@ const BEAST_SCALE = { fox: 1.95, hawk: 1.85, flame: 1.92 };
 // Build each animal once, only after the first transformation.
 export function createSpiritForms(scene) {
   const models = {};
-  let active = null;
+  let active = null, rift;
   let previewTime = 0;
   let strikePulse = 0;
   let strikeTimer = 0;
   let framingScale = 0, paw = 0, power = 0, strikeMode = 'idle';
 
   function hide() {
+    rift?.hide();
     if (active) active.root.visible = false;
     active = null;
     framingScale = 0;
@@ -42,6 +44,10 @@ export function createSpiritForms(scene) {
       active.root.scale.setScalar(BEAST_SCALE[art.hero] || 1.9);
       previewTime = 1;
       active.root.position.copy(player.position);
+      if(art.hero==='flame' && art.hits){
+        rift ??= createAwakeningRift(scene);
+        rift.start(player.position);
+      }
       return active.root;
     },
     preview(dt, player, pose) {
@@ -54,6 +60,7 @@ export function createSpiritForms(scene) {
     },
     animate(art, t, player, target, dt = 0, framing = 1) {
       const { root, pose } = active;
+      rift?.update(t);
       framingScale=framingScale && dt>0 ? THREE.MathUtils.damp(framingScale,framing,9,dt) : framing;
       const fullScale=BEAST_SCALE[art.hero]*framingScale;
       const grow = THREE.MathUtils.smoothstep(Math.min(t, art.duration - t), 0, 0.55);

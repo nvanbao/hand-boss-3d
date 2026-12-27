@@ -1,60 +1,13 @@
-import * as THREE from 'three';
+import { sovereignHead, sovereignWings } from './bloodSovereign.js';
 import { armor, ENERGY, joint } from './armorGeometry.js';
 import { createAbyssPlateMaterial } from './abyssPlateMaterial.js';
 import { regalia } from './regalia.js';
 import { smoothMesh } from './smoothGeometry.js';
 import { approach } from './stance.js';
-import { bloodCrown, bloodCuirass, bloodShoulder, bloodGauntlet, crescentScythe, thornBlade } from './bloodRegalia.js';
+import { bloodCuirass, bloodShoulder, bloodGauntlet, crescentScythe, thornBlade } from './bloodRegalia.js';
 
 const INK=0x171324, IRON=0x433954, GOLD=0xbb8445;
 const BURGUNDY=0x67102c, IVORY=0xd8bbc0;
-
-function buildArchdemonWing(b, side) {
-  const s = side;
-  const wrist = new THREE.Vector3(s * 0.84, 1.07, -0.06);
-  b.tube(
-    [[0, 0, 0], [s * 0.36, 0.28, -0.14], [s * 0.68, 0.6, -0.1], wrist],
-    [0.105, 0.084, 0.068, 0.064],
-    { radialSegs: 8, tubularSegs: 12, colorFn: () => 0x15101d, energyFn: () => 0.02 }
-  );
-  b.tube(
-    [wrist, [s * 0.79, 1.34, 0.08], [s * 0.65, 1.55, 0.02]],
-    [0.052, 0.028, 0.004],
-    { radialSegs: 7, tubularSegs: 8, colorFn: () => 0xe1b59f, energyFn: () => 0.14 }
-  );
-  const tips = [
-    [s * 2.24, 1.15, -0.22],
-    [s * 2.16, -0.18, -0.34],
-    [s * 1.76, -1.05, -0.42],
-    [s * 1.16, -1.74, -0.44],
-    [s * 0.32, -1.56, -0.34]
-  ];
-  const rays = tips.map(([x, y, z], i) => new THREE.QuadraticBezierCurve3(
-    wrist,
-    new THREE.Vector3(
-      (x + wrist.x) * 0.5 + s * (i === 0 ? 0.14 : 0.08),
-      (y + wrist.y) * 0.5 + (i === 0 ? 0.93 : 0.16),
-      (z + wrist.z) * 0.5 + 0.08
-    ),
-    new THREE.Vector3(x, y, z)
-  ));
-  for (const [i, ray] of rays.entries()) {
-    b.tube(ray.getPoints(5), [i === 0 ? 0.064 : 0.04, 0.032, 0.016, 0.003], {
-      radialSegs: 6, tubularSegs: 11,
-      colorFn: t => (t > 0.72 ? 0x6c0a1c : 0x1a1426),
-      energyFn: () => 0.06
-    });
-    const tip=ray.getPoint(1);
-    const hook=tip.clone().add(new THREE.Vector3(s*(i===0 ? .063 : -.087),-.228,.062));
-    b.tube([ray.getPoint(.79),tip,hook],[.034,.046,.002],{
-      radialSegs:7,tubularSegs:8,colorFn:()=>0xbbaabe,energyFn:t=>.18+.64*t
-    });
-  }
-  b.sail(rays, {
-    segU: 6, segV: 9, scallop: 0.29, camber: 0.1,
-    colorBase: 0x700c2c, colorEdge: 0xb31940, energyValue: -1
-  });
-}
 
 export function createAbyssOverlord(parent) {
   const root = joint(parent, 'abyss-overlord');
@@ -64,13 +17,13 @@ export function createAbyssOverlord(parent) {
   const core = joint(body, 'abyss-heart', 0, .319, .46);
 
   armor(body, material, bloodCuirass);
-  armor(head, material, bloodCrown);
+  smoothMesh(head, material, sovereignHead, 'sovereign-mask');
 
-  // The hooked tips are part of the wing mesh.
+  // All three feather fans share one animated root per shoulder.
   const wings = [];
   for (const side of [-1, 1]) {
     const wing = joint(body, 'abyss-wing', side * .34, .58, -.26);
-    smoothMesh(wing, material, b => buildArchdemonWing(b, side), 'abyss-wing-mesh');
+    smoothMesh(wing, material, b => sovereignWings(b, side), 'abyss-wing-mesh');
     wings.push({ wing, side });
   }
 
@@ -142,6 +95,7 @@ export function createAbyssOverlord(parent) {
     awaken,
     update({ time, dt, windup, rage, strike, fallen, stunned, action }) {
       material.uniforms.uTime.value = time;
+      material.uniforms.phase.value = rage;
 
       const breath = Math.sin(time * (2.3 + rage * 1.2));
       const sway = Math.cos(time * 1.4);

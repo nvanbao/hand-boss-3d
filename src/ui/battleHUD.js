@@ -1,3 +1,4 @@
+import { playTransformAwaken } from '../audio/uiSFX.js';
 import { heraldry,sealIcon } from './bossHeraldry.js';
 import '../styles/mobileBattle.css';
 /**
@@ -11,6 +12,7 @@ import { createSealGuideHUD } from './sealGuideHUD.js';
 import { createStyleMeter } from './styleMeter.js';
 import { createBossIntroCard } from './bossIntroCard.js';
 import { createAchievementToasts } from './achievementToasts.js';
+import { createAwakeningArt } from './awakeningArt.js';
 import { createSkillCutInFX } from './skillCutInFX.js';
 import { exportFlexPoster } from './shareCardGenerator.js';
 
@@ -63,6 +65,7 @@ export function createBattleHUD({
   const bossIntro = createBossIntroCard(arenaPanelEl);
   const toasts = createAchievementToasts(arenaPanelEl);
   const cutInFX = createSkillCutInFX(arenaPanelEl);
+  const awakening = createAwakeningArt(arenaPanelEl);
 
   const clashHud = document.createElement('div');
   clashHud.className = 'clash-hud hidden';
@@ -360,7 +363,12 @@ export function createBattleHUD({
     showBossIntro(stage) {
       bossIntro.show(stage);
     },
+    awakening,
     triggerSkillCutIn(opts) {
+      if(opts?.transform && opts.tier===3 && awakening.play(opts.heroId)){
+        playTransformAwaken();
+        return;
+      }
       cutInFX.triggerCutIn(opts);
     },
     pulseBeastDock() {
@@ -379,6 +387,7 @@ export function createBattleHUD({
       styleMeter.reset();
       bossIntro.hide();
       toasts.reset();
+      awakening.reset();
       cutInFX.reset();
       delete arenaPanelEl.dataset.lowHp;
       delete arenaPanelEl.dataset.spirit;
@@ -418,6 +427,7 @@ export function createBattleHUD({
     hide() {
       sealGuide.reset();
       bossIntro.hide();
+      awakening.reset();
       cutInFX.reset();
       delete arenaPanelEl.dataset.lowHp;
       delete arenaPanelEl.dataset.spirit;

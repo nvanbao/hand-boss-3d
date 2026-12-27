@@ -1,3 +1,4 @@
+import { createSpiritGlass } from './innerFlame.js';
 import * as THREE from 'three';
 import { joint } from './armorGeometry.js';
 import { smoothMesh } from './smoothGeometry.js';
@@ -13,6 +14,7 @@ export function createFlameQilin(scene) {
   const veil=createCinderVeil(body.uniforms);
   const torso=joint(root,'ashura-torso',0,2.17,0);
   smoothMesh(torso,body,flameChest,'crimson-cuirass');
+  createSpiritGlass(torso,body.uniforms);
   const legs=[-1,1].map(side=>{
     const leg=joint(torso,'flight-leg',.215*side,0,0);
     smoothMesh(leg,body,b=>flameLeg(b,side),'fire-greave');

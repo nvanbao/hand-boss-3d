@@ -7,13 +7,22 @@ export function createCrimsonSpirit() {
     side: THREE.DoubleSide,
     uniforms: { uTime: {value:0}, uMotion: {value:0} },
     vertexShader: `
+      uniform float uTime, uMotion;
       attribute vec3 paint;
       attribute float energy;
       varying vec3 local, normalV, view;
       varying vec2 st;
       varying float base, heat;
       void main(){
-        vec4 mv=modelViewMatrix*vec4(position,1.);
+        vec3 p=position;
+        if(energy< -5.5){
+          p.x+=.077*uv.y*uv.y*sin(uTime*3.+position.x*12.+uv.y*6.);
+          p.y+=.07*uv.y*(uMotion+.4*sin(3.*uTime+uv.y));
+        }else if(energy< -4.5){
+          p.y+=.074*uv.y*uv.y*sin(position.x*6.-uTime*3.);
+          p.z+=.126*uv.y*uv.y*cos(uTime*3.7+position.y*7.);
+        }
+        vec4 mv=modelViewMatrix*vec4(p,1.);
         view=-mv.xyz;
         normalV=normalMatrix*normal;
         local=position;
@@ -55,17 +64,23 @@ export function createCrimsonSpirit() {
         float smoke=mist(p);
         float fire=.63*smoke+.27*mist(p*2.13+smoke)+.1*mist(p*5.76);
         float value=clamp(base*.55+light*.21+fire*.66-.27+.12*uMotion,0.,1.);
-        vec3 color=mix(vec3(.092,.004,.003),vec3(.74,.068,.006),smoothstep(.04,.65,value));
-        color=mix(color,vec3(1.33,.49,.046),smoothstep(.57,1.,value));
+        vec3 color=mix(vec3(.092,.004,.003),vec3(.7,.033,.007),smoothstep(.04,.65,value));
+        color=mix(color,vec3(1.33,.308,.019),smoothstep(.57,1.,value));
         color*=smoothstep(.0,.24,base)*.82+.18;
         vec3 ink=vec3(1.32,.74,.21);
         float hem=stroke(st);
         float lattice=stroke(vec2(st.x+st.y,st.x-st.y)*3.);
         float plate=stroke(st*vec2(4.,1.));
         float mark=heat<-.5 ? hem : 0.;
-        if(heat< -4.5){
-          mark*=.55*smoothstep(.17,.82,st.y);
-          color*=.7+.3*st.y;
+        if(heat< -5.5){
+          color+=vec3(.66,.084,.008)*st.y*fire;
+          mark*=.7;
+        }else if(heat< -4.5){
+          float spine=abs(2.*st.x-1.);
+          float veins=sin(st.y*64.-spine*6.);
+          mark=max(mark*.52,.6*(1.-smoothstep(.018,.086,spine)));
+          color*=.54+.35*st.y+.088*veins;
+          color+=vec3(.89,.113,.004)*st.y*st.y*fire;
         }else if(heat< -3.5){
           color+=vec3(.46,.084,.005);
           mark=max(mark,1.-smoothstep(.019,.092,min(st.x,1.-st.x)));

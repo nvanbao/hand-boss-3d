@@ -108,7 +108,10 @@ test('blood emperor wing tips stay visible on a full turn in both phases',()=>{
         for(const wing of wings){
           const vertices=wing.geometry.attributes.position;
           for(let j=0;j<vertices.count;j+=3){
-            point.fromBufferAttribute(vertices,j).applyMatrix4(wing.matrixWorld).project(camera);
+            point.fromBufferAttribute(vertices,j);
+            const tag=wing.geometry.attributes.energy.getX(j);
+            if(tag===-2) point.y+=Math.abs(point.x)*(.062+.14*Number(rage));
+            point.applyMatrix4(wing.matrixWorld).project(camera);
             assert.ok(Math.max(Math.abs(point.x),Math.abs(point.y),Math.abs(point.z))<1,
               'Wing clipped at aspect '+aspect+' frame '+i);
           }

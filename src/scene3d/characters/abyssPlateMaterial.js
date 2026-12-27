@@ -10,9 +10,11 @@ export function createAbyssPlateMaterial() {
       exposure: { value: 1.0 },
       uTime: { value: 0 },
       awakening: { value: 0 },
+      phase: { value: 0 },
       flash: { value: 0 }
     },
     vertexShader: /* glsl */ `
+      uniform float phase, uTime;
       attribute vec3 paint;
       attribute float energy;
       varying vec3 vPaint;
@@ -23,7 +25,22 @@ export function createAbyssPlateMaterial() {
       varying float vEnergy;
 
       void main() {
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vec3 p=position;
+        if(energy < -9.5){
+          float chip=-energy-10.;
+          float t=smoothstep(.07+.037*chip,.84,phase);
+          p+=vec3(.34+.39*sin(chip*2.8),.28+.49*cos(chip*1.34),.43)*t;
+        }else if(abs(energy+8.)<.1){
+          float trail=smoothstep(.22,1.,uv.y)*smoothstep(.18,.74,abs(p.x));
+          p.y+=trail*(.092+.065*phase)*sin(5.*uv.y-uTime*3.+position.z*6.);
+          p.z+=trail*.13*sin(uTime*2.7+5.*p.x);
+        }else if(energy< -1.5 && energy> -4.5){
+          float row=-energy-2.;
+          float span=abs(p.x);
+          p.y+=span*(.062*sin(uTime*3.6+row*.91-uv.y*2.)+(.14-.123*row)*phase);
+          p.z+=.087*uv.y*sin(uTime*4.3+row+span*2.);
+        }
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
         vNormalView = normalMatrix * normal;
         vViewPos = mv.xyz;
         vLocalPos = position;
@@ -34,7 +51,7 @@ export function createAbyssPlateMaterial() {
       }
     `,
     fragmentShader: /* glsl */ `
-      uniform vec3 accent;
+      uniform float phase;
       uniform float strength;
       uniform float exposure;
       uniform float uTime;
@@ -74,19 +91,22 @@ export function createAbyssPlateMaterial() {
         vec3 col = vPaint * (vec3(0.24, 0.19, 0.29) + key * vec3(0.88, 0.83, 0.96)) * ao;
         col += vec3(0.18, 0.03, 0.06) * backLight * backLight * 0.45;
 
-        if (vEnergy < -0.5) {
-          // Dark charcoal-crimson leather bat wing membrane with crisp arterial veins (NO milky pink haze!).
-          float u = min(vUv.x, 1.0 - vUv.x);
-          float v = vUv.y;
-          float rib = sin(3.14159 * vUv.x);
-          float veinWave = abs(sin(18.0 * (v - 0.36 * u) + 1.5 * sin(5.5 * u + v * 4.0)));
-          float vein = (1.0 - smoothstep(0.0, 0.1 + fwidth(veinWave), veinWave)) * (1.0 - smoothstep(0.05, 0.48, u));
-          float pulse = 0.72 + 0.28 * sin(v * 6.0 - uTime * 3.0);
-          float membrane = smoothstep(.07,.78,v) * (.42+.58*rib);
-          col = mix(vec3(.026,.002,.009),vec3(.39,.008,.042),membrane);
-          col += vec3(.41,.014,.022)*pulse*membrane*awakening;
-          col += vec3(0.55, 0.04, 0.1) * (vein * 0.19 * pulse + smoothstep(0.78, 1.0, v) * 0.24);
-          col += vec3(0.9, 0.12, 0.2) * smoothstep(0.94, 1.0, v) * (0.28 + 0.28 * awakening);
+        if(vEnergy < -8.5){
+          if(vEnergy< -9.5 && phase>.59+.021*(-vEnergy-10.)) discard;
+          col=vPaint*(.42+.56*key);
+          col+=vec3(.22,.14,.09)*rim;
+        }else if(vEnergy< -7.5){
+          float strand=sin(vUv.x*29.+vUv.y*5.);
+          col=vPaint*(.38+.51*key+.065*strand)*(.69+.31*sin(vUv.x*3.14159));
+        }else if(vEnergy< -6.5){
+          col=vPaint*(.46+.58*smoothstep(.21,.55,key));
+        }else if(vEnergy < -1.5){
+          float edge=abs(2.*vUv.x-1.);
+          float quill=1.-smoothstep(.0,.064,edge);
+          float barb=sin(49.*vUv.y-6.*edge);
+          col=vPaint*(.44+key+.16*barb+.72*quill);
+          col+=vec3(.42,.009,.044)*pow(vUv.y,3.)*(.46+phase);
+          col+=vec3(.31,.012,.042)*smoothstep(.87,1.,edge)*vUv.y;
         } else {
           // Brushed blackened Damascus steel + antique bronze trim + micro forge pitting.
           float gilt = smoothstep(0.14, 0.42, vPaint.r + vPaint.g * 0.5 - vPaint.b * 1.4) * smoothstep(0.18, 0.5, vPaint.g);

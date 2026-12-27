@@ -284,6 +284,7 @@ export function createCombatSystem({
       enraged = true;
       environment?.setEnraged(true);
       bossRig.setEnraged(true);
+      if(stage.id==='abyss') hud.awakening?.play(stage.id);
       aiDirector?.notifyPhase2();
       cameraFX.triggerShake(.32,.29);
       playTelegraph();
@@ -465,6 +466,8 @@ export function createCombatSystem({
     bossFinisher.reset();
     finisherFX.reset();
     hud.resetMatchFX?.();
+    hud.awakening?.prepare(hero.id);
+    hud.awakening?.prepare(stage.id);
     combo = 0;
     maxCombo = 0;
     rhythmHits = 0;
@@ -568,6 +571,8 @@ export function createCombatSystem({
     restart,
     isClashing: () => beamClash.isActive(),
     update(dt, visionState, slashState, spatialState, sealState) {
+      // Keep cooldowns, attacks and motion on one clock under the full-screen shot.
+      if(matchState==='PLAYING') dt *= hud.awakening?.rate ?? 1;
       if (slowMoTimer > 0) slowMoTimer = Math.max(0, slowMoTimer - dt);
       beatClock += dt;
       const simDt = slowMoTimer > 0 ? dt * 0.25 : dt;

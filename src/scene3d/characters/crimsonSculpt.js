@@ -1,3 +1,5 @@
+import { sculptSanctum } from './innerFlame.js';
+
 // The figure is made of curved cloth and armour panels. Negative energy
 // selects fine gold borders in the fire shader, positive values light the edge.
 const INK=0x370e12, WINE=0x8a2213, RED=0xc33c15, SUN=0xf77119;
@@ -40,11 +42,11 @@ export function flameCrown(b){
   for(let i=-5;i<=5;i++){
     const f=i/5, h=.83-.33*Math.abs(f)+.091*Math.sin(i*4);
     b.patch(7,15,(u,v)=>{
-      const bend=.066*Math.sin(v*7+i*2)*v;
+      const bend=.086*Math.sin(v*7+i*2)*v+f*.12*v;
       const w=.148*(1-v*v);
       return [f*(.241+.24*v)+bend+(2*u-1)*w,
         .156+.074*f*f+h*v,.361-.29*f*f-.155*(i%2===0?0:1)-.375*v+.045*Math.sin(PI*u)];
-    },i%2 ? WINE : RED,-1);
+    },i%2 ? WINE : RED,-6);
   }
   for(const s of [-1,1]){
     b.patch(3,3,(u,v)=>[s*.076*u,.115+.157*v+(.074-.148*v)*u,.397-.018*u-.026*v],SUN,-1);
@@ -58,11 +60,12 @@ export function flameChest(b){
     const depth=.282+.137*Math.sin(PI*t)-.066*t**6;
     return [(width+extra)*Math.sin(angle),t*1.22,(depth+extra)*Math.cos(angle)];
   };
-  b.patch(40,16,(u,v)=>torso(2*PI*u,v),RED);
+  b.patch(38,16,(u,v)=>torso(.688+(2*PI-1.376)*u,v),RED);
+  sculptSanctum(b);
   b.orb(0,1.184,0,.225,.264,.207,WINE);
   for(const s of [1,-1]){
-    b.patch(8,16,(u,t)=>torso(s*(-.348+.96*t+(u-.5)*.54),t,.022+(s<0 ? .033 : 0)),WINE,-1);
-    b.patch(7,14,(u,t)=>torso(s*(.534+.91*u+.22*t),.035+.476*t,.014),WINE,-2);
+    b.patch(8,16,(u,t)=>torso(s*(.76-.41*t**4+(u-.5)*.395),t,.053),WINE,-1);
+    b.patch(7,14,(u,t)=>torso(s*(.696+.91*u+.22*t),.035+.476*t,.014),WINE,-2);
   }
   // Pleats flare backwards in flight. Each panel folds along its centre.
   for(let i=0;i<14;i++){
@@ -128,6 +131,13 @@ export function flameSword(b){
   for(let i=0;i<6;i++){
     const y=-.528+.116*i;
     line(b,[[-.049,y,.034],[0,y+.04,.064],[.049,y+.08,.034]],.006,SUN,.94,4);
+  }
+  for(let i=0;i<2;i++){
+    const torus=Array.from({length:17},(_,j)=>{
+      const a=j*PI/8, r=.246+.03*Math.cos(a*5)-.058*i;
+      return [r*Math.cos(a),.167,r*Math.sin(a)];
+    });
+    line(b,torus,.017,SUN,.89,32);
   }
   for(const s of [-1,1]){
     line(b,[[-.314,.265,0],[0,.122,s*.04],[.314,.265,0]],[.014,.053,.014],RED,.79);

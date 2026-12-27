@@ -1,0 +1,95 @@
+.awakening-art {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 140;
+  pointer-events: none;
+  --ink: #ffb453;
+  color: #fff6d9;
+  overflow: hidden;
+  background: #0e080d;
+}
+.awakening-art[data-scene="abyss"] { --ink: #ff738a; color: #f7f1ff; }
+.awakening-art.is-playing {
+  display: block;
+  animation: awakening-reveal 1.1s cubic-bezier(.23,.72,.28,1) both;
+}
+.awakening-frame, .awakening-frame::after {
+  position: absolute;
+  inset: 0;
+}
+.awakening-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 51% 28%;
+  transform-origin: 51% 25%;
+  animation: awakening-gaze 1.1s cubic-bezier(.16,.86,.2,1) both;
+}
+.awakening-frame::after {
+  content: "";
+  background: linear-gradient(15deg, #070312ef,transparent 42%);
+  box-shadow: inset 0 0 7vmin #0a001866;
+}
+.awakening-caption {
+  position: absolute;
+  left: 7%;
+  bottom: 10%;
+  display: grid;
+  gap: .55rem;
+  text-shadow: 0 .16rem .55rem #09000e;
+  animation: awakening-title 1s ease-out both;
+}
+.awakening-caption span {
+  color: var(--ink);
+  text-transform: uppercase;
+  font-weight: 800;
+  font-size: clamp(.72rem,2.1vmin,1.32rem);
+  letter-spacing: .12rem;
+}
+.awakening-caption strong {
+  font: italic 900 clamp(2.6rem,10vmin,7rem)/1.12 system-ui,sans-serif;
+  letter-spacing: -.08rem;
+}
+.awakening-view, .awakening-gallery button {
+  position: absolute;
+  z-index: 3;
+  background: #0c0b20df;
+  border: .06rem solid #eedcb880;
+  color: #ffe1ae;
+  border-radius: .48rem;
+  padding: .56rem .87rem;
+  font-weight: 750;
+  font-size: clamp(.75rem,1.65vmin,1rem);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.awakening-view { left: 5%; top: 12%; }
+.awakening-view[hidden] { display: none; }
+.awakening-gallery {
+  width: 100dvw;
+  height: 100dvh;
+  max-width: 100%;
+  max-height: 100%;
+  margin: auto;
+  border: 0;
+  padding: 0;
+  background: #070612;
+}
+.awakening-gallery img { width:100%; height:100%; object-fit:contain; }
+.awakening-gallery button { right:5%; top:6%; }
+@keyframes awakening-reveal {
+  0% { clip-path:polygon(0 45%,100% 26%,100% 26%,0 45%); }
+  22%,73% { clip-path:polygon(0 0,100% 0,100% 100%,0 100%); }
+  100% { clip-path:polygon(0 81%,100% 52%,100% 52%,0 81%); }
+}
+@keyframes awakening-gaze {
+  0%,10% { transform:scale(2.8); }
+  55% { transform:scale(1.06); }
+  100% { transform:scale(1); }
+}
+@keyframes awakening-title {
+  0%,22% { opacity:0; transform:translateX(-15%); }
+  39%,78% { opacity:1; transform:translateX(0); }
+  100% { opacity:0; }
+}
