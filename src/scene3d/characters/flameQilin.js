@@ -5,26 +5,23 @@ import { addSpiritEyes } from './spiritEyes.js';
 import { createSpiritAuraParticles } from './spiritMaterial.js';
 import { createCrimsonSpirit, createCinderVeil, plumeBatch } from './crimsonSpirit.js';
 import { createFireMantle, createFireSpiral } from './solarWings.js';
-import { flameCrown, flameChest, flameShoulder, flameArm, flameHand, flameSword } from './crimsonSculpt.js';
+import { flameCrown, flameChest, flameShoulder, flameArm, flameHand, flameSword, flameLeg } from './crimsonSculpt.js';
 
 export function createFlameQilin(scene) {
   const root=joint(scene,'flame-ashura');
   const body=createCrimsonSpirit();
   const veil=createCinderVeil(body.uniforms);
-  const torso=joint(root,'ashura-torso',0,1.87,0);
+  const torso=joint(root,'ashura-torso',0,2.17,0);
   smoothMesh(torso,body,flameChest,'crimson-cuirass');
-  const heart=joint(torso,'ember-heart',0,.898,.483);
-  smoothMesh(heart,body,b=>{
-    b.orb(0,0,0,.085,.166,.085,0xff722d,1);
-    for(const side of [-1,1]){
-      b.tube([[0,-.335,.008],[side*.147,-.035,.036],[side*.092,.204,0],[side*.179,.361,-.072]],
-        [.004,.037,.026,.003],{radialSegs:7,tubularSegs:15,colorFn:()=>0xf93313,energyFn:t=>.45+.38*t});
-    }
-  },'heart-fire');
-  const head=joint(torso,'qilin-crown',0,1.558,.09);
+  const legs=[-1,1].map(side=>{
+    const leg=joint(torso,'flight-leg',.215*side,0,0);
+    smoothMesh(leg,body,b=>flameLeg(b,side),'fire-greave');
+    return {leg,side};
+  });
+  const head=joint(torso,'qilin-crown',0,1.454,.146);
   smoothMesh(head,body,flameCrown,'flame-mask');
   addSpiritEyes(head,body,true,'ember');
-  const mantle=createFireMantle(torso,veil);
+  const mantle=createFireMantle(torso,body,veil);
   const spiral=createFireSpiral(root,veil);
   const aura=createSpiritAuraParticles(root,0xff2613,0xff9438,58);
   plumeBatch(head,veil,'crown-fire',7,(i,t)=>{
@@ -34,26 +31,26 @@ export function createFlameQilin(scene) {
   });
 
   const arms=[-1,1].map(side=>{
-    const shoulder=joint(torso,'ashura-shoulder',side*.844,1.054,0);
+    const shoulder=joint(torso,'ashura-shoulder',side*.714,.948,0);
     const elbow=joint(shoulder,'ashura-elbow',side*.127,-.61,.05);
     const hand=joint(elbow,'ashura-hand',0,-.657,.164);
     smoothMesh(shoulder,body,b=>flameShoulder(b,side),'flame-pauldron');
     smoothMesh(elbow,body,b=>flameArm(b,side),'flame-bracer');
-    smoothMesh(hand,body,b=>flameHand(b,side>0),'flame-claws');
+    smoothMesh(hand,body,b=>flameHand(b,side<0),'flame-claws');
     return {shoulder,elbow,hand,side};
   });
 
-  const sword=joint(arms[1].hand,'firebrand',0,-.112,.052);
-  sword.scale.y=.87;
+  const sword=joint(arms[0].hand,'firebrand',0,-.112,.052);
+  sword.scale.y=.97;
   smoothMesh(sword,body,flameSword,'ember-blade');
   plumeBatch(sword,veil,'blade-fire',7,(i,t)=>{
     const y=.17+i*.258+t*.68;
-    const x=.086*Math.sin(y*1.7)-.32*t*t;
+    const x=.191-.021*y*y+.19*t*t;
     return [x,y,.044*Math.sin(i*2),.126*(1-t*t),.008,.052];
   });
   // The open palm carries a small orbiting fire seed. Its position follows
   // the articulated wrist, including during the second, off-hand strike.
-  const seed=joint(arms[0].hand,'palm-fire',0,-.176,.365);
+  const seed=joint(arms[1].hand,'palm-fire',0,-.176,.365);
   smoothMesh(seed,body,b=>{
     b.orb(0,0,0,.118,.118,.118,0xffc872,1);
     for(let i=0;i<3;i++){
@@ -84,13 +81,16 @@ export function createFlameQilin(scene) {
     const extension=Math.min(.22,reach*.07)*force;
     body.uniforms.uTime.value=time;
     body.uniforms.uMotion.value=power;
-    torso.position.y=1.87+.066*breath+(slam ? .13 : -.078)*force;
+    torso.position.y=2.17+.066*breath+(slam ? .13 : -.078)*force;
     torso.position.z=extension;
-    torso.rotation.set(.037+.017*breath+(slam ? .275 : .128)*force,
+    torso.rotation.set(.179+.028*breath+(slam ? .275 : .128)*force,
       -.086+.063*Math.sin(time*1.2)+sweep*.46, .026*Math.sin(time*1.48)-sweep*.08);
     head.rotation.x=-.027-.032*breath-.13*force;
     head.rotation.y=-torso.rotation.y*.61;
-    heart.scale.setScalar(1+.065*Math.sin(time*4)+power*.25);
+    for(const {leg,side} of legs){
+      leg.rotation.x=(side<0 ? .36 : -.36)+.052*breath+.33*force;
+      leg.rotation.z=side*(.129+.06*force);
+    }
     mantle(time,power);
     spiral(time,power);
     aura.update(time,.29+.6*power);
@@ -99,25 +99,25 @@ export function createFlameQilin(scene) {
     seed.scale.setScalar(.9+.047*breath+(cross ? .49 : .18)*force);
 
     for(const {shoulder,elbow,hand,side} of arms){
-      const armed=side>0;
+      const armed=side<0;
       const lead=armed!==cross;
       const drive=force*(lead ? 1 : .38);
       shoulder.rotation.set(
-        (armed?-.18:-.39)+.035*breath-drive*(slam?1.56:1.15),
+        (armed ? -.85 : -.23)+.035*breath-drive*(slam ? .748 : .571),
         side*(.135-.45*drive),
         side*(.31+.036*breath+(slam ? .21 : .11)*drive)
       );
-      elbow.rotation.x=(armed?-.67:-1.07)+.43*drive;
+      elbow.rotation.x=(armed ? -.88 : -.63)+.43*drive;
       elbow.rotation.z=side*(.045+.072*breath);
       if(armed){
         // Rotate in torso space so elbow flex never sends the blade through the mask.
-        bladeEuler.set(-.43-.91*force,-.27-1.15*sweep,-2.47+(slam?2.53:1.79)*force);
+        bladeEuler.set(-.72+.49*force,-.1-.64*sweep,3.68+(slam ? .69 : .93)*force);
         target.setFromEuler(bladeEuler);
         grip.copy(shoulder.quaternion).multiply(elbow.quaternion).invert().multiply(target);
         hand.quaternion.copy(grip);
-      }else hand.rotation.set(1.18-.4*force,.1-.34*drive,-.22);
+      }else hand.rotation.set(.51-.4*force,.1-.34*drive,-.22);
     }
   }
   pose(0);
-  return {root,head,source:head,strikes:[arms[1].hand,arms[0].hand],pose};
+  return {root,head,source:head,strikes:[arms[0].hand,arms[1].hand],pose};
 }

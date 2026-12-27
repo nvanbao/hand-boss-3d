@@ -91,6 +91,10 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
     const pulse = .5+.5*Math.sin(time*(6+progress*23));
     const action=motion.update(beast?.root || oni,dt,windup,stunned || fallen);
     action.transform = transform;
+    if (stageId==='abyss') {
+      group.userData.rage=rage;
+      group.userData.rise=transform;
+    }
     // Grow visibly larger and more imposing during Phase 2 transformation.
     group.scale.setScalar(baseScale * (1 + 0.16 * rage + 0.08 * transform));
     const activeMaterial=beast?.material || material;
@@ -207,6 +211,7 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       const celestial = stage.id==='storm' || stage.id==='void' || stage.id==='abyss';
       stageId = stage.id;
       group.userData.boss=stageId;
+      group.userData.rage=group.userData.rise=0;
       auraVFX.setStage(stageId);
       transformVFX.setStage(stageId);
       sigil.setStage(stage);

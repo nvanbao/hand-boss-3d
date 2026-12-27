@@ -207,7 +207,7 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     demo.stop();
     transformed=true;
     const hero=campaign.hero.id;
-    if(hero==='flame') playerRig.group.rotation.y=-.12;
+    if(hero==='flame') playerRig.group.rotation.y=.32;
     const model=spirits.start({tier:3,hero},playerRig.group);
     playerRig.group.visible=false;
     showActor(model);

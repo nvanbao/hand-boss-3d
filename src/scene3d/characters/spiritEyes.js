@@ -12,9 +12,9 @@ export function addSpiritEyes(head,body,fox,style=''){
       for(let j=0;j<=rows;j++){
         const v=(2*j/rows-1)*(1-.98*u*u);
         const dome=1-u*u-v*v;
-        const x=ember ? .187+.139*u : fox ? .289+.132*u : .265+.102*u;
-        const y=ember ? .066+.05*u+.055*v : fox ? .103+.077*u+.068*v : .128+.06*u+.066*v;
-        const z=ember ? .364-.094*u-.028*u*u : fox ? .396-.108*u-.04*u*u : .355-.112*u-.034*u*u;
+        const x=ember ? .143+.092*u : fox ? .289+.132*u : .265+.102*u;
+        const y=ember ? .066+.031*u+.081*v : fox ? .103+.077*u+.068*v : .128+.06*u+.066*v;
+        const z=ember ? .351-.056*u-.023*u*u : fox ? .396-.108*u-.04*u*u : .355-.112*u-.034*u*u;
         const n=positions.length/3;
         positions.push(side*(x+.024*dome),y,z+.028*dome);
         uvs.push(u,v);
@@ -52,9 +52,9 @@ export function addSpiritEyes(head,body,fox,style=''){
         float fleck=.5+.5*sin(a*36.+r*5.+clockTime*.8);
         vec3 ink=vec3(.003,.006,.021);
         if(ember){
-          float slit=abs(p.x)*4.+.16*p.y*p.y;
-          vec3 iris=mix(vec3(1.24,.12,.012),vec3(1.46,.96,.61),1.-smoothstep(.16,1.75,r));
-          vec3 color=mix(vec3(.044,.002,.004),iris,smoothstep(.105,.23+aa*.33,slit));
+          float pupil=length(p*vec2(1.47,1.06));
+          vec3 color=mix(vec3(.073,.002,.001),vec3(1.58,.76,.19),1.-smoothstep(.29,.56+aa*.22,pupil));
+          color+=vec3(1.,.29,.032)*(1.-smoothstep(.04,.28,pupil));
           color+=vec3(.6,.4,.18)*(1.-smoothstep(.04,.23,length(p-vec2(-.096,.185))));
           color=mix(color,ink,smoothstep(.68,1.,rim));
           gl_FragColor=vec4(color,1.);

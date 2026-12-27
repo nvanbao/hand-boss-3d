@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
-// Paint separates the recessed core, raised red surfaces and incandescent edges.
-// The opaque interior preserves the mask and hand silhouettes against bright arenas.
+// Amber fire inside the silhouette and antialiased gold ink on garment seams.
+// The UV panels move with the bones, so the outlines stay attached in motion.
 export function createCrimsonSpirit() {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
@@ -10,12 +10,14 @@ export function createCrimsonSpirit() {
       attribute vec3 paint;
       attribute float energy;
       varying vec3 local, normalV, view;
+      varying vec2 st;
       varying float base, heat;
       void main(){
         vec4 mv=modelViewMatrix*vec4(position,1.);
         view=-mv.xyz;
         normalV=normalMatrix*normal;
         local=position;
+        st=uv;
         base=paint.r;
         heat=energy;
         gl_Position=projectionMatrix*mv;
@@ -23,29 +25,57 @@ export function createCrimsonSpirit() {
     fragmentShader: `
       uniform float uTime, uMotion;
       varying vec3 local, normalV, view;
+      varying vec2 st;
       varying float base, heat;
+
+      float hash(vec2 p){
+        vec3 h=fract(p.xyx*vec3(.1031,.1030,.0973));
+        h+=dot(h,h.yzx+33.33);
+        return fract((h.x+h.y)*h.z);
+      }
+      float mist(vec2 p){
+        vec2 i=floor(p), f=fract(p);
+        f=f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+                   mix(hash(i+vec2(0,1)),hash(i+vec2(1)),f.x),f.y);
+      }
+      float stroke(vec2 p){
+        vec2 d=abs(fract(p+.5)-.5)/max(fwidth(p),vec2(.0001));
+        return 1.-smoothstep(.08,1.,min(d.x,d.y));
+      }
+
       void main(){
         vec3 v=normalize(view);
         vec3 n=normalize(normalV);
         if(dot(n,v)<0.) n=-n;
         float edge=1.-clamp(dot(n,v),0.,1.);
         float lit=dot(n,normalize(vec3(-.53,.67,.62)));
-        float fold=smoothstep(-.16,.23,lit)*.46+smoothstep(.32,.85,lit)*.54;
-        float hot=clamp(heat,0.,1.);
-        float flow=local.y*10.-uTime*2.6+sin(local.x*6.+local.z*5.+uTime*1.2);
-        float ribs=sin(flow+1.5*sin(flow*.52+local.x*10.));
-        float fine=abs(sin(flow*2.3+2.8*ribs+local.x*11.));
-        float aa=fwidth(fine);
-        float thread=(1.-smoothstep(.02,.09+aa*.45,fine))*(1.-smoothstep(.18,.75,aa));
-        float value=clamp(.84*base+.37*hot,0.,1.);
-        vec3 dark=vec3(.012,.001,.009);
-        vec3 red=mix(vec3(.15,.002,.017),vec3(.92,.022,.014),fold);
-        vec3 color=mix(dark,red,value);
-        color+=vec3(.63,.022,.009)*(edge*edge*(.11+.6*value)+thread*value*.25);
-        color+=vec3(.58,.066,.014)*pow(edge,5.)*(.24+.65*value);
-        color+=vec3(.46,.023,.004)*value*(.07+.05*ribs+uMotion*.24);
-        vec3 molten=mix(vec3(.94,.037,.008),vec3(1.46,.58,.13),smoothstep(.49,1.,hot));
-        color=mix(color,molten,smoothstep(.29,.97,hot)*(.88+.12*sin(flow)));
+        float light=.53*smoothstep(-.18,.03,lit)+.47*smoothstep(.28,.86,lit);
+        vec2 p=vec2(local.x+local.z*.49,local.y-.36*uTime)*vec2(3.8,2.4);
+        float smoke=mist(p);
+        float fire=.63*smoke+.27*mist(p*2.13+smoke)+.1*mist(p*5.76);
+        float value=clamp(base*.55+light*.21+fire*.66-.27+.12*uMotion,0.,1.);
+        vec3 color=mix(vec3(.092,.004,.003),vec3(.74,.068,.006),smoothstep(.04,.65,value));
+        color=mix(color,vec3(1.33,.49,.046),smoothstep(.57,1.,value));
+        color*=smoothstep(.0,.24,base)*.82+.18;
+        vec3 ink=vec3(1.32,.74,.21);
+        float hem=stroke(st);
+        float lattice=stroke(vec2(st.x+st.y,st.x-st.y)*3.);
+        float plate=stroke(st*vec2(4.,1.));
+        float mark=heat<-.5 ? hem : 0.;
+        if(heat< -4.5){
+          mark*=.55*smoothstep(.17,.82,st.y);
+          color*=.7+.3*st.y;
+        }else if(heat< -3.5){
+          color+=vec3(.46,.084,.005);
+          mark=max(mark,1.-smoothstep(.019,.092,min(st.x,1.-st.x)));
+        }else if(heat< -2.5){
+          mark=max(mark,plate*.58);
+        }else if(heat< -1.5){
+          mark=max(mark,lattice*.54);
+        }
+        color+=vec3(.54,.096,.004)*edge*edge;
+        color=mix(color,ink,max(max(mark*.87,clamp(heat,0.,1.)),.73*pow(edge,8.)));
         gl_FragColor=vec4(color,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -85,8 +115,8 @@ export function createCinderVeil(uniforms) {
         float ridge=abs(x-.42-.08*wave);
         float line=1.-smoothstep(.014,.06+fwidth(ridge),ridge);
         float intensity=clamp(.82-.7*x+.11*wave+.32*line+.21*uMotion,0.,1.);
-        vec3 hue=mix(vec3(.27,.002,.023),vec3(1.15,.034,.008),intensity);
-        hue+=vec3(.38,.24,.037)*line*smoothstep(.36,.88,intensity);
+        vec3 hue=mix(vec3(.51,.026,.004),vec3(1.24,.24,.009),intensity);
+        hue+=vec3(.51,.51,.11)*line*smoothstep(.36,.88,intensity);
         float fade=smoothstep(.0,.12,t)*(1.-smoothstep(.65,1.,t));
         float alpha=fade*(1.-smoothstep(.38,1.,x))*(.46+.36*intensity);
         gl_FragColor=vec4(hue,alpha);

@@ -1,11 +1,5 @@
 import * as THREE from 'three';
 
-/**
- * Grimdark Obsidian-Iron & Arterial-Crimson Shader for Huyết Đế (Abyss Overlord).
- * - True blackened steel armor with tight anisotropic specular & deep crevices (ZERO pink plastic glow!).
- * - Zero artificial horizontal neon stripes across chest/legs.
- * - Dark leather bat-archdemon wing membranes (energy < -0.5) laced with thin crisp arterial blood veins.
- */
 export function createAbyssPlateMaterial() {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
@@ -74,11 +68,10 @@ export function createAbyssPlateMaterial() {
         vec3 H = normalize(keyDir + V);
 
         float key = smoothstep(-0.24, 0.94, dot(N, keyDir));
-        float ao = mix(0.2, 1.0, smoothstep(-0.82, 0.58, N.y));
+        float ao = mix(0.48, 1.0, smoothstep(-0.82, 0.58, N.y));
         float backLight = max(0.0, dot(N, backDir));
 
-        // Heavy Dark-Souls blackened steel lighting with deep ink shadows.
-        vec3 col = vPaint * (vec3(0.042, 0.036, 0.056) + key * vec3(0.95, 0.9, 0.94)) * ao;
+        vec3 col = vPaint * (vec3(0.24, 0.19, 0.29) + key * vec3(0.88, 0.83, 0.96)) * ao;
         col += vec3(0.18, 0.03, 0.06) * backLight * backLight * 0.45;
 
         if (vEnergy < -0.5) {
@@ -89,8 +82,10 @@ export function createAbyssPlateMaterial() {
           float veinWave = abs(sin(18.0 * (v - 0.36 * u) + 1.5 * sin(5.5 * u + v * 4.0)));
           float vein = (1.0 - smoothstep(0.0, 0.1 + fwidth(veinWave), veinWave)) * (1.0 - smoothstep(0.05, 0.48, u));
           float pulse = 0.72 + 0.28 * sin(v * 6.0 - uTime * 3.0);
-          col *= 0.26 + 0.74 * rib;
-          col += vec3(0.55, 0.04, 0.1) * (vein * 0.34 * pulse + smoothstep(0.78, 1.0, v) * 0.24);
+          float membrane = smoothstep(.07,.78,v) * (.42+.58*rib);
+          col = mix(vec3(.026,.002,.009),vec3(.39,.008,.042),membrane);
+          col += vec3(.41,.014,.022)*pulse*membrane*awakening;
+          col += vec3(0.55, 0.04, 0.1) * (vein * 0.19 * pulse + smoothstep(0.78, 1.0, v) * 0.24);
           col += vec3(0.9, 0.12, 0.2) * smoothstep(0.94, 1.0, v) * (0.28 + 0.28 * awakening);
         } else {
           // Brushed blackened Damascus steel + antique bronze trim + micro forge pitting.
@@ -104,12 +99,13 @@ export function createAbyssPlateMaterial() {
           float tightSpec = pow(ndh, 76.0);
           float bronzeSpec = pow(ndh, 28.0) * gilt;
           vec3 specTint = mix(vec3(0.68, 0.72, 0.84), vec3(0.95, 0.68, 0.28), gilt);
-          col += specTint * (tightSpec * (0.34 + 0.28 * gilt) + bronzeSpec * 0.24);
+          col += vec3(.09,.09,.149)*smoothstep(.52,.82,key)*(.41+rim);
+          col += specTint * (tightSpec * (0.119 + 0.17 * gilt) + bronzeSpec * 0.24);
 
           // Glowing ruby strictly on eyes, heart core, scythe edge & horn tips (no striped chest!).
           float eMask = smoothstep(0.45, 0.98, vEnergy);
           float pulse = 0.88 + 0.12 * sin(uTime * 4.2 - vLocalPos.y * 2.4);
-          vec3 hotBlood = mix(vec3(0.88, 0.06, 0.16), vec3(1.0, 0.28, 0.18), clamp(awakening * 0.35 + vEnergy * 0.4, 0.0, 1.0));
+          vec3 hotBlood = mix(vec3(1.46, 0.024, 0.065), vec3(1.0, 0.28, 0.18), clamp(awakening * 0.35 + vEnergy * 0.4, 0.0, 1.0));
           col = mix(col, hotBlood * (0.9 + 0.28 * strength) * pulse, eMask * 0.92);
         }
 
