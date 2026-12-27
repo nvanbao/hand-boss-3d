@@ -1,9 +1,8 @@
 import * as THREE from 'three';
 import { armor, ENERGY, joint } from './armorGeometry.js';
 import { createArmorMaterial } from './armorMaterial.js';
-import { createAbyssPlateMaterial } from './abyssPlateMaterial.js';
+import { createSolarWingMaterial, solarWing } from './solarWings.js';
 import { regalia } from './regalia.js';
-import { smoothMesh } from './smoothGeometry.js';
 import { createHaloMaterial, createSpiritAuraParticles } from './spiritMaterial.js';
 import { addSpiritEyes } from './spiritEyes.js';
 
@@ -81,75 +80,55 @@ function kabutoHead(g) {
   loft(GOLD, [[.34, .065, .05, .24], [.68, .042, .034, .18], [.98, .005, .005, .08]], 6);
 }
 
-function buildTenguWing(b, side) {
-  const s = side;
-  const wrist = new THREE.Vector3(s * 1.18, 0.96, -0.06);
-  b.tube([[0, 0, 0], [s * 0.48, 0.38, -0.14], [s * 0.88, 0.72, -0.1], wrist], [0.13, 0.11, 0.09, 0.082], {
-    radialSegs: 8, tubularSegs: 12, colorFn: () => 0x1b0b18, energyFn: () => 0.04
-  });
-  b.tube([wrist, [s * 1.32, 1.3, 0.06], [s * 1.48, 1.54, 0.02]], [0.065, 0.038, 0.006], {
-    radialSegs: 7, tubularSegs: 8, colorFn: () => 0xd99228, energyFn: () => 0.18
-  });
-  const tips = [
-    [s * 2.52, 1.42, -0.24],
-    [s * 2.4, 0.3, -0.38],
-    [s * 1.94, -0.56, -0.46],
-    [s * 1.24, -1.04, -0.48],
-    [s * 0.38, -0.94, -0.34]
-  ];
-  const rays = tips.map(([x, y, z], i) => new THREE.QuadraticBezierCurve3(
-    wrist,
-    new THREE.Vector3(
-      (x + wrist.x) * 0.5 + s * (i === 0 ? 0.16 : 0.08),
-      (y + wrist.y) * 0.5 + (i === 0 ? 0.36 : 0.14),
-      (z + wrist.z) * 0.5 + 0.08
-    ),
-    new THREE.Vector3(x, y, z)
-  ));
-  for (const [i, ray] of rays.entries()) {
-    b.tube(ray.getPoints(5), [i === 0 ? 0.075 : 0.046, 0.034, 0.02, 0.004], {
-      radialSegs: 6, tubularSegs: 11, colorFn: t => (t > 0.72 ? 0x9c1222 : 0x1b0b18), energyFn: () => 0.08
-    });
-  }
-  b.sail(rays, {
-    segU: 6, segV: 9, scallop: 0.2, camber: 0.1,
-    colorBase: 0x1e050d, colorEdge: 0x9e101c, energyValue: -1
-  });
-}
-
-/**
- * 3rd Mythic Spirit Avatar: Viêm Thần — Royal Crafted Samurai Susanoo War-God!
- * - Matches the exact high-craft engraved armor language of Lôi Thần, Hư Vô Đế & Viêm Hoàng!
- * - Anchored cleanly into a swirling sculpted crimson-gold spirit-cloud pedestal (ZERO gap, ZERO floor worms!)
- * - Solid veined crimson bat-Tengu wings, broad flat Totsuka Great-Katana, spinning golden 3-Magatama ring
- * - Narrow fierce anime 'spirit-irises' clearly readable head-on and in profile!
- */
+// Viêm Thần carries the same rising sun crest as Viêm Hoàng.
 export function createFlameQilin(scene) {
   const root = joint(scene, 'flame-ashura');
   const armorMat = createArmorMaterial(0xff4218);
   armorMat.defines.RELIC = 1;
   armorMat.uniforms.uMotion = { value: 0 };
-  const wingMat = createAbyssPlateMaterial();
+  const wingMat = createSolarWingMaterial(armorMat.uniforms.uTime, armorMat.uniforms.uMotion);
   const haloMat = createHaloMaterial(0xff7824, 0.48);
 
-  // 1. Billowing layered Crimson-Gold Spirit-Cloud Pedestal hugging waist skirt seamlessly!
-  const vortex = joint(root, 'ashura-vortex', 0, .42, 0);
-  armor(vortex, armorMat, g => {
-    const { loft, gem } = g;
-    const { ring } = regalia(g);
-    loft(INK, [[-.32, 1.18, 1.1], [.16, 1.02, .94], [.56, .88, .78]], 14);
-    ring(GOLD, 0, .06, 0, 1.18, .048, 36);
-    ring(ENERGY, 0, .14, 0, 1.06, .026, 36);
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      const r = .98;
-      gem(i % 2 ? CRIMSON : IRON, Math.cos(a) * r, .14 + (i % 2) * .12, Math.sin(a) * r, .34, .28, .28);
-      gem(ENERGY, Math.cos(a + .38) * 1.08, .2, Math.sin(a + .38) * 1.08, .12, .14, .12);
+  // A floating, staggered stance keeps the greaves visible below the coat.
+  const greaves = [-1,1].map(side => {
+    const leg=joint(root,'solar-greave',side*.39,1.33,side*.18);
+    armor(leg,armorMat,g => {
+      const {loft,gem,plate}=g;
+      const {ribbon}=regalia(g);
+      loft(IRON,[[-.97,.145,.15,-.07],[-.56,.19,.2,.13],[-.31,.215,.22,.13],[.08,.236,.22]],10);
+      loft(INK,[[-1.17,.17,.31,.04],[-1.07,.185,.34,.055],[-.91,.14,.17,-.06]],10);
+      loft(GOLD,[[-1.17,.18,.327,.04],[-1.126,.186,.34,.046]],10);
+      plate(CRIMSON,[[-.19,-.5,.26],[0,-.39,.32],[.19,-.5,.26],[.11,-.94,.09],[-.11,-.94,.09]],[0,-.63,.34],.06);
+      gem(GOLD,0,-.49,.34,.12,.155,.034);
+      gem(ENERGY,0,-.49,.37,.051,.078,.025);
+      ribbon(GOLD,[[0,-.65,.338,.027],[0,-.9,.16,.018],[0,-1.06,.39,.004]]);
+    });
+    return leg;
+  });
+  const vortex = joint(root,'ashura-vortex',0,.12,0);
+  armor(vortex,armorMat,g => {
+    // Thin rising trails drawn in the horizontal plane. Keep the front open.
+    for(let i=0;i<5;i++){
+      const point=(t,offset)=>{
+        const a=i*2*Math.PI/5+t*1.83, r=.66+.63*t+offset;
+        return [r*Math.cos(a),.026+.76*t*t,r*Math.sin(a)];
+      };
+      for(let j=0;j<12;j++){
+        const a=j/12,b=(j+1)/12, w=t=>.078*Math.sin(t*Math.PI);
+        g.plate(i%2 ? GOLD : ENERGY,[point(a,.002),point(a,-w(a)),point(b,-w(b)),point(b,.002)],point((a+b)/2,-.018));
+      }
     }
   });
 
   const torso = joint(root, 'ashura-torso', 0, 1.82, 0);
-  const ribcage = joint(torso, 'susanoo-ribcage', 0, .66, .34);
+  const ribcage = joint(torso, 'susanoo-ribcage', 0, .66, .59);
+  armor(ribcage, armorMat, g => {
+    for (let i=0;i<8;i++) {
+      const angle=i*Math.PI/4;
+      const pt=(r,offset,z)=>[Math.cos(angle+offset)*r,Math.sin(angle+offset)*r,z];
+      g.plate(i%2 ? IVORY : GOLD,[pt(.13,-.15,0),pt(.27,.07,0),pt(.13,.15,0)],pt(.18,0,.03));
+    }
+  });
   armor(torso, armorMat, samuraiTorso);
 
   // 2. Ornate Samurai Kabuto Helm & Fierce Susanoo Eyes ('spirit-irises')
@@ -157,11 +136,11 @@ export function createFlameQilin(scene) {
   armor(head, armorMat, kabutoHead);
   addSpiritEyes(head, armorMat, true, 'susanoo');
 
-  // 3. Solid Veined Crimson Bat-Tengu Wings!
+  // Two independently articulated solar fans.
   const wings = [];
   for (const side of [-1, 1]) {
     const wing = joint(torso, 'susanoo-wing', side * .46, .96, -.42);
-    smoothMesh(wing, wingMat, b => buildTenguWing(b, side), 'susanoo-wing-membrane');
+    solarWing(wing, wingMat, side);
     wings.push({ wing, side });
   }
 
@@ -200,11 +179,14 @@ export function createFlameQilin(scene) {
     });
 
     if (side === 1) {
-      // RIGHT HAND: Broad Royal Totsuka / Susanoo Flame Great-Katana angled flat-forward 3/4!
+      // Solar blade with a swept guard.
       armor(hand, armorMat, g => {
         const { loft, plate, gem } = g;
         const { ring } = regalia(g);
         loft(INK, [[-.58, .048, .048], [.08, .056, .056]], 8);
+        g.pair(() => regalia(g).ribbon(GOLD,[[0,.09,0,.06],[.23,.16,.01,.055],[.37,.36,.015,.002]],IVORY));
+        loft(IRON,[[-.14,.105,.11],[.04,.115,.115]],8);
+        for(let i=0;i<3;i++) gem(GOLD,0,-.11+.058*i,.104,.074,.027,.022);
         ring(GOLD, 0, .1, 0, .18, .028, 16);
         gem(ENERGY, 0, .12, .05, .07, .09, .04);
         // Wide broad flat blade visible clearly from BOTH front AND side views!
@@ -229,13 +211,24 @@ export function createFlameQilin(scene) {
       });
     }
 
+    if (side === -1) armor(hand,armorMat,g => {
+      g.loft(IRON,[[-.15,.094,.12,.05],[.03,.12,.13,.06]],8);
+      g.gem(GOLD,0,-.08,.175,.076,.08,.042);
+    });
     arms.push({ shoulder, elbow, hand, side });
   }
 
   // 5. Spinning Solar Susanoo Halo & Rising Ember Sparks
   const halo = joint(torso, 'flame-halo', 0, 1.02, -.74);
   halo.add(new THREE.Mesh(new THREE.TorusGeometry(1.56, .036, 10, 52), haloMat));
-  halo.add(new THREE.Mesh(new THREE.TorusGeometry(1.22, .02, 8, 44), haloMat));
+  armor(halo, armorMat, g => {
+    const { ribbon } = regalia(g);
+    for (let k=0;k<16;k++) {
+      const a=k*Math.PI/8;
+      const ray=(r,b,w)=>[Math.cos(a+b)*r,Math.sin(a+b)*r,0,w];
+      ribbon(k%2 ? GOLD : CRIMSON, [ray(1.38,0,.008),ray(1.56,.06,.072),ray(k%2 ? 1.78 : 2.02,.18,.003)], IVORY);
+    }
+  });
   const aura = createSpiritAuraParticles(torso, 0xff4218, 0xffc857, 56);
 
   function pose(t, pounce = 0, burst = false, reach = 0, claw = 0, mode = 'idle') {
@@ -245,12 +238,11 @@ export function createFlameQilin(scene) {
     armorMat.uniforms.uMotion.value = motion;
     armorMat.uniforms.strength.value = 1.5 + (burst ? 0.52 : 0.24 * surge);
     armorMat.uniforms.awakening.value = burst || mode === 'art3' || mode === 'combo2' ? 0.85 : 0.22;
-    wingMat.uniforms.uTime.value = t;
-    wingMat.uniforms.awakening.value = armorMat.uniforms.awakening.value;
     haloMat.uniforms.uTime.value = t;
     haloMat.uniforms.opacity.value = burst ? 0.72 : 0.48;
     aura.update(t, burst ? 1.0 : 0.35 + surge * 0.45);
-    if (ribcage) ribcage.rotation.z = 0;
+    ribcage.rotation.z = -.32*t - surge*.47;
+    ribcage.scale.setScalar(.94 + .14*surge + .045*Math.sin(t*3.2));
 
     const breathe = Math.sin(t * 2.5);
     const isSlash1 = mode === 'combo0' || mode === 'attack';
@@ -260,11 +252,20 @@ export function createFlameQilin(scene) {
     const isArt2 = mode === 'art2';
     const isRoar = mode === 'roar';
 
-    vortex.rotation.y = t * 1.1;
-    halo.rotation.z = t * 0.65;
-    if (magatamaRing) magatamaRing.rotation.z = -t * 3.0;
-
     torso.position.y = 1.82 + breathe * 0.06 + (isSlam3 ? surge * 0.22 : isRoar ? surge * 0.18 : 0);
+    vortex.rotation.y = t * 1.1 + surge*.74;
+    greaves.forEach((leg,i)=>{
+      const side=i ? 1 : -1;
+      leg.position.y=torso.position.y-.49;
+      leg.rotation.x=.09 - side*(.17+.11*surge) + .044*breathe;
+      leg.rotation.z=side*(.1+.065*surge);
+    });
+    halo.rotation.z = t * .16 + surge*.16;
+    if (magatamaRing) {
+      magatamaRing.rotation.z = -t * 1.8;
+      magatamaRing.rotation.x = 1.12 - .46*surge;
+    }
+
     torso.rotation.x = isSlam3 ? -0.14 + surge * 0.34 : isSlash1 ? 0.08 + surge * 0.18 : 0.04 + breathe * 0.025;
     torso.rotation.y = isSlash1 ? -0.26 + surge * 0.62 : isCross2 ? 0.26 - surge * 0.58 : Math.sin(t * 1.15) * 0.05 + claw * 0.12;
     torso.rotation.z = Math.sin(t * 1.35) * 0.02;
@@ -311,7 +312,10 @@ export function createFlameQilin(scene) {
 
       shoulder.rotation.set(sx, sy, sz);
       elbow.rotation.x = ex;
-      if (isSword) hand.rotation.set(0.76 + (isSlam3 ? surge * 0.28 : 0), -0.58, -0.46);
+      if (isSword) {
+        const sweep = isCross2 ? -surge : isSlash1 ? surge : 0;
+        hand.rotation.set(1.06 + (isSlam3 ? surge * .82 : surge*.44), -.47 + .68*sweep, -.69 + .98*sweep);
+      }
     }
     if (motion > 0) void reach;
   }

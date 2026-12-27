@@ -142,7 +142,7 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
     }
     if (hawk) bow.aim(torso,arms[1],strike ? pitch : guard ? .6 : -.29,recoil);
     else animateSword(dt,stroke,guard,casting);
-    trail(!hawk && slash,dt,flame ? 2 : style);
+    trail(!hawk && slash,dt,flame ? 2 : style,flame ? halberd : sword);
     spread = approach(spread,ultimate ? 1 : Math.max(charge,.59*swing),10,dt);
     for (const {wing,side,tier} of wings) {
       const angle = 2.02+tier*.261 - spread*(1.424-.302*tier);

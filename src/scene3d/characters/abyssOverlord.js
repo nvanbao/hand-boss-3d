@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { armor, ENERGY, joint } from './armorGeometry.js';
-import { createArmorMaterial } from './armorMaterial.js';
 import { createAbyssPlateMaterial } from './abyssPlateMaterial.js';
 import { regalia } from './regalia.js';
 import { smoothMesh } from './smoothGeometry.js';
@@ -21,13 +20,20 @@ function bloodCrown(g) {
   loft(INK, [[-.24, .16, .18, .08], [-.02, .25, .26], [.22, .27, .25], [.36, .14, .15]], 10);
   loft(BURGUNDY, [[-.2, .12, .14, .16], [-.08, .2, .17, .14], [.1, .22, .16, .11]], 8);
   pair(() => {
-    // Swept golden-rimmed imperial devil horns
+    // Outer hooked diadem and a second, shorter pair of inner prongs.
+    ribbon(IRON, [[.15,.18,.04,.065],[.49,.3,-.18,.09],[.69,.56,-.25,.031],[.65,.71,-.23,.002]],IVORY);
+    ribbon(RUBY, [[.21,.18,.1,.024],[.46,.27,-.08,.035],[.61,.5,-.17,.002]],GOLD);
     loft(INK, [[.14, .09, .08, .04, .18], [.38, .07, .065, -.05, .36], [.62, .04, .035, -.14, .48]], 7);
     loft(GOLD, [[.56, .048, .042, -.12, .45], [.84, .005, .005, -.18, .38]], 7);
     loft(GOLD, [[.42, .036, .034, -.06, .39], [.62, .004, .004, -.08, .54]], 6);
     // Sharp overhanging visor brow + blazing narrow ruby slit eyes!
     ribbon(GOLD, [[.015, .075, .29, .02], [.13, .125, .27, .042], [.28, .155, .17, .004]], IVORY);
-    plate(ENERGY, [[.03, .02, .285], [.2, .06, .225], [.145, -.018, .262]], [.11, .02, .3]);
+    // Recessed eye socket framed by a silver lower eyelid.
+    plate(INK, [[.01,.095,.319],[.235,.122,.24],[.155,-.05,.315],[.056,-.04,.34]], [.11,.035,.34]);
+    plate(ENERGY, [[.032,.02,.346],[.213,.087,.269],[.148,-.014,.335]], [.115,.024,.364]);
+    ribbon(IVORY, [[.075,-.035,.341,.003],[.16,-.02,.333,.012],[.243,.08,.246,.002]]);
+    ribbon(GOLD, [[.035,.073,.345,.016],[.168,.119,.299,.03],[.34,.22,.115,.002]]);
+    ribbon(IRON, [[.05,-.036,.346,.021],[.09,-.122,.31,.04],[.04,-.268,.262,.004]],IVORY);
     // Winged cheek-guards & flowing royal silver-crimson side tassels
     plate(IRON, [[.08, -.03, .28], [.28, .04, .17], [.22, -.18, .22]], [.19, -.05, .28], .055);
     ribbon(CRIMSON, [[.18, .22, -.06, .06], [.4, .28, -.18, .08], [.58, .14, -.3, .003]], GOLD);
@@ -134,15 +140,16 @@ function bloodWeapon(g, isScythe) {
     loft(GOLD, [[-.88, .005, .005], [-.68, .048, .048], [-.56, .032, .032]], 6);
     ring(GOLD, 0, 1.18, 0, .085, .022, 14);
     gem(ENERGY, 0, 1.24, .055, .058, .095, .036);
-    plate(IRON, [[0, 1.28, .01], [-.44, 1.46, .02], [-.96, 1.32, .03], [-1.32, .84, .02], [-1.42, .48, .01], [-1.06, .98, .015], [-.46, 1.22, .01]], [-.64, 1.16, .065], .042);
-    plate(ENERGY, [[-.08, 1.24, .036], [-.48, 1.34, .042], [-1.02, 1.18, .045], [-1.38, .52, .028], [-1.08, 1.0, .032], [-.46, 1.2, .032]], [-.68, 1.04, .05]);
+    // Continuous cutting edge rather than a concave, self-crossing plate fan.
+    ribbon(IRON, [[0,1.26,0,.1],[-.48,1.39,0,.15],[-.96,1.23,0,.135],[-1.29,.89,0,.083],[-1.46,.42,0,.002]], GOLD);
+    ribbon(ENERGY, [[-.08,1.2,.055,.01],[-.48,1.29,.067,.028],[-.96,1.135,.064,.025],[-1.25,.843,.055,.019],[-1.46,.42,.02,.001]]);
+    ribbon(BURGUNDY, [[0,1.2,0,.06],[.19,1.38,0,.08],[.25,1.66,0,.002]],IVORY);
   } else {
     // Royal Abyssal Executioner Greatsword with gilded crossguard
-    loft(IRON, [[-.38, .032, .032], [.04, .042, .042]], 7);
-    plate(GOLD, [[-.2, .04, .02], [0, .1, .03], [.2, .04, .02], [0, -.04, .02]], [0, .04, .06], .03);
-    gem(ENERGY, 0, .06, .055, .048, .072, .03);
-    plate(IRON, [[-.085, .1, .01], [-.115, 1.12, .01], [0, 1.68, 0], [.115, 1.12, .01], [.085, .1, .01]], [0, .78, .06], .036);
-    plate(ENERGY, [[-.028, .18, .04], [-.034, 1.1, .036], [0, 1.62, .018], [.034, 1.1, .036], [.028, .18, .04]], [0, .82, .05]);
+    // A downward, forearm-mounted executioner's blade.
+    plate(GOLD,[[-.21,-.06,.18],[0,.035,.22],[.22,-.06,.18],[0,-.18,.19]],[0,-.07,.26],.04);
+    ribbon(IRON,[[0,-.06,.19,.096],[.035,-.54,.23,.145],[.11,-1.13,.27,.094],[.03,-1.69,.32,.002]],IVORY);
+    ribbon(ENERGY,[[0,-.12,.245,.012],[.038,-.56,.29,.038],[.102,-1.12,.31,.026],[.03,-1.67,.327,.001]]);
   }
 }
 
@@ -151,12 +158,11 @@ function bloodWeapon(g, isScythe) {
  * - Rich engraved obsidian-burgundy-gold armor via armorGeometry + regalia + createArmorMaterial
  * - Smooth veined dark-leather Bat-Archdemon Wings (b.sail + abyssPlateMaterial)
  * - Unique Phase-2 transformation choreography: cocoons wings shut -> snaps wings & scythe wide open!
- * - Strictly 11 meshes (<= 12), < 9000 triangles, RELIC = 1.
+ * - Twelve meshes including the separate scythe pivot.
  */
 export function createAbyssOverlord(parent) {
   const root = joint(parent, 'abyss-overlord');
-  const material = createArmorMaterial(0xff2246);
-  const wingMat = createAbyssPlateMaterial();
+  const material = createAbyssPlateMaterial();
   const body = joint(root, 'abyss-body', 0, 1.38, 0);
   const head = joint(body, 'abyss-crown', 0, .92, .12);
   const core = joint(body, 'abyss-heart', 0, .38, .44);
@@ -168,11 +174,11 @@ export function createAbyssOverlord(parent) {
   const wings = [];
   for (const side of [-1, 1]) {
     const wing = joint(body, 'abyss-wing', side * .34, .58, -.26);
-    smoothMesh(wing, wingMat, b => buildArchdemonWing(b, side), 'abyss-wing-mesh');
+    smoothMesh(wing, material, b => buildArchdemonWing(b, side), 'abyss-wing-mesh');
     wings.push({ wing, side });
   }
 
-  // Two articulated gilded armored arms + royal scythe / greatsword (meshes 5..8)
+  // The scythe pivots in the fist. The opposite blade is fixed to its gauntlet.
   const arms = [];
   for (const side of [-1, 1]) {
     const shoulder = joint(body, 'abyss-arm', side * .64, .56, .04);
@@ -185,12 +191,22 @@ export function createAbyssOverlord(parent) {
       plate(BURGUNDY, [[-.12, 0, .14], [.12, 0, .14], [.1, -.4, .12], [-.1, -.4, .12]], [0, -.2, .2], .06);
       gem(GOLD, side * .12, -.2, .1, .045, .09, .035);
     });
-    armor(elbow, material, g => {
+    armor(side < 0 ? elbow : blade, material, g => {
       const { loft, plate, gem } = g;
-      loft(IRON, [[-.46, .11, .11], [-.2, .14, .14], [.04, .13, .13]], 8);
-      plate(GOLD, [[-.11, -.08, .14], [.11, -.08, .14], [.09, -.42, .12], [-.09, -.42, .12]], [0, -.24, .21], .055);
-      gem(ENERGY, 0, -.24, .19, .032, .075, .025);
-      bloodWeapon(g, side === -1);
+      const offset = side < 0 ? 0 : .46;
+      const z = side < 0 ? 0 : -.16;
+      loft(IRON, [[offset-.46,.11,.11,z],[offset-.2,.14,.14,z],[offset+.04,.13,.13,z]], 8);
+      plate(GOLD, [[-.11,offset-.08,z+.14],[.11,offset-.08,z+.14],[.09,offset-.42,z+.12],[-.09,offset-.42,z+.12]], [0,offset-.24,z+.21], .055);
+      gem(ENERGY,0,offset-.24,z+.215,.032,.075,.025);
+      if (side>0) {
+        loft(BURGUNDY,[[-.12,.104,.114],[.055,.13,.126]],8);
+        bloodWeapon(g, false);
+      }
+    });
+    if (side<0) armor(blade, material, g => {
+      g.loft(BURGUNDY,[[-.105,.098,.12],[.06,.119,.128]],8);
+      for(let k=0;k<3;k++) g.gem(GOLD,0,-.07+.053*k,.112,.082,.026,.022);
+      bloodWeapon(g, true);
     });
     arms.push({ shoulder, elbow, blade, side });
   }
@@ -203,7 +219,10 @@ export function createAbyssOverlord(parent) {
       const { loft, plate, gem } = g;
       loft(INK, [[-.52, .13, .14, .12], [-.24, .17, .18, .04], [.04, .19, .19, 0]], 8);
       loft(BURGUNDY, [[-1.02, .1, .14, -.04], [-.72, .125, .14, .06], [-.46, .14, .15, .12]], 8);
-      loft(GOLD, [[-1.06, .115, .21, .06], [-.96, .115, .17, .06]], 8);
+      loft(INK, [[-1.1,.148,.24,.076],[-1.02,.154,.265,.085],[-.915,.108,.145,-.04]],10);
+      loft(GOLD, [[-1.105,.15,.25,.076],[-1.074,.156,.26,.078]],10);
+      plate(IRON,[[-.135,-.52,.18],[.135,-.52,.18],[.089,-.94,.104],[0,-1.04,.344],[-.089,-.94,.104]],[0,-.73,.242],.05);
+      regalia(g).ribbon(GOLD,[[0,-.53,.291,.03],[0,-.71,.25,.018],[0,-.94,.152,.004]]);
       plate(GOLD, [[-.11, -.44, .24], [0, -.32, .31], [.11, -.44, .24], [0, -.58, .22]], [0, -.44, .32], .045);
       gem(ENERGY, 0, -.44, .28, .038, .078, .03);
     });
@@ -242,9 +261,7 @@ export function createAbyssOverlord(parent) {
     material,
     awaken,
     update({ time, dt, windup, rage, strike, fallen, stunned, action }) {
-      if (wingMat.uniforms.uTime) wingMat.uniforms.uTime.value = time;
-      wingMat.uniforms.awakening.value = rage;
-      wingMat.uniforms.flash.value = material.uniforms.flash.value;
+      material.uniforms.uTime.value = time;
 
       const breath = Math.sin(time * (2.3 + rage * 1.2));
       const sway = Math.cos(time * 1.4);
@@ -270,9 +287,14 @@ export function createAbyssOverlord(parent) {
         wing.scale.setScalar(approach(wing.scale.x, 1 + .16 * rage + .12 * tf, 7, dt));
       }
 
-      for (const { shoulder, elbow, side } of arms) {
+      for (const { shoulder, elbow, blade, side } of arms) {
         const lead = side === action.side;
         const rightScythe = side === -1;
+        if (rightScythe) {
+          blade.rotation.x = approach(blade.rotation.x, .84 + .77*windup + 1.1*action.hit, 15, dt);
+          blade.rotation.z = approach(blade.rotation.z, .74 + .32*tf - 1.23*action.hit, 14, dt);
+          blade.rotation.y = approach(blade.rotation.y, -.18 + .68*windup - .87*action.hit, 14, dt);
+        }
         const lift = fallen || stunned
           ? .42
           : (rightScythe ? -.18 : -.34) + .05 * breath - windup * (lead ? 1.8 : 1.05) - action.hit * (lead ? 1.25 : .55) - (strike ? .28 : 0) - tf * .42;
@@ -284,7 +306,7 @@ export function createAbyssOverlord(parent) {
       }
 
       for (const { leg, side } of legs) {
-        const basePitch = side < 0 ? -.22 + .05 * breath : .2 - .04 * breath;
+        const basePitch = side < 0 ? -.29 + .05 * breath : .26 - .04 * breath;
         leg.rotation.x = approach(leg.rotation.x, fallen ? -.45 : basePitch - .1 * rage, 8, dt);
         leg.rotation.z = approach(leg.rotation.z, side * (.07 + .03 * rage), 8, dt);
       }
