@@ -2,26 +2,31 @@ import { joint } from './armorGeometry.js';
 import { smoothMesh } from './smoothGeometry.js';
 import { plumeBatch } from './crimsonSpirit.js';
 
-// Three overlapping courses of flight feathers follow the same arched leading
-// edge. The tapered trailing edge is visible from both sides of the model.
+// Continuous arched silhouette with stepped armour courses on both faces.
+function arch(t){
+  return .115+.87*Math.sin(2.92*t)-.46*t*t-.77*t**4;
+}
+
 function flightFan(b,side){
-  for(let row=0;row<3;row++){
-    const count=19-row*3;
-    for(let i=0;i<count;i++){
-      const f=i/(count-1);
-      const x=.078+f*.941;
-      const y=.37*Math.sin(f*2.11)-.245*(1-f)+.083*row;
-      const length=(1.14+.584*f)*(1-row*.191);
-      const angle=-1.346+1.725*f+.153*row;
-      const dx=Math.cos(angle), dy=Math.sin(angle);
-      b.patch(6,13,(u,t)=>{
-        const barb=Math.sin(Math.PI*t**.71);
-        const w=(u-.5)*(.35+.087*f)*barb;
-        return [side*(x+length*t*dx-w*dy),
-          y+length*t*dy+w*dx-.29*t*t+.08*Math.sin(Math.PI*t),
-          -.57*f-.208*t+.085*row+.037*Math.sin(Math.PI*u)];
-      },row===2 ? 0xd6320c : i%2 ? 0x991418 : 0xb51b0a,-5);
+  function point(t,v,offset){
+    const span=1.18+.26*Math.sin(4*t)+.45*t**3;
+    return [side*(2.32*t+(.38-.36*t)*v+.18*Math.sin(v*2.41)*t),
+      arch(t)-v*span,-.636*t-.148*Math.sin(t*4.2)+.28*v*v+offset];
+  }
+  b.patch(32,10,(u,v)=>point(u,v,0),0x9a200c);
+  for(const dir of [-1,1]){
+    for(let row=0;row<2;row++){
+      const count=12+row*3;
+      for(let i=0;i<count;i++){
+        b.patch(4,6,(u,v)=>{
+          const x=(i+u)/count;
+          const t=(row===0 ? 1.07 : .62)*v+.08*u*v;
+          const depth=.019+.016*row+.042*v*(1-u)+.012*Math.sin(u*Math.PI);
+          return point(x,t,dir*depth);
+        },row===1 ? 0xc43614 : 0xa12b11,-5);
+      }
     }
+    b.patch(26,4,(u,v)=>point(u,.152*v,dir*(.064+.018*Math.sin(v*Math.PI))),0xd95515,-1);
   }
 }
 
@@ -31,9 +36,9 @@ export function createFireMantle(torso,body,veil){
     smoothMesh(wing,body,b=>flightFan(b,side),'fire-flight');
     plumeBatch(wing,veil,'mantle-streams',14,(i,t)=>{
       const f=(i+.5)/14;
-      const y=.06+.854*f+.096*Math.sin(4*f);
-      return [side*(2.33*f+t*.213),y-.156+t*(.51+.16*Math.sin(i*7.36)),
-        -.673*f,.177*(1-t*t),.026,.031];
+      const y=arch(f);
+      return [side*(2.32*f+t*.16),y-.156+t*(.51+.16*Math.sin(i*7.36)),
+        -.636*f-.148*Math.sin(f*4.2),.177*(1-t*t),.026,.031];
     });
     return {wing,side};
   });

@@ -1,7 +1,7 @@
 // Shared by the showcase, HUD and combat clock. Start the clock only when
 // the illustration is ready. Late network responses must never interrupt play.
 const art={
-  flame:{ src:'/art/viem-than.jpg',name:'Viêm Thần',subtitle:'Pháp thân · Hỏa Đế' },
+  flame:{ src:'/art/susanoo.jpg',name:'Susanoo',subtitle:'Viêm Hoàng · Nộ III' },
   abyss:{ src:'/art/huyet-de.jpg',name:'Huyết Đế',subtitle:'Huyết nguyệt · Cuồng nộ' }
 };
 
@@ -9,8 +9,9 @@ export function createAwakeningArt(panel){
   const images=new Map();
   const layer=document.createElement('div');
   layer.className='awakening-art';
-  layer.setAttribute('aria-hidden','true');
+  layer.setAttribute('role','group');
   layer.innerHTML=`
+    <button type="button" class="awakening-skip">Bỏ qua ›</button>
     <div class="awakening-frame"></div>
     <div class="awakening-caption"><span></span><strong></strong></div>
   `;
@@ -18,7 +19,9 @@ export function createAwakeningArt(panel){
   const frame=layer.querySelector('.awakening-frame');
   const title=layer.querySelector('strong');
   const subtitle=layer.querySelector('span');
-  let until=0, timer;
+  let until=0, timer, paused=false, pending;
+  const skip=layer.querySelector('button');
+  skip.onclick=reset;
 
   function prepare(id){
     if(!art[id] || images.has(id)) return;
@@ -33,29 +36,46 @@ export function createAwakeningArt(panel){
 
   function reset(){
     clearTimeout(timer);
+    if(pending) pending.onload=null;
+    pending=null;
+    paused=false;
     until=0;
     layer.classList.remove('is-playing');
     frame.replaceChildren();
   }
 
-  function play(id){
+  function play(id,preview=false){
     prepare(id);
     const image=images.get(id);
-    if(!image?.complete || !image.naturalWidth || panel.classList.contains('calm-effects') ||
+    if(!image || panel.classList.contains('calm-effects') ||
        globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
+    if(!image.complete || !image.naturalWidth){
+      // Preview can wait for its first download. A late illustration in combat
+      // would interrupt the next attack, so that case uses the short fallback.
+      if(!preview || id!=='flame' || image.complete) return false;
+      reset();
+      pending=image;
+      image.onload=()=>{ if(pending===image) play(id,true); };
+      return true;
+    }
     reset();
+    paused=id==='flame';
+    const duration=paused ? (preview ? 4000 : 3000) : 1100;
+    layer.style.setProperty('--shot-duration',duration+'ms');
     layer.dataset.scene=id;
+    layer.setAttribute('aria-label',art[id].name);
+    skip.hidden=!paused;
     title.textContent=art[id].name;
     subtitle.textContent=art[id].subtitle;
     frame.appendChild(image);
     void layer.offsetWidth;
     layer.classList.add('is-playing');
-    until=performance.now()+860;
-    timer=setTimeout(reset,1100);
+    if(!paused) until=performance.now()+860;
+    timer=setTimeout(reset,duration);
     return true;
   }
 
-  return {prepare,play,reset,get rate(){return performance.now()<until ? .12 : 1;}};
+  return {prepare,play,reset,get paused(){return paused;},get rate(){return performance.now()<until ? .12 : 1;}};
 }
 
 // An untimed artwork view is independent of combat and available even in calm mode.

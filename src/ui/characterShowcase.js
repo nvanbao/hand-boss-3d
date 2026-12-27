@@ -218,10 +218,10 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     const model=spirits.start({tier:3,hero},playerRig.group);
     playerRig.group.visible=false;
     showActor(model);
-    hud?.triggerSkillCutIn?.({ heroId: hero, tier: 3, transform: true, skillName: arts[hero][2].name });
+    hud?.triggerSkillCutIn?.({ heroId: hero, tier: 3, transform: true, preview: true, skillName: arts[hero][2].name });
     preview.textContent='Hoàn nguyên';
     preview.setAttribute('aria-pressed','true');
-    number.textContent='Nộ III · 120 giây';
+    number.textContent='Nộ III · '+arts[hero][2].duration+' giây';
     name.textContent=arts[hero][2].name;
     el.querySelector('[data-lore]').textContent=arts[hero].map((art,i)=>
       ['I','II','III'][i]+' · '+art.name+' ('+art.hits.length+' đòn)').join('   /   ');

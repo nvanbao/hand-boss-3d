@@ -5,12 +5,12 @@ import { createAwakeningArt } from '../src/ui/awakeningArt.js';
 import { createSpiritForms } from '../src/scene3d/spiritForms.js';
 import { createAbyssOverlord } from '../src/scene3d/characters/abyssOverlord.js';
 
-test('full-screen art only slows play when loaded and clears on reset',t=>{
+test('Susanoo pauses combat only while visible, supports skip and waits for preview art',t=>{
   const originalDocument=globalThis.document, originalImage=globalThis.Image;
   const images=[];
   let calm=false;
   const node={
-    dataset:{}, classList:{add(){},remove(){},contains(){return calm;}},
+    dataset:{}, style:{setProperty(key,value){node[key]=value;}}, classList:{add(){},remove(){},contains(){return calm;}},
     querySelector:()=>node, setAttribute(){}, replaceChildren(){}, appendChild(){}
   };
   globalThis.document={createElement:()=>node};
@@ -27,9 +27,29 @@ test('full-screen art only slows play when loaded and clears on reset',t=>{
   assert.equal(art.play('flame'),false);
   assert.equal(art.rate,1);
   assert.equal(images.length,1);
-  Object.assign(images[0],{naturalWidth:1672,complete:true});
+  assert.equal(art.paused,false);
+  assert.equal(images[0].src,'/art/susanoo.jpg');
+  assert.equal(art.play('flame',true),true);
+  assert.equal(art.paused,false);
+  art.reset();
+  assert.equal(images[0].onload,null);
+  art.play('flame',true);
+  Object.assign(images[0],{naturalWidth:2000,complete:true});
+  images[0].onload();
+  assert.equal(node['--shot-duration'],'4000ms');
+  assert.equal(art.paused,true);
+  node.onclick();
+  assert.equal(art.paused,false);
   assert.equal(art.play('flame'),true);
+  assert.equal(node['--shot-duration'],'3000ms');
+  assert.equal(art.paused,true);
+  art.reset();
+  assert.equal(art.paused,false);
+  art.prepare('abyss');
+  Object.assign(images[1],{naturalWidth:1672,complete:true});
+  assert.ok(art.play('abyss'));
   assert.ok(art.rate>0 && art.rate<1);
+  assert.equal(art.paused,false);
   art.reset();
   assert.equal(art.rate,1);
   calm=true;

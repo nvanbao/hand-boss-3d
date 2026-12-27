@@ -70,8 +70,8 @@ export const BEAST_COMBO = {
       tone: 'gold'
     },
     {
-      name: 'Viêm Thần Phá Thiên',
-      short: '🔥 VIÊM THẦN PHÁ THIÊN!',
+      name: 'Susanoo Phá Thiên',
+      short: '🔥 SUSANOO PHÁ THIÊN!',
       mult: 1.66,
       mode: 'combo2',
       tone: 'magenta',
@@ -170,7 +170,7 @@ export const BEAST_ARTS = {
     },
     {
       tier: 3,
-      name: 'Tu La Viêm Thần · Diệt Thế',
+      name: 'Tu La Susanoo · Diệt Thế',
       fx: 'Tối thượng +30s Pháp Thân',
       duration: 2.48,
       mode: 'art3',

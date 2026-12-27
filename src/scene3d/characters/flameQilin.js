@@ -43,7 +43,7 @@ export function createFlameQilin(scene) {
   });
 
   const sword=joint(arms[0].hand,'firebrand',0,-.112,.052);
-  sword.scale.y=.97;
+  sword.scale.set(1.16,1.025,1);
   smoothMesh(sword,body,flameSword,'ember-blade');
   plumeBatch(sword,veil,'blade-fire',7,(i,t)=>{
     const y=.17+i*.258+t*.68;
@@ -85,9 +85,9 @@ export function createFlameQilin(scene) {
     body.uniforms.uMotion.value=power;
     torso.position.y=2.17+.066*breath+(slam ? .13 : -.078)*force;
     torso.position.z=extension;
-    torso.rotation.set(.179+.028*breath+(slam ? .275 : .128)*force,
-      -.086+.063*Math.sin(time*1.2)+sweep*.46, .026*Math.sin(time*1.48)-sweep*.08);
-    head.rotation.x=-.027-.032*breath-.13*force;
+    torso.rotation.set(.273+.028*breath+(slam ? .275 : .128)*force,
+      -.086+.063*Math.sin(time*1.2)+sweep*.46, -.073+.035*Math.sin(time*1.48)-sweep*.08);
+    head.rotation.x=-.113-.032*breath-.13*force;
     head.rotation.y=-torso.rotation.y*.61;
     for(const {leg,side} of legs){
       leg.rotation.x=(side<0 ? .36 : -.36)+.052*breath+.33*force;
@@ -107,13 +107,13 @@ export function createFlameQilin(scene) {
       shoulder.rotation.set(
         (armed ? -.85 : -.23)+.035*breath-drive*(slam ? .748 : .571),
         side*(.135-.45*drive),
-        side*(.31+.036*breath+(slam ? .21 : .11)*drive)
+        side*((armed ? .38 : .56)+.036*breath+(slam ? .21 : .11)*drive)
       );
       elbow.rotation.x=(armed ? -.88 : -.63)+.43*drive;
       elbow.rotation.z=side*(.045+.072*breath);
       if(armed){
         // Rotate in torso space so elbow flex never sends the blade through the mask.
-        bladeEuler.set(-.72+.49*force,-.1-.64*sweep,3.68+(slam ? .69 : .93)*force);
+        bladeEuler.set(-.64+.49*force,-.1-.64*sweep,3.68+(slam ? .69 : .93)*force);
         target.setFromEuler(bladeEuler);
         grip.copy(shoulder.quaternion).multiply(elbow.quaternion).invert().multiply(target);
         hand.quaternion.copy(grip);

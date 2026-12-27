@@ -251,6 +251,9 @@ function mountApp() {
       microTutorial.recordGesture(vision.activeGesture);
     }
 
+    // Drain camera/manual events above, but freeze the entire battle clock
+    // (AI, projectiles, cooldowns and form duration) while Susanoo covers it.
+    if (hud.awakening.paused) return;
     const combatHudState = combat.update(dt, vision, slash, spatial, seal);
 
     arena.update(dt);
