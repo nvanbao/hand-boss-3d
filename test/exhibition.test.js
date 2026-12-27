@@ -42,7 +42,51 @@ function setup(){
   return {scene,camera,cameraFX,playerRig,demo,tick,select,hits};
 }
 
-test('all nine performances resolve once and keep the solid models in frame',()=>{
+test('flame selection fits the glaive and solar wings through a turn and the preview combo',()=>{
+  const {camera,cameraFX,playerRig,demo,tick,select}=setup();
+  const hero=heroes.find(item=>item.id==='flame');
+  const matrix=new THREE.Matrix4(), vertex=new THREE.Vector3();
+  for(const kind of ['hero','spirit']){
+    const model=select(hero,kind);
+    cameraFX.focusModel(model);
+    const inspect=()=>{
+      model.updateMatrixWorld(true);
+      for(const aspect of [.46,.68,1.1,1.5,16/9,1.98]){
+        camera.aspect=aspect;
+        camera.updateProjectionMatrix();
+        cameraFX.update(1/30);
+        camera.updateMatrixWorld();
+        model.traverseVisible(part=>{
+          if(!part.isMesh || part.material.transparent) return;
+          matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(part.matrixWorld);
+          const vertices=part.geometry.attributes.position;
+          for(let i=0;i<vertices.count;i+=3){
+            vertex.fromBufferAttribute(vertices,i).applyMatrix4(matrix);
+            if(!(Math.abs(vertex.x)<1 && Math.abs(vertex.y)<1 && Math.abs(vertex.z)<1)){
+              throw new Error(kind+' outside selection at '+aspect+' on '+part.parent.name);
+            }
+          }
+        });
+      }
+    };
+    for(let j=0;j<24;j++){
+      playerRig.group.rotation.y=j*Math.PI/12;
+      tick();
+      inspect();
+    }
+    playerRig.group.rotation.y=kind==='hero' ? .16 : -.12;
+    demo.play();
+    for(let j=0;j<82;j++){
+      tick();
+      if(j%3===0) inspect();
+    }
+  }
+  cameraFX.setMode('BATTLE');
+  assert.equal(camera.view.enabled,false);
+  assert.equal(camera.near,.1);
+});
+
+test('all performances resolve once and keep the solid models in frame',()=>{
   const {camera,cameraFX,demo,tick,select,hits}=setup();
   const matrix=new THREE.Matrix4(), point=new THREE.Vector3();
   for(const kind of ['hero','spirit','boss']) for(const item of kind==='boss' ? stages : heroes){

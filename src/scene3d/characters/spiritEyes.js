@@ -54,7 +54,7 @@ export function addSpiritEyes(head,body,fox,style=''){
         if(susanoo){
           // Fierce narrow glowing anime Susanoo slit eyes with fiery amber-gold core.
           vec3 iris=mix(vec3(.95,.14,.06),vec3(1.,.78,.18),clamp(1.-r*.85+flare*.25,0.,1.));
-          vec3 color=mix(vec3(.05,.003,.005),iris,smoothstep(.92,.25,r));
+          vec3 color=mix(vec3(.05,.003,.005),iris,1.-smoothstep(.25,.92,r));
           float pupil=length(p*vec2(2.8,1.55));
           color=mix(vec3(.02,.001,.003),color,smoothstep(.16,.3+aa*.3,pupil));
           color=mix(color,vec3(.01,.002,.004),smoothstep(.58,.82,rim+.22*abs(st.y)));

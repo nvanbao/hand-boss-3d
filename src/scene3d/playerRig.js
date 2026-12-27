@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createHuntHelms } from './characters/huntHelms.js';
 import { createThunderBow } from './characters/thunderBow.js';
 import { createFlameHalberd } from './characters/flameHalberd.js';
+import { createFlameRegalia } from './characters/flameRegalia.js';
 import { weaponMotion } from './characters/weaponMotion.js';
 import { createFoxKnight } from './characters/foxKnight.js';
 import { createSwordTrail } from './characters/swordTrail.js';
@@ -19,6 +20,7 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
   const setHelm = createHuntHelms(head,material);
   const bow=createThunderBow(arms[1].hand,material);
   const halberd=createFlameHalberd(arms[0].hand,material);
+  let dressFlame;
   let hawk=false, flame=false, style=0, nextStyle=0, pitch=0;
   const ring = addFooting(group,.79,0x2fcfff);
   const trail = createSwordTrail(group,sword);
@@ -43,7 +45,7 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
       aim.y+=pitch*.72;
     } else if (guard) aim.set(.883,.416,.068);
     else if (casting) aim.set(-.48,-.02,-.91);
-    else aim.set(...(flame ? [-.36, .89, .2] : [-.92,-.35+.055*Math.sin(time*2.1),.24]));
+    else aim.set(...(flame ? [-.51,.81,-.31] : [-.92,-.35+.055*Math.sin(time*2.1),.24]));
     rotation.setFromUnitVectors(up,aim.normalize()).premultiply(grip);
     const activeBlade = flame ? halberd : sword;
     activeBlade.quaternion.slerp(rotation,1-Math.exp(-dt*(state==='slash' ? 42 : 15)));
@@ -179,6 +181,9 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
       group.name = hero.name;
       hawk = hero.id==='hawk';
       flame = hero.id==='flame';
+      if (flame && !dressFlame) dressFlame=createFlameRegalia(torso,arms,legs,material);
+      dressFlame?.(flame);
+      for(const {wing} of wings) wing.visible=!flame;
       group.userData.hero=hero.id;
       setHelm(hero.id);
       sword.visible=!hawk && !flame;
@@ -186,7 +191,7 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
       bow.bow.visible=hawk;
       nextStyle=0;
       pitch=0;
-      for (const d of drones) d.visible = !hawk;
+      for (const d of drones) d.visible = !hawk && !flame;
     },
     setMotion(pose, target) {
       motion = pose;
