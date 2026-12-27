@@ -54,18 +54,26 @@ export function createSwordTrail(root, sword) {
   const transform = new THREE.Matrix4();
   const point = new THREE.Vector3();
 
-  return (active,dt,style=0) => {
+  let lastBlade = sword;
+  return (active,dt,style=0,blade=sword) => {
+    if (lastBlade !== blade) {
+      samples = 0;
+      opacity.value = 0;
+      lastBlade = blade;
+    }
     if (!active) {
       samples = 0;
       opacity.value = Math.max(0,opacity.value-dt*9);
       if (!opacity.value) mesh.visible = false;
       return;
     }
-    sword.updateWorldMatrix(true,false);
-    transform.copy(root.matrixWorld).invert().multiply(sword.matrixWorld);
+    blade.updateWorldMatrix(true,false);
+    transform.copy(root.matrixWorld).invert().multiply(blade.matrixWorld);
     positions.array.copyWithin(6,0);
     for (let i=0; i<2; i++) {
-      point.set(0,i ? 1.54 : .31,0).applyMatrix4(transform);
+      if (blade === sword) point.set(0,i ? 1.54 : .31,0);
+      else point.set(i ? .02 : .04,i ? 2.08 : 1.1,0);
+      point.applyMatrix4(transform);
       positions.setXYZ(i,point.x,point.y,point.z);
     }
     samples = Math.min(count,samples+1);

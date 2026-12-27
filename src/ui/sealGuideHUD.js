@@ -116,6 +116,7 @@ export function createSealGuideHUD(hud, campaign, bindings) {
     const meta = SEAL_META[tier - 1];
     const btn = document.createElement('button');
     btn.type = 'button';
+    btn.dataset.tier = meta.roman;
     btn.onclick = () => { tap = tier; btn.blur(); };
     const textWrap = document.createElement('div');
     textWrap.className = 'seal-btn-copy';
@@ -148,6 +149,12 @@ export function createSealGuideHUD(hud, campaign, bindings) {
         const meta = SEAL_META[i];
         const key = hands ? meta.roman + '·' + meta.sign : bindings.name('RAGE' + (i + 1));
         label(item.topLine, key + ' · ' + list[i].name);
+        const name = list[i].name;
+        const aria = meta.roman + ' · ' + name + (hands ? ' · ' + meta.hint : '');
+        if (item.btn.getAttribute('aria-label') !== aria) {
+          item.btn.dataset.skill = name;
+          item.btn.setAttribute('aria-label', aria);
+        }
         label(item.subLine, inBeastForm ? list[i].fx : meta.fx);
         item.btn.disabled = !combat.canCast || rage < (i + 1) * 100;
         item.btn.classList.toggle('focused', tier === i + 1 || (channel?.castingBeastArt && channel?.tier === i + 1) || (!inBeastForm && channel?.tier === i + 1));
@@ -195,6 +202,8 @@ export function createSealGuideHUD(hud, campaign, bindings) {
           selection.cdSec > 0 ? 'Hồi ' + selection.cdSec.toFixed(1) + 's' : 'Giữ ' + Math.round(selection.progress * 100) + '%');
       }
       label(cast, message);
+      const compact = channel ? channel.name + ' · ' + channel.left.toFixed(1) + 's' : message;
+      if (cast.dataset.compact !== compact) cast.dataset.compact = compact;
       const progress = channel
         ? (channel.form ? Math.min(1, channel.left / 120) : channel.hits / channel.total)
         : selection?.progress || 0;

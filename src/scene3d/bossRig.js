@@ -12,6 +12,7 @@ import { approach, addFooting, poseLegs } from './characters/stance.js';
 import { loadGLBModel } from './gltfModelLoader.js';
 import { createBossAuraVFX } from './bossAuraVFX.js';
 import { createBossTransformVFX } from './bossTransformVFX.js';
+import { createBossCastSigil } from './bossCastSigil.js';
 
 const GLB_BOSS_FILES = {
   sand: '/models/thach-vuong.glb',
@@ -63,9 +64,10 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
   const molten = new THREE.Color(0xff890e);
   const auraVFX = createBossAuraVFX(group);
   const transformVFX = createBossTransformVFX(scene, group);
+  const sigil = createBossCastSigil(group);
   let state = 'idle', timer = 0, progress = 0, time = 0;
   let enraged = false, rage = 0, windup = 0;
-  let baseScale = 2.45, transformTimer = 0, stageId = 'oni';
+  let baseScale = 2.45, stageId = 'oni';
 
   function update(dt) {
     time += dt;
@@ -73,9 +75,6 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       preview=Math.max(0,preview-dt);
       progress=1-preview/.93;
       if(!preview){ state='attack'; timer=.37; motion.launch(timer); progress=0; }
-    }
-    if (transformTimer > 0) {
-      transformTimer = Math.max(0, transformTimer - dt);
     }
     if (timer > 0) {
       timer = Math.max(0,timer-dt);
@@ -87,7 +86,7 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
     const tell = state === 'telegraph';
     rage = approach(rage,enraged && !fallen ? 1 : 0,4.7,dt);
     windup = approach(windup,tell ? .364+.636*progress : 0,11,dt);
-    const transform = transformTimer > 0 ? Math.sin(Math.PI * (1 - transformTimer / 1.35)) : 0;
+    const transform = transformVFX.update(dt, time, fallen);
     const breath = Math.sin(time*(2.16+rage));
     const pulse = .5+.5*Math.sin(time*(6+progress*23));
     const action=motion.update(beast?.root || oni,dt,windup,stunned || fallen);
@@ -105,7 +104,7 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
     warning.scale.setScalar(1+.42*windup+.25*transform);
     warning.material.opacity = .388+windup*pulse*.61;
     auraVFX.update({ time, rage, windup: Math.max(windup, transform), fallen });
-    transformVFX.update(dt, time);
+    sigil.update(time,windup,action.hit,transform,rage,stunned || fallen);
     if (activeGlb) {
       activeGlb.update(dt);
       activeGlb.play(fallen ? 'defeat' : stunned ? 'hit' : strike ? 'attack' : tell ? 'telegraph' : enraged ? 'enrage' : 'idle', { loop: !fallen && !strike });
@@ -210,7 +209,9 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       group.userData.boss=stageId;
       auraVFX.setStage(stageId);
       transformVFX.setStage(stageId);
-      transformTimer = 0;
+      sigil.setStage(stage);
+      preview=0;
+      motion.reset();
       group.userData.celestial = celestial;
       group.userData.dragon = stage.id==='frost';
       for(const shadow of footShadows) shadow.visible = !group.userData.dragon;
@@ -240,7 +241,6 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       update(0);
     },
     previewAttack(){
-      transformTimer = 1.55;
       transformVFX.trigger(1.55);
       timer=progress=0;
       preview=.93;
@@ -251,7 +251,6 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       motion.prepare(move);
     },
     playIntro(){
-      transformTimer = 1.05;
       transformVFX.trigger(1.05);
     },
     setState(next,seconds=0,kind='') {
@@ -265,7 +264,6 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
     },
     setEnraged(active) {
       if (active && !enraged) {
-        transformTimer = 1.55;
         transformVFX.trigger(1.55);
       }
       enraged = active;

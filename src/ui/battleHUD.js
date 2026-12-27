@@ -1,4 +1,5 @@
 import { heraldry,sealIcon } from './bossHeraldry.js';
+import '../styles/mobileBattle.css';
 /**
  * Battle HUD Gen-Z AAA:
  * - Thanh máu Boss & Player kèm Trailing Ghost Damage Bar + Low-HP / Spirit Vignette
@@ -99,10 +100,10 @@ export function createBattleHUD({
       <div class="move-pad" data-stick aria-label="Kéo để di chuyển"><span></span></div>
       <div class="player-panel">
         <div class="cam-control-row">
-          <button type="button" class="btn-cam-mini" data-settings>⚙ Cài đặt</button>
-          <button type="button" class="btn-cam-mini" data-recenter-btn title="Khóa lại tâm tay di chuyển" hidden>🎯 Tâm</button>
-          <button type="button" class="btn-cam-mini" data-mute-btn>🔊</button>
-          <button type="button" class="btn-cam-mini" data-armory-btn>⚡ Kho Skill</button>
+          <button type="button" class="btn-cam-mini" data-settings aria-label="Cài đặt">⚙<span> Cài đặt</span></button>
+          <button type="button" class="btn-cam-mini" data-recenter-btn aria-label="Khóa lại tâm tay di chuyển" title="Khóa lại tâm tay di chuyển" hidden>🎯<span> Tâm</span></button>
+          <button type="button" class="btn-cam-mini" data-mute-btn aria-label="Bật tắt âm thanh">🔊</button>
+          <button type="button" class="btn-cam-mini" data-armory-btn aria-label="Kho kỹ năng">⚡<span> Kho Skill</span></button>
           <span class="rhythm-pill" data-rhythm-pill><span class="rhythm-dot"></span>♪ NHỊP</span>
           <span class="cam-status-mini" data-cam-status>Sẵn sàng</span>
         </div>
@@ -393,11 +394,13 @@ export function createBattleHUD({
       clashHud.querySelector('.clash-title').textContent = hands
         ? 'ĐỌ CHƯỞNG · Xòe tay chiến đấu' : 'ĐỌ CHƯỞNG · Giữ Ult hoặc '+bindings.name('DOUBLE_OPEN_PALM');
       const fox=campaign.hero.id==='fox';
-      const actions = {DOUBLE_PINCH:fox ? 'Liên kiếm' : 'Bắn nỏ',DOUBLE_FIST:'Đỡ',DOUBLE_OPEN_PALM:'Ult',SLASH:fox ? 'Trọng kiếm' : 'Bắn loạt',DASH:'Lướt'};
+      const flame=campaign.hero.id==='flame';
+      const actions = {DOUBLE_PINCH:flame ? 'Vung kích' : fox ? 'Liên kiếm' : 'Bắn nỏ',DOUBLE_FIST:'Đỡ',DOUBLE_OPEN_PALM:'Ult',SLASH:flame ? 'Bổ kích' : fox ? 'Trọng kiếm' : 'Bắn loạt',DASH:'Lướt'};
       for (const button of hudEl.querySelectorAll('[data-action]')) {
         const id = button.dataset.action;
         const label = actions[id]+' · '+bindings.name(id);
         button.setAttribute('aria-label',label);
+        button.dataset.short = id==='DOUBLE_PINCH' ? (flame ? 'Kích' : fox ? 'Chém' : 'Bắn') : id==='SLASH' ? 'Mạnh' : actions[id];
         button.querySelector('.action-name').textContent = id === 'DASH' ? 'Lướt' : label;
       }
       camStatus.textContent = hands ? '✌ Đi · Hất để lướt' :
@@ -541,7 +544,7 @@ export function createBattleHUD({
         !vision.centerReady ? 'Giữ yên để khóa tâm' :
         vision.moveState==='FIST' ? '✊ Phanh · Giữ 0.5s khóa lại tâm' :
         vision.moveState==='VICTORY' ? '✌ Điều hướng' : 'Đã khóa tâm';
-      const attackLabel=campaign.hero.id==='flame' ? 'Chém đao' : campaign.hero.id==='fox' ? 'Chém' : 'Bắn nỏ';
+      const attackLabel=campaign.hero.id==='flame' ? 'Vung kích' : campaign.hero.id==='fox' ? 'Chém' : 'Bắn nỏ';
       hitRole.textContent = sign || (vision.attackIndex<0 ? 'Đưa tay vào đây' : '✌ '+attackLabel+' · ✊ Đỡ');
       if (recenterBtn) recenterBtn.hidden = !handMode;
       if (handMode) {

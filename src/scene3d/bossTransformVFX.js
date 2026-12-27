@@ -16,7 +16,6 @@ const dummy = new THREE.Object3D();
 export function createBossTransformVFX(scene, anchor = null) {
   const root = new THREE.Group();
   root.name = 'boss-transform-vfx';
-  scene.add(root);
 
   const spireGeo = {
     sand: new THREE.CylinderGeometry(0.08, 0.25, 1.85, 5),
@@ -37,7 +36,7 @@ export function createBossTransformVFX(scene, anchor = null) {
 
   const makeMat = (color, opacity = 0.85) => new THREE.MeshBasicMaterial({
     color, transparent: true, opacity, depthWrite: false,
-    blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+    blending: THREE.AdditiveBlending, side: THREE.FrontSide
   });
 
   const spiresMat = makeMat(0xff8c24, 0.85);
@@ -85,6 +84,7 @@ export function createBossTransformVFX(scene, anchor = null) {
   }
 
   function hide() {
+    if (root.parent) root.removeFromParent();
     spires.visible = false;
     rings.visible = false;
     core.visible = false;
@@ -98,6 +98,9 @@ export function createBossTransformVFX(scene, anchor = null) {
       hide();
     },
     trigger(seconds = 1.55) {
+      // Only attach the pool during the animation. Inherit visibility and
+      // transforms even when the showcase stops ticking a hidden boss.
+      if (!root.parent) (anchor || scene).add(root);
       duration = Math.max(0.4, seconds);
       timer = duration;
       applyTheme(stageId);
@@ -105,17 +108,12 @@ export function createBossTransformVFX(scene, anchor = null) {
       rings.visible = true;
       core.visible = true;
     },
-    update(dt, time) {
+    update(dt, time, cancelled=false) {
+      timer = cancelled ? 0 : Math.max(0, timer - dt);
       if (timer <= 0 || (anchor && !anchor.visible)) {
         hide();
         return 0;
       }
-      if (anchor) {
-        root.position.copy(anchor.position);
-        root.rotation.copy(anchor.rotation);
-        root.scale.copy(anchor.scale);
-      }
-      timer = Math.max(0, timer - dt);
       const p = 1 - timer / duration;
       const fade = Math.sin(p * Math.PI);
       spires.visible = true;
@@ -192,7 +190,7 @@ export function createBossTransformVFX(scene, anchor = null) {
         ringsMat.opacity = fade * 0.88;
         coreMat.opacity = fade * 0.26;
       } else if (stageId === 'storm') {
-        const flicker = Math.sin(time * 38) > -0.25 ? 1 : 0.28;
+        const flicker = .78 + .22*Math.sin(time*12);
         for (let i = 0; i < 8; i++) {
           const a = (i / 8) * Math.PI * 2 + p * 0.35;
           const dist = 1.35 + (i % 2) * 0.25;
@@ -262,6 +260,10 @@ export function createBossTransformVFX(scene, anchor = null) {
         coreMat.opacity = fade * 0.34;
       }
 
+      // Preserve the face and weapon silhouettes through the brightest frame.
+      coreMat.opacity *= .45;
+      ringsMat.opacity *= .72;
+      spiresMat.opacity *= .75;
       spires.instanceMatrix.needsUpdate = true;
       rings.instanceMatrix.needsUpdate = true;
       return fade;
