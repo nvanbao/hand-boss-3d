@@ -42,7 +42,7 @@ function setup(){
   return {scene,camera,cameraFX,playerRig,demo,tick,select,hits};
 }
 
-test('flame selection fits the glaive and solar wings through a turn and the preview combo',()=>{
+test('flame selection fits the glaive and fire mantle through a turn and the preview combo',()=>{
   const {camera,cameraFX,playerRig,demo,tick,select}=setup();
   const hero=heroes.find(item=>item.id==='flame');
   const matrix=new THREE.Matrix4(), vertex=new THREE.Vector3();
@@ -57,7 +57,7 @@ test('flame selection fits the glaive and solar wings through a turn and the pre
         cameraFX.update(1/30);
         camera.updateMatrixWorld();
         model.traverseVisible(part=>{
-          if(!part.isMesh || part.material.transparent) return;
+          if(!part.isMesh || (part.material.transparent && !part.geometry.attributes.phase)) return;
           matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(part.matrixWorld);
           const vertices=part.geometry.attributes.position;
           for(let i=0;i<vertices.count;i+=3){

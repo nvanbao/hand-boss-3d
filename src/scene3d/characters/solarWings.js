@@ -1,78 +1,42 @@
-import * as THREE from 'three';
-import { smoothMesh } from './smoothGeometry.js';
+import { joint } from './armorGeometry.js';
+import { plumeBatch } from './crimsonSpirit.js';
 
-// A warm inner fan and long, separated flight feathers. Both sides share the
-// same shader and each side remains a single draw call, including the quills.
-export function createSolarWingMaterial(time, power) {
-  return new THREE.ShaderMaterial({
-    side: THREE.DoubleSide,
-    uniforms: { time, power },
-    vertexShader: `
-      attribute vec3 paint;
-      attribute float energy;
-      uniform float time, power;
-      varying vec3 dye, viewNormal, viewPos;
-      varying vec2 st;
-      varying float heat;
-      void main(){
-        st = uv;
-        dye = paint;
-        heat = energy;
-        vec3 p = position;
-        float wave = time * 3.8 - abs(p.x) * 2.6 + p.y * 1.8;
-        p.z += sin(wave) * uv.y * uv.y * (.07 + .12 * power);
-        vec4 mv = modelViewMatrix * vec4(p,1.);
-        viewNormal = normalMatrix * normal;
-        viewPos = -mv.xyz;
-        gl_Position = projectionMatrix * mv;
-      }`,
-    fragmentShader: `
-      uniform float time, power;
-      varying vec3 dye, viewNormal, viewPos;
-      varying vec2 st;
-      varying float heat;
-      void main(){
-        vec3 n = normalize(viewNormal);
-        vec3 v = normalize(viewPos);
-        if (dot(n,v)<0.) n=-n;
-        float rim = pow(1. - clamp(dot(n,v),0.,1.), 3.);
-        float key = .5 + .5 * dot(n,normalize(vec3(-.45,.8,.6)));
-        float x = abs(st.x * 2. - 1.);
-        float fw = max(.015, fwidth(x));
-        float quill = 1. - smoothstep(.012,.04+fw,x);
-        float barbs = (st.y - .23 * x) * 96.;
-        float fiber = sin(barbs) * (1. - smoothstep(.5,2.8,fwidth(barbs)));
-        float pulse = .5 + .5 * sin(st.y*8. - time*4.);
-        vec3 gold = vec3(1.,.52,.12);
-        vec3 c = dye * (.35 + .68 * key + .08 * fiber);
-        c += gold * (.32 * quill + .42 * rim + smoothstep(.62,1.,heat) * (.32 + .32*power));
-        c += vec3(.42,.085,.01) * pulse * power * st.y;
-        gl_FragColor = vec4(c/(1.+.21*c),1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`
+// Layered streams rise from the shoulder blades, then curl inwards.
+// Leaving the middle open keeps the face clear when seen from the front.
+export function createFireMantle(torso,material){
+  const wings=[-1,1].map(side=>{
+    const wing=joint(torso,'flame-mantle',side*.58,1,-.43);
+    plumeBatch(wing,material,'mantle-streams',10,(i,t)=>{
+      const f=i/9;
+      const wave=Math.sin(t*5.2+f*2.1);
+      const width=(.32+.09*Math.sin(i*8))*(1-t*t);
+      const x=side*(.06+1.71*f*t+.46*Math.sin(t*3.9)+wave*.18);
+      const y=-.52*f+(2.04-f*.64+.21*Math.sin(i*5.38))*t+.16*wave;
+      return [x,y,-.16*f-.67*t+.11*Math.sin(i+t*6),side*width,-width*.28,width*.33];
+    });
+    return {wing,side};
   });
+  return (time,force)=>{
+    for(const {wing,side} of wings){
+      const beat=Math.sin(2.2*time+side*.37);
+      wing.rotation.y=side*(.13+.1*beat+.12*force);
+      wing.rotation.z=side*(-.03+.056*beat-.16*force);
+      wing.scale.y=1+.04*beat+.1*force;
+    }
+  };
 }
 
-export function solarWing(parent, material, side) {
-  smoothMesh(parent, material, b => {
-    for (let row=0; row<2; row++) {
-      const count = row ? 7 : 10;
-      for (let i=0; i<count; i++) {
-        const u = i/(count-1);
-        const angle = .82 - 2.01*u;
-        b.feather({
-          origin: [side * (.08 + .44 * (1-u)), .38 - .49*u, -.12 + .19*row + .026*i],
-          dir: [side*Math.cos(angle), Math.sin(angle), -.34],
-          length: (row ? 1.39 : 2.32) * (1 - .38*u),
-          width: (row ? .64 : .72) * (1 - .24*u),
-          arch: .16, sweep: side * (.025 + .46*u), camber: .10,
-          colorBase: row ? 0x18182a : 0x431324,
-          colorTip: row ? 0xb02c19 : 0xf55412,
-          energyBase: .02, energyTip: row ? .52 : .86,
-          segL: 10, segW: 4
-        });
-      }
-    }
-  }, 'solar-flight-feathers');
+export function createFireSpiral(root,material){
+  const spiral=joint(root,'fire-spiral');
+  plumeBatch(spiral,material,'vortex-strands',11,(i,t)=>{
+    const a=i*2.4+t*2.46;
+    const r=(.27+.83*t+.27*Math.sin(4*t))*(.82+.23*Math.cos(i*5));
+    const w=(.075+.135*Math.sin(t*Math.PI))*(1-.55*t);
+    const y=.018+t*(1.55+.53*Math.sin(i*2.8));
+    return [Math.cos(a)*r,y,Math.sin(a)*r,Math.cos(a)*w,.72*w,Math.sin(a)*w];
+  });
+  return (time,force)=>{
+    spiral.rotation.y=time*1.25+force*.51;
+    spiral.scale.setScalar(1+force*.16);
+  };
 }

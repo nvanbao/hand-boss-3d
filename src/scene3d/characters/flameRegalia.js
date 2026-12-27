@@ -2,7 +2,7 @@ import { armor, ENERGY } from './armorGeometry.js';
 import { regalia } from './regalia.js';
 import { sunForge } from './sunForge.js';
 
-const ink=0x101627, steel=0x35435c, red=0xa61e22, silk=0xd63b19, gold=0xe6a543, ivory=0xffdea0;
+const ink=0x140e1d, steel=0x412331, red=0x9c1222, gold=0xd58439, ivory=0xffe2ae;
 
 // Nested cheek plates leave the eyes in a recessed band across the face.
 export function flameVisor(g) {
@@ -44,8 +44,11 @@ function sunBreastplate(g){
   loft(red,[[.657,.22,.174],[.734,.265,.244],[.807,.173,.152]]);
   loft(gold,[[.704,.268,.244],[.729,.272,.245]]);
   for(let i=0;i<3;i++){
-    const y=.012+i*.092,w=.246+.022*i;
-    loft(i===0 ? gold : steel,[[y,w,.207],[y+.073,w+.024,.223]]);
+    const y=.026+i*.088;
+    loft(ink,[[y,.218,.188],[y+.081,.236,.199]]);
+    pair(()=>{
+      ribbon(i ? red : ink,[[0,y,.235,.043],[.161,y+.032,.209,.048],[.254,y+.086,.014,.031]],gold);
+    });
   }
   pair(()=>{
     plate(red,[[.02,.64,.246],[.326,.71,.151],[.37,.464,.128],[.214,.294,.212],[.02,.304,.246]],[.203,.5,.308],.088);
@@ -64,10 +67,10 @@ function sunBreastplate(g){
     ribbon(red,[[.126,.12,-.175,.102],[.215,-.18,-.27,.161],[.33,-.49,-.34,.118],[.445,-.672,-.43,.004]],gold);
     ribbon(gold,[[.025,.316,-.217,.01],[.232,.46,-.211,.032],[.392,.681,-.159,.003]]);
   });
-  disc(ink,0,.461,.32,.15,.037);
-  ring(gold,0,.461,.355,.139,.019,28);
-  disc(red,0,.461,.363,.1,.019);
-  gem(ENERGY,0,.461,.39,.049,.094,.019);
+  gem(ink,0,.469,.329,.118,.202,.041);
+  gem(gold,0,.469,.37,.079,.151,.02);
+  gem(red,0,.469,.392,.061,.128,.017);
+  gem(ENERGY,0,.469,.413,.027,.088,.014);
   gem(gold,0,.048,.233,.088,.085,.02);
   gem(ink,0,.048,.251,.052,.054,.018);
 }
@@ -76,13 +79,22 @@ function shoulderGuard(g,s) {
   const {loft,gem}=g;
   const {ribbon}=regalia(g);
   loft(ink,[[-.452,.077,.085],[-.17,.114,.121],[.08,.125,.13]]);
-  for(let j=0;j<3;j++){
-    const y=.12-j*.115,x=s*(.044+.036*j),w=.215-j*.022;
-    loft(j===0 ? red : steel,[[y-.132,w,.226,0,x],[y-.06,w+.023,.227,0,x],[y+.045,w*.68,.145,0,x]],10);
-    loft(gold,[[y-.137,w+.012,.234,0,x],[y-.115,w+.016,.237,0,x]]);
-    gem(j ? gold : ivory,x,y-.061,.237,.032,.048);
+  // Each course curves over the deltoid. Its lower edge sweeps to a point
+  // on the outside of the arm instead of making a stack of rounded cuffs.
+  for(let j=0;j<4;j++){
+    const y=.114-j*.092, x=.242-j*.014, z=.189-j*.014;
+    g.plate(j%2 ? steel : red,[
+      [-s*.132,y-.032,z-.028],[s*.056,y+.016,z],[s*x,y+.082,.084],
+      [s*(x+.098),y+.16,-.103],[s*(x+.06),y-.034,.035],
+      [s*.084,y-.104,z+.017],[-s*.097,y-.11,z-.026]
+    ],[s*.089,y-.048,z+.046],.09);
+    ribbon(j===0 ? ivory : gold,[[-s*.108,y-.111,z-.019,.006],
+      [s*.079,y-.096,z+.024,.012],[s*(x+.044),y-.024,.071,.011],
+      [s*(x+.103),y+.167,-.103,.002]]);
+    gem(ENERGY,s*.092,y-.048,z+.053,.017,.021,.009);
   }
-  ribbon(ink,[[0,.057,.12,.06],[s*.181,.149,.076,.084],[s*.337,.269,-.033,.001]],gold);
+  ribbon(red,[[-s*.09,.088,.094,.056],[s*.112,.172,.069,.078],
+    [s*.278,.261,-.052,.037],[s*.352,.356,-.184,.002]],gold);
 }
 
 // Swap only the solid geometry on the existing animation joints. No additional
@@ -111,7 +123,9 @@ export function createFlameRegalia(torso,arms,legs,material) {
     replace(elbow,g=>{
       g.loft(ink,[[-.4,.083,.094],[-.068,.114,.113],[.04,.076,.088]]);
       g.loft(red,[[-.34,.106,.112],[-.126,.14,.147],[-.055,.114,.113]]);
-      g.loft(gold,[[-.353,.116,.127],[-.304,.12,.132]]);
+      g.loft(ink,[[-.353,.116,.127],[-.304,.12,.132]]);
+      regalia(g).ribbon(gold,[[0,-.345,.125,.012],[side*.104,-.247,.114,.02],
+        [side*.155,-.134,.094,.024],[side*.209,.022,-.066,.002]]);
       g.gem(gold,0,-.188,.149,.08,.133,.025);
       g.gem(ink,0,-.188,.171,.05,.096,.02);
     });
@@ -132,9 +146,11 @@ export function createFlameRegalia(torso,arms,legs,material) {
       g.loft(ink,[[-.473,.095,.12],[-.22,.142,.152],[.061,.129,.136]]);
       g.loft(steel,[[-.395,.111,.133],[-.13,.156,.169],[.005,.12,.155]]);
       g.loft(gold,[[-.399,.12,.143],[-.366,.127,.144]]);
-      g.gem(gold,0,-.052,.177,.154,.172,.04);
-      g.gem(red,0,-.052,.219,.118,.132,.022);
-      g.gem(ENERGY,0,-.052,.242,.036,.075,.01);
+      g.gem(red,0,-.052,.177,.125,.187,.04);
+      g.gem(ink,0,-.052,.219,.086,.127,.022);
+      g.gem(ENERGY,0,-.052,.242,.023,.075,.01);
+      g.pair(()=>regalia(g).ribbon(gold,[[0,-.33,.152,.006],[.092,-.108,.219,.012],
+        [.123,.004,.138,.014],[.136,.09,.046,.002]]));
     });
   }
   return active=>{
