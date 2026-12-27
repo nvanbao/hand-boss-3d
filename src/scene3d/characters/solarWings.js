@@ -60,15 +60,15 @@ export function solarWing(parent, material, side) {
       const count = row ? 7 : 10;
       for (let i=0; i<count; i++) {
         const u = i/(count-1);
-        const angle = .84 - 1.83*u;
+        const angle = .82 - 2.01*u;
         b.feather({
           origin: [side * (.08 + .44 * (1-u)), .38 - .49*u, -.12 + .19*row + .026*i],
-          dir: [side*Math.cos(angle), Math.sin(angle), -.22],
-          length: (row ? 1.48 : 2.74) * (1 - .47*u),
-          width: (row ? .51 : .65) * (1 - .32*u),
-          arch: .11, sweep: side * (.24 - .55*u), camber: .085,
-          colorBase: row ? 0x422037 : 0x47152e,
-          colorTip: row ? 0xe79232 : i%3 ? 0xff5723 : 0xffb542,
+          dir: [side*Math.cos(angle), Math.sin(angle), -.34],
+          length: (row ? 1.39 : 2.32) * (1 - .38*u),
+          width: (row ? .64 : .72) * (1 - .24*u),
+          arch: .16, sweep: side * (.025 + .46*u), camber: .10,
+          colorBase: row ? 0x18182a : 0x431324,
+          colorTip: row ? 0xb02c19 : 0xf55412,
           energyBase: .02, energyTip: row ? .52 : .86,
           segL: 10, segW: 4
         });

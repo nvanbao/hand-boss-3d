@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { armor, ENERGY, joint } from './armorGeometry.js';
-import { createArmorMaterial } from './armorMaterial.js';
+import { sunForge } from './sunForge.js';
 import { createSolarWingMaterial, solarWing } from './solarWings.js';
 import { regalia } from './regalia.js';
 import { createHaloMaterial, createSpiritAuraParticles } from './spiritMaterial.js';
@@ -59,11 +59,20 @@ function kabutoHead(g) {
   // Regal Samurai Kabuto War-Helm + Tengu Menpo mask (matches spirit-irises eye sockets cleanly!)
   loft(INK, [[-.26, .22, .22, .04], [0, .33, .36], [.26, .35, .36], [.44, .18, .2]], 12);
   loft(CRIMSON, [[-.22, .18, .18, .16], [-.06, .24, .2, .15], [.12, .26, .2, .12]], 10);
-  // Sculpted Tengu long nose crest (below eyes!)
-  loft(GOLD, [[-.14, .018, .022, .56], [-.06, .052, .058, .44], [.02, .072, .072, .3]], 7);
+  // A recessed iron jaw with a fluted gold faceplate.
+  loft(0x222336,[[-.305,.092,.092,.206],[-.165,.19,.126,.236],[-.062,.218,.11,.227]],10);
+  gem(GOLD,0,-.033,.4,.085,.123,.054);
   pair(() => {
+    ribbon(CRIMSON,[[.061,-.018,.395,.02],[.212,-.046,.323,.065],[.359,.034,.173,.042],[.43,.15,.03,.003]],GOLD);
+    ribbon(GOLD,[[.229,-.075,.323,.019],[.146,-.213,.344,.031],[.044,-.312,.299,.005]],IVORY);
+    for(let k=0;k<3;k++){
+      const x=.037+.042*k;
+      ribbon(INK,[[x,-.113,.377-.011*k,.014],[x*.58,-.245,.339-.006*k,.007]]);
+    }
+    ribbon(IVORY,[[.166,-.14,.36,.025],[.188,-.07,.375,.018],[.18,-.018,.38,.001]]);
+    ribbon(GOLD,[[.03,.098,.444,.017],[.169,.155,.398,.042],[.327,.216,.262,.032],[.421,.278,.04,.003]],IVORY);
     // Tall sweeping golden crescent Kuwagata samurai horns!
-    loft(GOLD, [[.24, .082, .07, .12, .18], [.54, .068, .055, -.02, .42], [.88, .04, .032, -.12, .62], [1.14, .006, .006, -.06, .5]], 7);
+    loft(GOLD, [[.19,.125,.09,.13,.18],[.41,.112,.075,.06,.424],[.68,.067,.049,-.08,.641],[.99,.006,.006,-.08,.617]], 9);
     // Sharp overhanging visor brow ABOVE eye level (y >= 0.2)!
     ribbon(GOLD, [[.04, .22, .38, .028], [.22, .28, .34, .052], [.46, .32, .1, .006]], IVORY);
     // Wide armored Fukigaeshi cheek-wing plates (kept behind z=0.06 so profile eye ray stays clean!)
@@ -83,9 +92,11 @@ function kabutoHead(g) {
 // Viêm Thần carries the same rising sun crest as Viêm Hoàng.
 export function createFlameQilin(scene) {
   const root = joint(scene, 'flame-ashura');
-  const armorMat = createArmorMaterial(0xff4218);
+  const armorMat = sunForge({
+    uTime:{value:0}, uMotion:{value:0}, flash:{value:0},
+    strength:{value:1.5}, awakening:{value:0}
+  });
   armorMat.defines.RELIC = 1;
-  armorMat.uniforms.uMotion = { value: 0 };
   const wingMat = createSolarWingMaterial(armorMat.uniforms.uTime, armorMat.uniforms.uMotion);
   const haloMat = createHaloMaterial(0xff7824, 0.48);
 
@@ -131,15 +142,16 @@ export function createFlameQilin(scene) {
   });
   armor(torso, armorMat, samuraiTorso);
 
-  // 2. Ornate Samurai Kabuto Helm & Fierce Susanoo Eyes ('spirit-irises')
+  // The crown and eyes track the same head pivot.
   const head = joint(torso, 'qilin-crown', 0, 1.38, .12);
   armor(head, armorMat, kabutoHead);
+  head.scale.setScalar(1.12);
   addSpiritEyes(head, armorMat, true, 'susanoo');
 
   // Two independently articulated solar fans.
   const wings = [];
   for (const side of [-1, 1]) {
-    const wing = joint(torso, 'susanoo-wing', side * .46, .96, -.42);
+    const wing = joint(torso, 'susanoo-wing', side * .46, .81, -.42);
     solarWing(wing, wingMat, side);
     wings.push({ wing, side });
   }
@@ -189,18 +201,30 @@ export function createFlameQilin(scene) {
         for(let i=0;i<3;i++) gem(GOLD,0,-.11+.058*i,.104,.074,.027,.022);
         ring(GOLD, 0, .1, 0, .18, .028, 16);
         gem(ENERGY, 0, .12, .05, .07, .09, .04);
-        // Wide broad flat blade visible clearly from BOTH front AND side views!
+        // Bevel and inset sunstones break up the dark face of the blade.
         plate(INK, [[-.14, .14, .01], [-.2, 1.56, .02], [-.06, 2.52, .01], [.14, 1.56, .02], [.14, .14, .01]], [-.02, 1.24, .085], .045);
+        regalia(g).ribbon(GOLD,[[-.127,.21,.04,.013],[-.18,1.55,.049,.022],[-.06,2.52,.016,.002]],IVORY);
+        for(let i=0;i<4;i++) gem(i ? GOLD : ENERGY,-.045,.405+i*.226,.093,.048-i*.007,.094,.018);
         plate(ENERGY, [[.02, .22, .05], [.08, 1.54, .055], [-.04, 2.46, .03], [.16, 1.54, .045], [.12, .22, .04]], [.08, 1.26, .075]);
       });
-      hand.rotation.set(0.76, -0.58, -0.46);
+      hand.scale.y = .86;
     } else {
       // LEFT HAND: Ornate Golden 3-Magatama Yasaka Ring
       magatamaRing = joint(hand, 'susanoo-yasaka-magatama', 0, -.02, .36);
       armor(magatamaRing, armorMat, g => {
         const { gem } = g;
         const { ring, ribbon } = regalia(g);
-        ring(GOLD, 0, 0, 0, .34, .026, 28);
+        g.disc(INK,0,0,-.088,.456,.082,24);
+        ring(GOLD,0,0,0,.454,.039,40);
+        ring(CRIMSON,0,0,.014,.397,.09,32);
+        ring(GOLD,0,0,.023,.305,.016,32);
+        g.disc(GOLD,0,0,.02,.198,.068,20);
+        g.disc(ENERGY,0,0,.084,.113,.036);
+        for(let k=0;k<12;k++){
+          const a=k*Math.PI/6;
+          const point=(r,b)=>[r*Math.cos(a+b),r*Math.sin(a+b),.038];
+          g.plate(IVORY,[point(.156,-.2),point(.28,.07),point(.156,.2)],point(.213,.025));
+        }
         for (let k = 0; k < 3; k++) {
           const a = (k / 3) * Math.PI * 2;
           const bx = Math.cos(a) * .34, by = Math.sin(a) * .34;
@@ -218,7 +242,7 @@ export function createFlameQilin(scene) {
     arms.push({ shoulder, elbow, hand, side });
   }
 
-  // 5. Spinning Solar Susanoo Halo & Rising Ember Sparks
+  // A slowly turning sun wheel outlines the helmet between the wings.
   const halo = joint(torso, 'flame-halo', 0, 1.02, -.74);
   halo.add(new THREE.Mesh(new THREE.TorusGeometry(1.56, .036, 10, 52), haloMat));
   armor(halo, armorMat, g => {
@@ -231,6 +255,8 @@ export function createFlameQilin(scene) {
   });
   const aura = createSpiritAuraParticles(torso, 0xff4218, 0xffc857, 56);
 
+  const lowGuard=new THREE.Quaternion().setFromEuler(new THREE.Euler(-.46,-.30,-2.47,'YXZ'));
+  const grip=new THREE.Quaternion();
   function pose(t, pounce = 0, burst = false, reach = 0, claw = 0, mode = 'idle') {
     const surge = Math.max(0, Math.min(1, pounce));
     const motion = Math.max(mode === 'idle' ? 0.25 : 0.9, surge, burst ? 1.0 : 0);
@@ -263,7 +289,8 @@ export function createFlameQilin(scene) {
     halo.rotation.z = t * .16 + surge*.16;
     if (magatamaRing) {
       magatamaRing.rotation.z = -t * 1.8;
-      magatamaRing.rotation.x = 1.12 - .46*surge;
+      magatamaRing.rotation.x = 1.23 - .46*surge;
+      magatamaRing.rotation.y = .19;
     }
 
     torso.rotation.x = isSlam3 ? -0.14 + surge * 0.34 : isSlash1 ? 0.08 + surge * 0.18 : 0.04 + breathe * 0.025;
@@ -276,7 +303,7 @@ export function createFlameQilin(scene) {
     for (const { wing, side } of wings) {
       const beat = Math.sin(t * 2.4 + side * 0.22);
       wing.rotation.y = side * (0.3 + 0.1 * beat + (isRoar || isSlam3 || burst ? surge * 0.3 : surge * 0.14));
-      wing.rotation.z = side * (0.04 + 0.07 * beat + (isSlam3 ? surge * 0.18 : 0));
+      wing.rotation.z = side * (0.02 + 0.052 * beat + (isSlam3 ? surge * 0.18 : 0));
       wing.rotation.x = -0.06 + 0.05 * beat;
     }
 
@@ -315,6 +342,9 @@ export function createFlameQilin(scene) {
       if (isSword) {
         const sweep = isCross2 ? -surge : isSlash1 ? surge : 0;
         hand.rotation.set(1.06 + (isSlam3 ? surge * .82 : surge*.44), -.47 + .68*sweep, -.69 + .98*sweep);
+        // Aim relative to the torso, compensating for both arm pivots.
+        grip.copy(shoulder.quaternion).multiply(elbow.quaternion).invert().multiply(lowGuard);
+        hand.quaternion.slerp(grip,1-THREE.MathUtils.smoothstep(surge,0,.54));
       }
     }
     if (motion > 0) void reach;

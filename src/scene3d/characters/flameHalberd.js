@@ -1,5 +1,6 @@
 import { armor, ENERGY } from './armorGeometry.js';
 import { regalia } from './regalia.js';
+import { sunForge } from './sunForge.js';
 
 const OBSIDIAN = 0x130d19;
 const IRON = 0x33273d;
@@ -11,7 +12,7 @@ const GOLD = 0xe8a436;
  * Clean flowing glaive silhouette angled proudly upward (zero chunky floating axe block!).
  */
 export function createFlameHalberd(hand, material) {
-  const halberd = armor(hand, material, g => {
+  const halberd = armor(hand, sunForge(material.uniforms), g => {
     const { loft, plate, gem } = g;
     const { ring, ribbon } = regalia(g);
     // Long slim forged obsidian-iron polearm shaft + golden butt-spike

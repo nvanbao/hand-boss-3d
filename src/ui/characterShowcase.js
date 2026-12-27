@@ -177,7 +177,7 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     const rig = cast[index];
     cast.forEach((actor,i) => {
       actor.group.visible = i === index;
-      const yaw = actor.group.userData.dragon ? -.34 : -.42;
+      const yaw = actor.group.userData.hero==='flame' ? .16 : actor.group.userData.dragon ? -.34 : -.42;
       actor.group.rotation.y = i === index ? yaw : headings[i];
       actor.setState('idle');
     });
@@ -207,6 +207,7 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     demo.stop();
     transformed=true;
     const hero=campaign.hero.id;
+    if(hero==='flame') playerRig.group.rotation.y=-.12;
     const model=spirits.start({tier:3,hero},playerRig.group);
     playerRig.group.visible=false;
     showActor(model);
