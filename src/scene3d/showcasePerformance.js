@@ -191,7 +191,7 @@ export function createShowcasePerformance({playerRig,bossRig,spirits,cameraFX,gr
       const move=kind==='boss' ? planAttack(0,true,model.position,id) : null;
       const fox=id==='fox', flame=id==='flame';
       const title=move?.name ?? (kind==='hero' ? (flame ? 'Long Kích Liên Trảm' : fox ? 'Liên hoàn kiếm' : 'Lôi Kích') :
-        flame ? 'Viêm Thần Phá Thiên' : fox ? 'Hồ Hỏa Liên Trảo' : 'Thiên Phạt Lôi Mâu');
+        flame ? 'Susanoo Phá Thiên' : fox ? 'Hồ Hỏa Liên Trảo' : 'Thiên Phạt Lôi Mâu');
       actor={model,id,kind,color,move,title};
       stage.present(model,id,kind,color,graphics?.reduced);
     },

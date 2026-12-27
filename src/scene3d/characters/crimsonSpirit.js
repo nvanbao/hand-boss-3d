@@ -76,11 +76,10 @@ export function createCrimsonSpirit() {
           color+=vec3(.66,.084,.008)*st.y*fire;
           mark*=.7;
         }else if(heat< -4.5){
-          float spine=abs(2.*st.x-1.);
-          float veins=sin(st.y*64.-spine*6.);
-          mark=max(mark*.52,.6*(1.-smoothstep(.018,.086,spine)));
-          color*=.54+.35*st.y+.088*veins;
-          color+=vec3(.89,.113,.004)*st.y*st.y*fire;
+          float scales=stroke(vec2(st.x+st.y*5.,st.x-st.y*5.)*.5);
+          mark=max(mark*.59,scales*.48*smoothstep(.45,.85,fire));
+          color*=.71+.24*st.y;
+          color+=vec3(.47,.083,.004)*st.y*st.y*fire;
         }else if(heat< -3.5){
           color+=vec3(.46,.084,.005);
           mark=max(mark,1.-smoothstep(.019,.092,min(st.x,1.-st.x)));
@@ -89,8 +88,8 @@ export function createCrimsonSpirit() {
         }else if(heat< -1.5){
           mark=max(mark,lattice*.54);
         }
-        color+=vec3(.54,.096,.004)*edge*edge;
-        color=mix(color,ink,max(max(mark*.87,clamp(heat,0.,1.)),.73*pow(edge,8.)));
+        color+=vec3(.28,.04,.004)*edge*edge;
+        color=mix(color,ink,max(max(mark*.65,clamp(heat,0.,1.)),.38*pow(edge,8.)));
         gl_FragColor=vec4(color,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

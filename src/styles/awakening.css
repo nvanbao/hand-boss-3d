@@ -12,7 +12,7 @@
 .awakening-art[data-scene="abyss"] { --ink: #ff738a; color: #f7f1ff; }
 .awakening-art.is-playing {
   display: block;
-  animation: awakening-reveal 1.1s cubic-bezier(.23,.72,.28,1) both;
+  animation: awakening-reveal var(--shot-duration) cubic-bezier(.23,.72,.28,1) both;
 }
 .awakening-frame, .awakening-frame::after {
   position: absolute;
@@ -24,7 +24,7 @@
   object-fit: cover;
   object-position: 51% 28%;
   transform-origin: 51% 25%;
-  animation: awakening-gaze 1.1s cubic-bezier(.16,.86,.2,1) both;
+  animation: awakening-gaze var(--shot-duration) cubic-bezier(.16,.86,.2,1) both;
 }
 .awakening-frame::after {
   content: "";
@@ -38,7 +38,7 @@
   display: grid;
   gap: .55rem;
   text-shadow: 0 .16rem .55rem #09000e;
-  animation: awakening-title 1s ease-out both;
+  animation: awakening-title var(--shot-duration) ease-out both;
 }
 .awakening-caption span {
   color: var(--ink);
@@ -78,6 +78,69 @@
 }
 .awakening-gallery img { width:100%; height:100%; object-fit:contain; }
 .awakening-gallery button { right:5%; top:6%; }
+/* Hold the entire illustration, including the sword tip, on tall screens. */
+.awakening-art[data-scene="flame"] {
+  pointer-events: auto;
+  background: #200a12;
+  animation-name: susanoo-open;
+}
+.awakening-art[data-scene="flame"] .awakening-frame {
+  isolation: isolate;
+  background: radial-gradient(ellipse at 48% 42%,#fff2d6 12%,#efb278 60%,#993921);
+}
+.awakening-art[data-scene="flame"] img {
+  object-fit: contain;
+  object-position: center;
+  transform-origin: 39% 31%;
+  mix-blend-mode: multiply;
+  animation-name: susanoo-hold;
+}
+.awakening-art[data-scene="flame"] .awakening-frame::after {
+  background: linear-gradient(20deg,#210516f5,transparent 40%),
+              linear-gradient(0deg,#260914b8,transparent 22%);
+}
+.awakening-art[data-scene="flame"] .awakening-caption {
+  left: 5%;
+  bottom: 6%;
+  animation-name: susanoo-name;
+}
+.awakening-art[data-scene="flame"] strong {
+  text-transform: uppercase;
+  font-size: clamp(2rem,7vmin,5rem);
+}
+.awakening-skip {
+  position: absolute;
+  z-index: 1;
+  right: 4%;
+  bottom: 6%;
+  padding: .76rem 1.1rem;
+  border: .0625rem solid #ffc785;
+  border-radius: .6rem;
+  color: #fff3e8;
+  background: #22060de0;
+  cursor: pointer;
+  font-weight: 700;
+  pointer-events: auto;
+}
+.awakening-skip[hidden] { display: none; }
+@media (orientation:portrait) {
+  .awakening-art[data-scene="flame"] .awakening-frame {
+    background: linear-gradient(#320813,#f1af72 29%,#ffe6c4 51%,#df975b 69%,#310710 88%);
+  }
+  .awakening-art[data-scene="flame"] .awakening-caption { bottom: 20%; }
+}
+@keyframes susanoo-open {
+  0%,100% { opacity: 0; }
+  8%,93% { opacity: 1; }
+}
+@keyframes susanoo-hold {
+  0% { transform: scale(1.8); }
+  17%,100% { transform: scale(1); }
+}
+@keyframes susanoo-name {
+  0%,9%,100% { opacity:0; }
+  20%,90% { opacity:1; }
+}
 @keyframes awakening-reveal {
   0% { clip-path:polygon(0 45%,100% 26%,100% 26%,0 45%); }
   22%,73% { clip-path:polygon(0 0,100% 0,100% 100%,0 100%); }

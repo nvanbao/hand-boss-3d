@@ -94,8 +94,8 @@ const HERO_PORTRAITS = {
     `
   },
   flame: {
-    code: 'VIÊM THẦN // PHÁP THÂN CHIẾN THẦN',
-    short: 'VIÊM THẦN',
+    code: 'SUSANOO // HỎA ĐẾ THỨC TỈNH',
+    short: 'SUSANOO',
     sub: 'Pháp Thân Hỏa Đế · 120s',
     svg: `
       <svg viewBox="0 0 180 150" aria-hidden="true">

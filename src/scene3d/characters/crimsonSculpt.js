@@ -1,5 +1,3 @@
-import { sculptSanctum } from './innerFlame.js';
-
 // The figure is made of curved cloth and armour panels. Negative energy
 // selects fine gold borders in the fire shader, positive values light the edge.
 const INK=0x370e12, WINE=0x8a2213, RED=0xc33c15, SUN=0xf77119;
@@ -13,9 +11,11 @@ export function flameCrown(b){
   b.orb(0,-.118,.107,.231,.239,.197,WINE);
   for(const s of [-1,1]){
     // Arched eye sockets sit below the swept brow.
-    b.orb(s*.146,.058,.259,.138,.127,.083,INK);
+    b.patch(12,6,(u,v)=>[
+      s*(.024+.253*u),.026+.094*u+(.134*v-.061)*Math.sin(PI*u),.356-.166*u*u
+    ],INK);
     b.patch(10,8,(u,v)=>[
-      s*(.012+.31*u-.027*v),.132+.155*u*u+.19*v,.382-.273*u*u-.054*v
+      s*(.012+.31*u-.027*v),.083+.153*u*u+.202*v,.394-.26*u*u-.054*v
     ],RED,-1);
     b.patch(8,9,(u,v)=>[
       s*(.164+.143*u-.09*v),.002+.198*u-v*(.347+.26*u),.314-.27*u-.011*v
@@ -25,11 +25,7 @@ export function flameCrown(b){
       s*u*(.054+.054*Math.sin(PI*v)-.023*v),.061-v*.382-.076*u,
       .391+.104*Math.sin(v*PI*.79)-.116*u
     ],RED,-1);
-    for(let i=0;i<3;i++){
-      const x=s*(.025+i*.032);
-      line(b,[[x,-.115,.441-.035*i],[x,-.227,.458-.035*i],[x*.68,-.322,.428-.035*i]],
-        [.006,.011,.003],INK,0,5);
-    }
+
     for(let i=0;i<4;i++){
       const x=.18+i*.042, y=.16-.086*i;
       b.patch(5,10,(u,t)=>[
@@ -60,12 +56,11 @@ export function flameChest(b){
     const depth=.282+.137*Math.sin(PI*t)-.066*t**6;
     return [(width+extra)*Math.sin(angle),t*1.22,(depth+extra)*Math.cos(angle)];
   };
-  b.patch(38,16,(u,v)=>torso(.688+(2*PI-1.376)*u,v),RED);
-  sculptSanctum(b);
+  b.patch(40,16,(u,v)=>torso(2*PI*u,v),RED);
   b.orb(0,1.184,0,.225,.264,.207,WINE);
   for(const s of [1,-1]){
-    b.patch(8,16,(u,t)=>torso(s*(.76-.41*t**4+(u-.5)*.395),t,.053),WINE,-1);
-    b.patch(7,14,(u,t)=>torso(s*(.696+.91*u+.22*t),.035+.476*t,.014),WINE,-2);
+    b.patch(8,16,(u,t)=>torso(s*(-.348+.96*t+(u-.5)*.54),t,.022+(s<0 ? .033 : 0)),WINE,-1);
+    b.patch(7,14,(u,t)=>torso(s*(.534+.91*u+.22*t),.035+.476*t,.014),WINE,-2);
   }
   // Pleats flare backwards in flight. Each panel folds along its centre.
   for(let i=0;i<14;i++){

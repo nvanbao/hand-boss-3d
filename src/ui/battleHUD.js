@@ -365,7 +365,7 @@ export function createBattleHUD({
     },
     awakening,
     triggerSkillCutIn(opts) {
-      if(opts?.transform && opts.tier===3 && awakening.play(opts.heroId)){
+      if(opts?.transform && opts.tier===3 && awakening.play(opts.heroId,opts.preview)){
         playTransformAwaken();
         return;
       }
