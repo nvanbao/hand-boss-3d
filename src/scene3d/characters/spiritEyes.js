@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // One pair of curved almond-shaped corneas. The outer corners wrap around
 // the skull so the iris is readable from the front and in profile.
 export function addSpiritEyes(head,body,fox,style=''){
-  const susanoo=style==='susanoo';
+  const ember=style==='ember';
   const positions=[],uvs=[],indices=[];
   const across=20, rows=8;
   for(const side of [-1,1]){
@@ -12,9 +12,9 @@ export function addSpiritEyes(head,body,fox,style=''){
       for(let j=0;j<=rows;j++){
         const v=(2*j/rows-1)*(1-.98*u*u);
         const dome=1-u*u-v*v;
-        const x=susanoo ? .22+.115*u : fox ? .289+.132*u : .265+.102*u;
-        const y=susanoo ? .075+.048*u+.04*v : fox ? .103+.077*u+.068*v : .128+.06*u+.066*v;
-        const z=susanoo ? .365-.082*u-.03*u*u : fox ? .396-.108*u-.04*u*u : .355-.112*u-.034*u*u;
+        const x=ember ? .187+.139*u : fox ? .289+.132*u : .265+.102*u;
+        const y=ember ? .066+.05*u+.055*v : fox ? .103+.077*u+.068*v : .128+.06*u+.066*v;
+        const z=ember ? .364-.094*u-.028*u*u : fox ? .396-.108*u-.04*u*u : .355-.112*u-.034*u*u;
         const n=positions.length/3;
         positions.push(side*(x+.024*dome),y,z+.028*dome);
         uvs.push(u,v);
@@ -31,7 +31,7 @@ export function addSpiritEyes(head,body,fox,style=''){
   geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
   geometry.setIndex(indices);
   const material=new THREE.ShaderMaterial({
-    uniforms:{clockTime:body.uniforms.uTime,power:body.uniforms.uMotion,fox:{value:fox},susanoo:{value:susanoo}},
+    uniforms:{clockTime:body.uniforms.uTime,power:body.uniforms.uMotion,fox:{value:fox},ember:{value:ember}},
     vertexShader:`
       varying vec2 st;
       void main(){
@@ -41,7 +41,7 @@ export function addSpiritEyes(head,body,fox,style=''){
     fragmentShader:`
       varying vec2 st;
       uniform float clockTime,power;
-      uniform bool fox,susanoo;
+      uniform bool fox,ember;
       void main(){
         float flare=clamp(power,0.,1.);
         vec2 p=vec2(st.x+.085,st.y+.29*st.x);
@@ -51,14 +51,13 @@ export function addSpiritEyes(head,body,fox,style=''){
         float rim=abs(st.y)+st.x*st.x;
         float fleck=.5+.5*sin(a*36.+r*5.+clockTime*.8);
         vec3 ink=vec3(.003,.006,.021);
-        if(susanoo){
-          // Fierce narrow glowing anime Susanoo slit eyes with fiery amber-gold core.
-          vec3 iris=mix(vec3(.95,.14,.06),vec3(1.,.78,.18),clamp(1.-r*.85+flare*.25,0.,1.));
-          vec3 color=mix(vec3(.05,.003,.005),iris,1.-smoothstep(.25,.92,r));
-          float pupil=length(p*vec2(2.8,1.55));
-          color=mix(vec3(.02,.001,.003),color,smoothstep(.16,.3+aa*.3,pupil));
-          color=mix(color,vec3(.01,.002,.004),smoothstep(.58,.82,rim+.22*abs(st.y)));
-          gl_FragColor=vec4(color*1.25,1.);
+        if(ember){
+          float slit=abs(p.x)*4.+.16*p.y*p.y;
+          vec3 iris=mix(vec3(1.24,.12,.012),vec3(1.46,.96,.61),1.-smoothstep(.16,1.75,r));
+          vec3 color=mix(vec3(.044,.002,.004),iris,smoothstep(.105,.23+aa*.33,slit));
+          color+=vec3(.6,.4,.18)*(1.-smoothstep(.04,.23,length(p-vec2(-.096,.185))));
+          color=mix(color,ink,smoothstep(.68,1.,rim));
+          gl_FragColor=vec4(color,1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           return;

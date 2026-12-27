@@ -5,16 +5,16 @@ export function flameFraming(model, aspect, action) {
   if (!avatar && model.userData.hero!=='flame') return null;
   const portrait=aspect<=1;
   const yaw=model.rotation.y;
-  // When the wings face the camera their tips project above the crown.
+  // The rear plumes project above the crown when rotated towards the camera.
   const clearance=avatar ? .73*Math.sin(yaw)**2 + .61*(1-Math.cos(yaw)) : 0;
   const rest=avatar
     ? Math.max(portrait ? 9.85 : 6.07, (portrait ? 6.85 : 11.34)/aspect) + clearance
     : Math.max(portrait ? 6.15 : 4.08, (portrait ? 4.24 : 7.62)/aspect);
-  const swing=Math.max(avatar ? 7.5 : 7.15,(avatar ? 13.6 : 10.5)/aspect)*(portrait ? .74 : 1);
+  const swing=Math.max(avatar ? 7.86 : 7.15,(avatar ? 14.45 : 10.5)/aspect)*(portrait ? .74 : 1);
   return {
     height:rest + Math.max(0,swing-rest)*action,
     center:avatar ? 2.28+.08*action : 1.48+.31*action,
-    centerX:portrait ? .5 : avatar ? .695 : .731,
+    centerX:portrait ? .5 : avatar ? .695-.009*action : .731,
     lens:avatar ? 1.93 : 1.36
   };
 }

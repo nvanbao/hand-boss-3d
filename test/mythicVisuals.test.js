@@ -67,14 +67,23 @@ test('Viêm Hoàng trails the moving glaive tip, including after switching from 
   assert.ok(trail.localToWorld(tip).distanceTo(expected)<.0001);
 });
 
-test('solar wings use two shared-material batches and the imperial scythe pivots on impact', () => {
+test('fire mantle shares animated material with the blade and the imperial scythe pivots on impact', () => {
   const scene=new THREE.Scene();
   const avatar=createFlameQilin(scene);
-  const wings=avatar.root.getObjectsByProperty('name','solar-flight-feathers');
+  const wings=avatar.root.getObjectsByProperty('name','mantle-streams');
   assert.equal(wings.length,2);
   assert.equal(wings[0].material,wings[1].material);
   avatar.pose(1,.8,true,2,1,'art3');
-  assert.ok(wings[0].geometry.attributes.normal.array.every(Number.isFinite));
+  assert.equal(wings[0].material,avatar.root.getObjectByName('blade-fire').material);
+  assert.equal(wings[0].material.uniforms.uMotion.value,1);
+  assert.equal(wings[0].material.depthWrite,false);
+  for(const wing of wings){
+    for(const key of ['position','uv','phase']){
+      assert.ok(wing.geometry.attributes[key].array.every(Number.isFinite));
+    }
+  }
+  avatar.pose(2);
+  assert.equal(wings[0].material.uniforms.uMotion.value,0);
   const boss=createBossRig(scene);
   boss.setBoss(stages[5]);
   const scythe=boss.group.getObjectByName('abyss-blade');
