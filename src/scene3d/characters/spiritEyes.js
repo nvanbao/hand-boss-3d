@@ -12,11 +12,11 @@ export function addSpiritEyes(head,body,fox,style=''){
       for(let j=0;j<=rows;j++){
         const v=(2*j/rows-1)*(1-.98*u*u);
         const dome=1-u*u-v*v;
-        const x=ember ? .132+.102*u : fox ? .289+.132*u : .265+.102*u;
-        const y=ember ? .059+.041*u+.046*v : fox ? .103+.077*u+.068*v : .128+.06*u+.066*v;
-        const z=ember ? .351-.056*u-.023*u*u : fox ? .396-.108*u-.04*u*u : .355-.112*u-.034*u*u;
+        const x=ember ? .152+.116*u : fox ? .289+.132*u : .265+.102*u;
+        const y=ember ? .056+.055*u+.061*v : fox ? .103+.077*u+.068*v : .128+.06*u+.066*v;
+        const z=ember ? .355-.068*u-.025*u*u : fox ? .396-.108*u-.04*u*u : .355-.112*u-.034*u*u;
         const n=positions.length/3;
-        positions.push(side*(x+.024*dome),y,z+.028*dome);
+        positions.push(side*(x+(ember ? .006 : .024)*dome),y,z+(ember ? .024 : .028)*dome);
         uvs.push(u,v);
         if(i && j){
           const a=n-rows-2,b=a+1;
@@ -52,11 +52,15 @@ export function addSpiritEyes(head,body,fox,style=''){
         float fleck=.5+.5*sin(a*36.+r*5.+clockTime*.8);
         vec3 ink=vec3(.003,.006,.021);
         if(ember){
-          float pupil=length(p*vec2(2.1,.93));
-          vec3 color=mix(vec3(.073,.002,.001),vec3(1.58,.76,.19),1.-smoothstep(.29,.56+aa*.22,pupil));
-          color+=vec3(1.,.29,.032)*(1.-smoothstep(.04,.28,pupil));
-          color+=vec3(.6,.4,.18)*(1.-smoothstep(.04,.23,length(p-vec2(-.096,.185))));
-          color=mix(color,ink,smoothstep(.68,1.,rim));
+          // A luminous almond and a darker limbal ring stay legible when
+          // the pupil itself is smaller than one fragment.
+          float iris=length(p*vec2(1.79,.94));
+          vec3 color=mix(vec3(1.24,.29,.033),vec3(1.62,1.04,.46),1.-smoothstep(.2,.94,rim));
+          float detail=1.-smoothstep(.32,.84,fwidth(iris));
+          color=mix(color,vec3(.34,.024,.003),detail*(1.-smoothstep(.52,.76,iris)));
+          color=mix(color,vec3(1.,.28,.015),1.-smoothstep(.31,.54,iris));
+          color+=vec3(1.,.82,.47)*(1.-smoothstep(.08,.32,iris))*(1.+flare);
+          color=mix(color,ink,smoothstep(.73,1.,rim));
           gl_FragColor=vec4(color,1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

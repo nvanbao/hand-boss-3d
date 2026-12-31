@@ -40,8 +40,13 @@ export function createAbyssPlateMaterial() {
           p.y+=span*(.062*sin(uTime*3.6+row*.91-uv.y*2.)+(.14-.123*row)*phase);
           p.z+=.087*uv.y*sin(uTime*4.3+row+span*2.);
         }
+        vec3 n=normal;
+        #ifdef USE_INSTANCING
+          p=(instanceMatrix*vec4(p,1.)).xyz;
+          n=mat3(instanceMatrix)*n;
+        #endif
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        vNormalView = normalMatrix * normal;
+        vNormalView = normalMatrix * n;
         vViewPos = mv.xyz;
         vLocalPos = position;
         vPaint = paint;

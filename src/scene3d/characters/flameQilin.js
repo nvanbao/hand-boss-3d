@@ -1,3 +1,4 @@
+import { weaponGrip, cuppedHand } from './weaponGrip.js';
 import { createSwordTrail } from './swordTrail.js';
 import { createInnerFlame } from './innerFlame.js';
 import * as THREE from 'three';
@@ -7,7 +8,7 @@ import { addSpiritEyes } from './spiritEyes.js';
 import { createSpiritAuraParticles } from './spiritMaterial.js';
 import { createCrimsonSpirit, createCinderVeil, plumeBatch } from './crimsonSpirit.js';
 import { createFireMantle, createFireSpiral } from './solarWings.js';
-import { flameCrown, flameChest, flameShoulder, flameArm, flameHand, flameSword, flameLeg } from './crimsonSculpt.js';
+import { flameCrown, flameChest, flameShoulder, flameArm, flameSword, flameLeg } from './crimsonSculpt.js';
 
 export function createFlameQilin(scene) {
   const root=joint(scene,'flame-ashura');
@@ -42,21 +43,21 @@ export function createFlameQilin(scene) {
     const hand=joint(elbow,'ashura-hand',0,-.657,.164);
     smoothMesh(shoulder,body,b=>flameShoulder(b,side),'flame-pauldron');
     smoothMesh(elbow,body,b=>flameArm(b,side),'flame-bracer');
-    smoothMesh(hand,body,b=>flameHand(b,side<0),'flame-claws');
+    smoothMesh(hand,body,side<0 ? b=>weaponGrip(b,side,true) : cuppedHand,'flame-claws');
     return {shoulder,elbow,hand,side};
   });
 
-  const sword=joint(arms[0].hand,'firebrand',0,-.112,.052);
-  sword.scale.set(1.16,1.025,1);
+  const sword=joint(arms[0].hand,'firebrand');
+  sword.scale.set(1.02,1.015,1);
   smoothMesh(sword,body,flameSword,'ember-blade');
   plumeBatch(sword,veil,'blade-fire',7,(i,t)=>{
-    const y=.17+i*.258+t*.68;
+    const y=.29+i*.242+t*.68;
     const x=.191-.021*y*y+.19*t*t;
     return [x,y,.044*Math.sin(i*2),.126*(1-t*t),.008,.052];
   });
   // The open palm carries a small orbiting fire seed. Its position follows
   // the articulated wrist, including during the second, off-hand strike.
-  const seed=joint(arms[1].hand,'palm-fire',0,-.176,.365);
+  const seed=joint(arms[1].hand,'palm-fire',0,-.264,.275);
   smoothMesh(seed,body,b=>{
     b.orb(0,0,0,.118,.118,.118,0xffc872,1);
     for(let i=0;i<3;i++){
@@ -110,7 +111,7 @@ export function createFlameQilin(scene) {
     aura.update(time,.29+.6*power);
     seed.rotation.z=-time*1.9-force*1.8;
     seed.rotation.x=.95+.18*breath;
-    seed.scale.setScalar(.9+.047*breath+(cross ? .49 : .18)*force);
+    seed.scale.setScalar(.59+.047*breath+(cross ? .82 : .21)*force);
 
     for(const {shoulder,elbow,hand,side} of arms){
       const armed=side<0;
@@ -118,11 +119,11 @@ export function createFlameQilin(scene) {
       const drive=(thrust+.68*follow)*(lead ? 1 : .24);
       const draw=lead ? load : 0;
       shoulder.rotation.set(
-        (armed ? -.85 : -.23)+.035*breath-drive*(slam ? 1.08 : .94)+draw*(slam ? -1.53 : .44),
+        (armed ? -.61 : -.22)+.035*breath-drive*(slam ? 1.08 : .94)+draw*(slam ? -1.53 : .44),
         side*(.135-.41*drive+.66*draw-.79*follow),
         side*((armed ? .38 : .56)+.036*breath+(slam ? .21 : .11)*drive+.59*draw)
       );
-      elbow.rotation.x=(armed ? -.88 : -.63)+.68*drive-.53*draw;
+      elbow.rotation.x=-.83+.68*drive-.53*draw;
       elbow.rotation.z=side*(.045+.072*breath);
       if(armed){
         // Rotate in torso space so elbow flex never sends the blade through the mask.
@@ -130,12 +131,12 @@ export function createFlameQilin(scene) {
         // Keep the left-hand burst separate from the sword swing.
         const pitch=cross ? -.64+.23*force : slam ? -.64-.86*thrust-2.32*load-.33*follow :
           -.64-.77*thrust-.98*load-.66*follow;
-        const yaw=cross ? -.1-.64*force : -.1+.65*thrust-1.36*load+1.26*follow;
-        bladeEuler.set(pitch,yaw,3.68-.52*force);
+        const yaw=cross ? -.1-.64*force : -.06+.61*thrust-1.36*load+1.26*follow;
+        bladeEuler.set(pitch,yaw,2.69+.47*force);
         target.setFromEuler(bladeEuler);
         grip.copy(shoulder.quaternion).multiply(elbow.quaternion).invert().multiply(target);
         hand.quaternion.copy(grip);
-      }else hand.rotation.set(.51-.4*force,.1-.34*drive,-.22);
+      }else hand.rotation.set(-1.12+.94*drive,.17-.41*drive,-.15);
     }
     trail(!cross && force>.15,dt,2);
   }
