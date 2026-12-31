@@ -130,11 +130,11 @@ export function createAbyssOverlord(parent) {
         const rightScythe = side === -1;
         const lift = fallen || stunned
           ? .42
-          : (rightScythe ? -.18 : -.34) + .05 * breath - windup * (lead ? 1.8 : 1.05) - action.hit * (lead ? 1.25 : .55) - (strike ? .28 : 0) - tf * .42 - (rightScythe ? 1.36*burst : .77*fold);
+          : (rightScythe ? -.18 : -.22) + .05 * breath - windup * (lead ? .93 : .52) - action.hit * (lead ? .55 : .19) - (strike ? .15 : 0) - tf * .42 - (rightScythe ? 1.36*burst : .77*fold);
         shoulder.rotation.x = approach(shoulder.rotation.x, lift, 12, dt);
-        shoulder.rotation.y = approach(shoulder.rotation.y, side * (.18 + .42 * windup - action.hit * (lead ? .96 : .46) - .35 * tf+(rightScythe ? .62*fold-1.01*reap : .37*burst)), 12, dt);
+        shoulder.rotation.y = approach(shoulder.rotation.y, side * ((rightScythe ? .18 : -.065) + .42 * windup - action.hit * (lead ? .96 : .11) - .35 * tf+(rightScythe ? .62*fold-1.01*reap : .37*burst)), 12, dt);
         shoulder.rotation.z = approach(shoulder.rotation.z, side * (.415 + .12 * rage + .28 * windup + .45 * tf), 11, dt);
-        elbow.rotation.x = approach(elbow.rotation.x, fallen ? -.15 : -(rightScythe ? .92 : .66) - .22 * windup + .52 * action.hit, 12, dt);
+        elbow.rotation.x = approach(elbow.rotation.x, fallen ? -.15 : -(rightScythe ? .92 : .91) - .22 * windup + .52 * action.hit, 12, dt);
         elbow.rotation.z = approach(elbow.rotation.z, side * (.1 + .2 * action.hit), 11, dt);
       }
 

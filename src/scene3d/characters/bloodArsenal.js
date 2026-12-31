@@ -1,3 +1,4 @@
+import { createSwordGuard } from './wristGuard.js';
 import * as THREE from 'three';
 import { armor } from './armorGeometry.js';
 import { bloodGauntlet } from './bloodRegalia.js';
@@ -65,25 +66,22 @@ export function createBloodArms(body,material,arms){
   bracers.name='blood-vambraces';
   bracers.frustumCulled=false;
   body.add(bracers);
-  const orient=new THREE.Euler(0,0,0,'ZXY');
-  const forearm=new THREE.Matrix4(), q=new THREE.Quaternion();
+  const guards = arms.map(({blade}) => createSwordGuard(blade));
+  const forearm = new THREE.Matrix4();
   return (windup,action,fold,burst,reap,down)=>{
     for(let i=0;i<arms.length;i++){
-      const {shoulder,elbow,blade,side}=arms[i];
+      const {shoulder,elbow,side}=arms[i];
       shoulder.updateMatrix();
       elbow.updateMatrix();
       forearm.multiplyMatrices(shoulder.matrix,elbow.matrix);
       bracers.setMatrixAt(i,forearm);
-      const left=side<0, attack=action.hit*(side===action.side ? 1 : .65);
-      // Directions are relative to the chest. Elbow flex cannot tilt the
-      // haft back through the mask, even while unfolding the wings.
-      const pitch=down ? 1.95 : left ? .27-.51*windup+1.19*attack+1.17*reap :
-        .27-.29*windup+1.17*attack+.64*burst;
-      const roll=left ? .31+.34*windup-.79*attack-.71*reap+.18*fold :
-        -1.28+.72*windup+.98*attack-.21*burst;
-      orient.set(pitch,side*((left ? .14 : .36)-.48*attack-.31*reap),roll);
-      q.copy(shoulder.quaternion).multiply(elbow.quaternion).invert();
-      blade.quaternion.setFromEuler(orient).premultiply(q);
+      // Open the other guard as the lead weapon cuts across the body.
+      const lead = side === action.side;
+      const roll = side < 0
+        ? .41 + (lead ? -1.36 : .69)*action.hit - .74*reap + .18*fold
+        : -.95 + (lead ? 1.81 : -.27)*action.hit - .18*windup - .21*burst;
+      const reach = .37 + (lead ? .44 : .08)*action.hit + .28*reap;
+      guards[i](roll, down ? .12 : reach);
     }
     bracers.instanceMatrix.needsUpdate=true;
   };
