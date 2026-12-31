@@ -1,4 +1,5 @@
-import { createSpiritGlass } from './innerFlame.js';
+import { createSwordTrail } from './swordTrail.js';
+import { createInnerFlame } from './innerFlame.js';
 import * as THREE from 'three';
 import { joint } from './armorGeometry.js';
 import { smoothMesh } from './smoothGeometry.js';
@@ -13,8 +14,11 @@ export function createFlameQilin(scene) {
   const body=createCrimsonSpirit();
   const veil=createCinderVeil(body.uniforms);
   const torso=joint(root,'ashura-torso',0,2.17,0);
-  smoothMesh(torso,body,flameChest,'crimson-cuirass');
-  createSpiritGlass(torso,body.uniforms);
+  const shell=body.clone();
+  shell.uniforms=body.uniforms;
+  shell.defines.SPIRIT_SHELL=1;
+  smoothMesh(torso,shell,flameChest,'crimson-cuirass');
+  const pilot=createInnerFlame(torso,body);
   const legs=[-1,1].map(side=>{
     const leg=joint(torso,'flight-leg',.215*side,0,0);
     smoothMesh(leg,body,b=>flameLeg(b,side),'fire-greave');
@@ -69,30 +73,38 @@ export function createFlameQilin(scene) {
     return [r*Math.cos(a),r*Math.sin(a),t*.24,.105*(1-t),.052,.065*(1-t)];
   });
 
+  const trail=createSwordTrail(root,sword,2.707,-.192);
+  const tip=joint(sword,'ember-edge',-.107,2.14,0);
   const grip=new THREE.Quaternion();
   const target=new THREE.Quaternion();
   const bladeEuler=new THREE.Euler(0,0,0,'YXZ');
 
-  function pose(time,pounce=0,burst=false,reach=0,claw=0,mode='idle'){
+  function pose(time,pounce=0,burst=false,reach=0,claw=0,mode='idle',phase=0,dt=1/60){
     const force=THREE.MathUtils.clamp(pounce,0,1);
     const power=burst ? 1 : force;
     const breath=Math.sin(time*2.12);
     const cross=mode==='combo1'||mode==='art2'||(mode==='idle'&&claw<0);
     const slam=mode==='combo2'||mode==='art3'||(mode==='idle'&&burst);
-    const sweep=cross ? -force : force;
-    const extension=Math.min(.22,reach*.07)*force;
+    // Signed time separates loading the shoulder from the follow-through.
+    // The weapon crosses the target at zero, even during the eight-hit opener.
+    const load=force*THREE.MathUtils.smoothstep(-phase,0,.56);
+    const follow=force*THREE.MathUtils.smoothstep(phase,0,.52);
+    const thrust=force-load-follow;
+    const sweep=(cross ? -1 : 1)*(.27*thrust-.72*load+.84*follow);
+    const extension=Math.min(.39,reach*.12)*(thrust+.3*follow)-.12*load;
     body.uniforms.uTime.value=time;
     body.uniforms.uMotion.value=power;
-    torso.position.y=2.17+.066*breath+(slam ? .13 : -.078)*force;
+    torso.position.y=2.17+.066*breath+(slam ? .28*load-.18*follow : -.078*thrust);
     torso.position.z=extension;
-    torso.rotation.set(.273+.028*breath+(slam ? .275 : .128)*force,
-      -.086+.063*Math.sin(time*1.2)+sweep*.46, -.073+.035*Math.sin(time*1.48)-sweep*.08);
+    torso.rotation.set(.273+.028*breath+(slam ? .29 : .15)*thrust-.23*load+.19*follow,
+      -.086+.063*Math.sin(time*1.2)+sweep*.79, -.073+.035*Math.sin(time*1.48)-sweep*.08);
     head.rotation.x=-.113-.032*breath-.13*force;
     head.rotation.y=-torso.rotation.y*.61;
     for(const {leg,side} of legs){
-      leg.rotation.x=(side<0 ? .36 : -.36)+.052*breath+.33*force;
+      leg.rotation.x=(side<0 ? .36 : -.36)+.052*breath+.33*force-side*.115*(thrust-load);
       leg.rotation.z=side*(.129+.06*force);
     }
+    pilot(time,power);
     mantle(time,power);
     spiral(time,power);
     aura.update(time,.29+.6*power);
@@ -103,23 +115,33 @@ export function createFlameQilin(scene) {
     for(const {shoulder,elbow,hand,side} of arms){
       const armed=side<0;
       const lead=armed!==cross;
-      const drive=force*(lead ? 1 : .38);
+      const drive=(thrust+.68*follow)*(lead ? 1 : .24);
+      const draw=lead ? load : 0;
       shoulder.rotation.set(
-        (armed ? -.85 : -.23)+.035*breath-drive*(slam ? .748 : .571),
-        side*(.135-.45*drive),
-        side*((armed ? .38 : .56)+.036*breath+(slam ? .21 : .11)*drive)
+        (armed ? -.85 : -.23)+.035*breath-drive*(slam ? 1.08 : .94)+draw*(slam ? -1.53 : .44),
+        side*(.135-.41*drive+.66*draw-.79*follow),
+        side*((armed ? .38 : .56)+.036*breath+(slam ? .21 : .11)*drive+.59*draw)
       );
-      elbow.rotation.x=(armed ? -.88 : -.63)+.43*drive;
+      elbow.rotation.x=(armed ? -.88 : -.63)+.68*drive-.53*draw;
       elbow.rotation.z=side*(.045+.072*breath);
       if(armed){
         // Rotate in torso space so elbow flex never sends the blade through the mask.
-        bladeEuler.set(-.64+.49*force,-.1-.64*sweep,3.68+(slam ? .69 : .93)*force);
+        // Pitch the edge through a vertical chop or fan it horizontally.
+        // Keep the left-hand burst separate from the sword swing.
+        const pitch=cross ? -.64+.23*force : slam ? -.64-.86*thrust-2.32*load-.33*follow :
+          -.64-.77*thrust-.98*load-.66*follow;
+        const yaw=cross ? -.1-.64*force : -.1+.65*thrust-1.36*load+1.26*follow;
+        bladeEuler.set(pitch,yaw,3.68-.52*force);
         target.setFromEuler(bladeEuler);
         grip.copy(shoulder.quaternion).multiply(elbow.quaternion).invert().multiply(target);
         hand.quaternion.copy(grip);
       }else hand.rotation.set(.51-.4*force,.1-.34*drive,-.22);
     }
+    trail(!cross && force>.15,dt,2);
   }
   pose(0);
-  return {root,head,source:head,strikes:[arms[0].hand,arms[1].hand],pose};
+  return {
+    root,head,source:head,strikes:[arms[0].hand,arms[1].hand],edges:[tip,seed],pose,
+    resetTrail:()=>trail(false,1)
+  };
 }

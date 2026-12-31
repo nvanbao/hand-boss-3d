@@ -90,6 +90,14 @@ export function createCrimsonSpirit() {
         }
         color+=vec3(.28,.04,.004)*edge*edge;
         color=mix(color,ink,max(max(mark*.65,clamp(heat,0.,1.)),.38*pow(edge,8.)));
+        #ifdef SPIRIT_SHELL
+          vec2 q=vec2(local.x/.36,(local.y-.61)/.55);
+          float pulse=.5+.5*sin(uTime*2.5);
+          float opening=.48+.52*smoothstep(.0,.62,pulse+.7*uMotion);
+          float border=length(q)-opening+.032*sin(8.*q.y-3.*uTime);
+          if(border<0.) discard;
+          color+=vec3(1.,.43,.047)*(1.-smoothstep(.0,.09,border));
+        #endif
         gl_FragColor=vec4(color,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

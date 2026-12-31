@@ -120,8 +120,9 @@ export function createCombatSystem({
       if (movement.pose.z<ARENA.bossFront) movePlayer(movement.reset());
       cameraFX.setMode('BATTLE');
       bossAI.start();
+      bossRig.playIntro?.();
       hud.showBossIntro?.(stage);
-      hud.showBanner(stage.boss+' xuất hiện!','telegraph',1600);
+      if(!hud.showBossIntro) hud.showBanner(stage.boss+' xuất hiện!','telegraph',1600);
     }
   });
 
@@ -499,6 +500,7 @@ export function createCombatSystem({
     hud.hideResult();
     if (!hunt.active) {
       bossAI.start();
+      bossRig.playIntro?.();
       hud.showBossIntro?.(stage);
     }
   }

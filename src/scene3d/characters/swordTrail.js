@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 // Record the actual edge of the articulated sword. Each pair of vertices
 // joins the previous frame's edge to form a short, tapered ribbon.
-export function createSwordTrail(root, sword) {
+export function createSwordTrail(root, sword, length=1.54, offset=0) {
   const count = 10;
   const geometry = new THREE.BufferGeometry();
   const positions = new THREE.BufferAttribute(new Float32Array(count*6),3);
@@ -36,7 +36,7 @@ export function createSwordTrail(root, sword) {
         float line=1.-smoothstep(.012,.048+w,abs(r-.953+.06*t));
         float threads=.5+.5*sin(r*44.+t*4.);
         float bands=1.-smoothstep(.012,.046+w,abs(r-.72+.16*t));
-        vec3 ink=stroke>1.5 ? vec3(1.,.41,.068) :
+        vec3 ink=stroke>2.5 ? vec3(.88,.017,.12) : stroke>1.5 ? vec3(1.,.41,.068) :
           stroke>.5 ? vec3(.26,.39,1.) : vec3(.015,.84,1.);
         float hot=line+.55*bands;
         vec3 color=mix(ink,vec3(1.),.8*hot);
@@ -71,7 +71,8 @@ export function createSwordTrail(root, sword) {
     transform.copy(root.matrixWorld).invert().multiply(blade.matrixWorld);
     positions.array.copyWithin(6,0);
     for (let i=0; i<2; i++) {
-      if (blade === sword) point.set(0,i ? 1.54 : .31,0);
+      if (style===3) point.set(i ? offset : .14,i ? length : 1.43,0);
+      else if (blade === sword) point.set(i ? offset : 0,i ? length : .31,0);
       else point.set(i ? .02 : .04,i ? 2.08 : 1.1,0);
       point.applyMatrix4(transform);
       positions.setXYZ(i,point.x,point.y,point.z);

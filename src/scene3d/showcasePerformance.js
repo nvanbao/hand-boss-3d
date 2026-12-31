@@ -112,8 +112,13 @@ export function createShowcasePerformance({playerRig,bossRig,spirits,cameraFX,gr
       const start=beast ? spirits.origin(index) : playerRig.getAnchor('front');
       const end=point(side*(beast ? .8 : .56),beast ? 1.34 : 1.16,beast ? 1.68 : .72);
       const tint=final ? gold : color;
-      if(beast) claws.strike(start,end,final || isFlame,index);
-      waves.slash(start,end,tint,final ? 0 : side*.79,beast ? 2.2 : .84,.36);
+      if(beast && !isFlame) claws.strike(start,end,final,index);
+      if(beast && isFlame && index===1){
+        waves.ring(start,gold,1.5,.24);
+        waves.halo(end,0xff6929,2.4,.33,.3,.6);
+      }else{
+        waves.slash(start,end,tint,final ? (isFlame ? 1.54 : 0) : side*.79,beast ? 2.2 : .84,.36);
+      }
       particles.spawnSparks(end,tint,final ? 24 : 12);
       if(final) {
         waves.ring(point(0,.05,0),gold,beast ? 9 : 3.8,.56,true);
@@ -135,6 +140,7 @@ export function createShowcasePerformance({playerRig,bossRig,spirits,cameraFX,gr
   function update(dt){
     if(!actor) return;
     const {kind,model}=actor;
+    let spiritContact=false;
     stage.update(dt,model,cameraFX.calm,graphics?.reduced);
     if(playing){
       age+=dt;
@@ -169,17 +175,24 @@ export function createShowcasePerformance({playerRig,bossRig,spirits,cameraFX,gr
         if(beat>=0){
           const elapsed=age-beats[beat];
           pose.step=beat;
+          pose.phase=elapsed<.22 ? elapsed/.22-1 : (elapsed-.22)/.41;
           pose.force=THREE.MathUtils.smoothstep(elapsed,0,.22)*
             (1-THREE.MathUtils.smoothstep(elapsed,.22,.63));
-          if(contact!==beat && elapsed>=(kind==='spirit' ? .16 : actor.id==='hawk' ? .24 : .31)){
+          const contactAt=kind==='spirit' ? (actor.id==='flame' ? .22 : .16) : actor.id==='hawk' ? .24 : .29;
+          if(contact!==beat && elapsed>=contactAt){
             contact=beat;
-            hit(beat);
+            if(kind==='spirit') spiritContact=true;
+            else hit(beat);
           }
         }
       }
       if(age>2.64) stop();
     }
-    if(kind==='spirit') spirits.preview(dt,playerRig.group,pose);
+    if(kind==='spirit'){
+      spirits.preview(dt,playerRig.group,pose);
+      // Sample the current blade or palm, after posing the arm for this frame.
+      if(spiritContact) hit(beat);
+    }
   }
   return {
     play,stop,update,

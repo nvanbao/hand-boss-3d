@@ -1,3 +1,4 @@
+import { createHalberdStance } from './characters/halberdStance.js';
 import * as THREE from 'three';
 import { createHuntHelms } from './characters/huntHelms.js';
 import { createThunderBow } from './characters/thunderBow.js';
@@ -20,6 +21,7 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
   const setHelm = createHuntHelms(head,material);
   const bow=createThunderBow(arms[1].hand,material);
   const halberd=createFlameHalberd(arms[0].hand,material);
+  const wield=createHalberdStance(arms,halberd);
   let dressFlame;
   let hawk=false, flame=false, style=0, nextStyle=0, pitch=0;
   const ring = addFooting(group,.79,0x2fcfff);
@@ -45,11 +47,10 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
       aim.y+=pitch*.72;
     } else if (guard) aim.set(.883,.416,.068);
     else if (casting) aim.set(-.48,-.02,-.91);
-    else aim.set(...(flame ? [-.51,.81,-.31] : [-.92,-.35+.055*Math.sin(time*2.1),.24]));
+    else aim.set(-.92,-.35+.055*Math.sin(time*2.1),.24);
     rotation.setFromUnitVectors(up,aim.normalize()).premultiply(grip);
-    const activeBlade = flame ? halberd : sword;
-    activeBlade.quaternion.slerp(rotation,1-Math.exp(-dt*(state==='slash' ? 42 : 15)));
-    activeBlade.scale.set(1, approach(activeBlade.scale.y, casting ? .28 : 1, 18, dt), 1);
+    sword.quaternion.slerp(rotation,1-Math.exp(-dt*(state==='slash' ? 42 : 15)));
+    sword.scale.set(1, approach(sword.scale.y, casting ? .28 : 1, 18, dt), 1);
   }
 
   function update(dt) {
@@ -86,7 +87,8 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
     torso.position.y = approach(torso.position.y, waist + .022*wind - .04*recoil, 18, dt);
     torso.position.x = approach(torso.position.x, lean*.29, 16, dt);
     torso.position.z = approach(torso.position.z, swing*.29 - recoil*.104, 18, dt);
-    const yaw = slash ? stroke.yaw : strike ? -.38+.24*recoil : ready ? 0 : -.183;
+    const poleTurn=(style===1 ? -stroke.yaw : stroke.yaw)*.67-.43*swing;
+    const yaw = slash ? (flame ? poleTurn : stroke.yaw) : strike ? -.38+.24*recoil : ready ? 0 : -.183;
     torso.rotation.y = approach(torso.rotation.y,yaw,16,dt);
     torso.rotation.z = approach(torso.rotation.z,lean+(style===1 ? -.19 : .19)*swing,14,dt);
     torso.rotation.x = approach(torso.rotation.x,down ? 1.02 : struck ? -.31 : ready ? .182 : .043+.15*swing,14,dt);
@@ -95,7 +97,8 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
     head.rotation.y = approach(head.rotation.y, -torso.rotation.y*.73 + strafe*.38, 14, dt);
     head.rotation.z = approach(head.rotation.z, -lean*.57, 14, dt);
 
-    for (const {side,shoulder,elbow,hand} of arms) {
+    if (flame) wield(slash ? age/(duration || .39) : 0,style,guard,casting,pitch,wind);
+    else for (const {side,shoulder,elbow,hand} of arms) {
       const blade = side < 0;
       let lift = blade ? -.176 : -.319;
       let open = .231 + side*.025*wind;
@@ -143,7 +146,7 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
       hand.rotation.x = approach(hand.rotation.x,slash && blade ? -.22*stroke.cut : 0,16,dt);
     }
     if (hawk) bow.aim(torso,arms[1],strike ? pitch : guard ? .6 : -.29,recoil);
-    else animateSword(dt,stroke,guard,casting);
+    else if (!flame) animateSword(dt,stroke,guard,casting);
     trail(!hawk && slash,dt,flame ? 2 : style,flame ? halberd : sword);
     spread = approach(spread,ultimate ? 1 : Math.max(charge,.59*swing),10,dt);
     for (const {wing,side,tier} of wings) {
@@ -178,6 +181,13 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
       this.setState('idle');
     },
     setHero(hero) {
+      if(group.userData.hero!==hero.id) trail(false,1);
+      if(flame && hero.id!=='flame'){
+        for(const {elbow,hand} of arms){
+          elbow.rotation.set(0,0,0);
+          hand.rotation.set(0,0,0);
+        }
+      }
       group.name = hero.name;
       hawk = hero.id==='hawk';
       flame = hero.id==='flame';
@@ -188,6 +198,7 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
       setHelm(hero.id);
       sword.visible=!hawk && !flame;
       halberd.visible=flame;
+      if(flame) wield(0,0,false,false,0,0);
       bow.bow.visible=hawk;
       nextStyle=0;
       pitch=0;
@@ -223,6 +234,7 @@ export function createPlayerRig(scene, position = new THREE.Vector3(-.9,0,2.65))
     getAnchor(name = 'chest') {
       if (name==='muzzle') return bow.muzzle.getWorldPosition(new THREE.Vector3());
       if (name === 'front') {
+        if (flame && state==='slash') return halberd.localToWorld(new THREE.Vector3(.08,1.72,0));
         const point = new THREE.Vector3();
         if (state === 'ultimate') {
           arms[0].hand.getWorldPosition(point);

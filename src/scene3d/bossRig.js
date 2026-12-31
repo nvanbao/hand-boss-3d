@@ -1,3 +1,4 @@
+import { createBossEntrance } from './characters/bossEntrance.js';
 import * as THREE from 'three';
 import { createAwakenedForm } from './characters/awakenedForm.js';
 import { createBossMotion } from './characters/bossMotion.js';
@@ -33,7 +34,8 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
 
   const oni = new THREE.Group();
   oni.name = 'eclipse-warlord';
-  group.add(oni);
+  const entrance=createBossEntrance(group);
+  entrance.mount.add(oni);
   const { torso,head,core,arms,legs,horns,blades,material } = createOniLord(oni);
   material.defines.RELIC = 1;
   const { accent, strength, flash } = material.uniforms;
@@ -90,7 +92,10 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
     const breath = Math.sin(time*(2.16+rage));
     const pulse = .5+.5*Math.sin(time*(6+progress*23));
     const action=motion.update(beast?.root || oni,dt,windup,stunned || fallen);
-    action.transform = transform;
+    if(fallen || stunned || tell || strike) entrance.reset();
+    const intro=entrance.update(dt);
+    action.intro=intro;
+    action.transform=intro ? 0 : transform;
     if (stageId==='abyss') {
       group.userData.rage=rage;
       group.userData.rise=transform;
@@ -124,12 +129,14 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       beast.update({time,dt,windup,rage,strike,fallen,stunned,action});
       return;
     }
+    // Dạ Xoa loads one side in a crouch, then rakes across the arena.
+    const coil=intro?.fold || 0, rake=intro?.impact || 0, sweep=intro?.swing || 0;
     // Unique Oni Lord (Dạ Xoa) Phase-2: leans back roaring, spins torso, spreads fiery dorsal crown!
-    const bend = fallen ? 2.15 : .53+.059*breath+.29*windup+(stunned ? .84 : 0);
+    const bend = fallen ? 2.15 : .53+1.02*coil+.059*breath+.29*windup+(stunned ? .84 : 0);
     torso.position.y = poseLegs(legs,.149,.261,bend,.062*breath,dt) + transform * 0.24;
-    const tilt = fallen ? 1.211 : stunned ? .557 : state==='hit' ? -.19 : strike ? .25 : .081-.19*windup-.28*transform;
+    const tilt = fallen ? 1.211 : stunned ? .557 : state==='hit' ? -.19 : strike ? .25 : .081-.19*windup-.28*action.transform+.49*coil+.15*rake;
     torso.rotation.x = approach(torso.rotation.x,tilt,11,dt);
-    torso.rotation.y = approach(torso.rotation.y,transform * Math.sin(time * 8.5) * 0.45,12,dt);
+    torso.rotation.y = approach(torso.rotation.y,action.transform * Math.sin(time * 8.5) * 0.45-.32*coil+.33*sweep,12,dt);
     torso.rotation.z = approach(torso.rotation.z,stunned ? .19*Math.sin(time*8) : .023*breath,8,dt);
     head.rotation.x = approach(head.rotation.x,stunned || fallen ? .548 : .106 + .29*windup - .36*transform,10,dt);
     head.rotation.y = approach(head.rotation.y,Math.sin(time*1.207)*.114,9,dt);
@@ -138,11 +145,11 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
     for (const {side,shoulder,elbow,hand,mantle} of arms) {
       const lead=side===action.side;
       const lift=stunned || fallen ? .503 : -.22-windup*(lead ? 2.33 : 1.29)
-        -action.hit*(lead ? 1.43 : .68)-(strike ? .24 : 0)-transform*.35;
+        -action.hit*(lead ? 1.43 : .68)-(strike ? .24 : 0)-action.transform*.35-(lead ? 1.57*rake : .6*coil);
       const flex = strike || fallen ? .141 : .537+.064*breath+.287*windup;
       shoulder.rotation.x = approach(shoulder.rotation.x,lift,13,dt);
-      shoulder.rotation.y = approach(shoulder.rotation.y,side*(.143+windup*.51-action.hit*(lead ? 1.04 : .48)-transform*.65),13,dt);
-      shoulder.rotation.z = approach(shoulder.rotation.z,side*(.239+.14*rage+windup*.35+transform*.92),12,dt);
+      shoulder.rotation.y = approach(shoulder.rotation.y,side*(.143+windup*.51-action.hit*(lead ? 1.04 : .48)-action.transform*.65+(lead ? .68*coil-1.21*sweep : .25*rake)),13,dt);
+      shoulder.rotation.z = approach(shoulder.rotation.z,side*(.239+.14*rage+windup*.35+action.transform*.92+(lead ? .6*rake : .24*coil)),12,dt);
       // Slight follow-through lag on elbow and wrist gives heavy armored weight.
       elbow.rotation.x = approach(elbow.rotation.x,-flex,11,dt);
       hand.rotation.y = approach(hand.rotation.y,side*(.29+.14*breath+.73*windup-.28*action.hit),11,dt);
@@ -171,9 +178,11 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
     group,update,
     get face(){return beast?.head || head;},
     setBoss(stage) {
+      entrance.reset();
       group.name = stage.boss;
       motion.reset();
       preview=0;
+      beast?.resetTrail?.();
       if (beast) beast.root.visible = false;
       oni.visible = stage.id === 'oni';
       if (!oni.visible && !forms.has(stage.id)) {
@@ -185,7 +194,7 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
           abyss: createAbyssOverlord
         };
         const build = builders[stage.id] || createStoneTitan;
-        const form = build(group);
+        const form = build(entrance.mount);
         form.material.defines.RELIC = 1;
         forms.set(stage.id,form);
       }
@@ -226,7 +235,7 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       const url = GLB_BOSS_FILES[stage.id];
       if (url && !glbModels.has(stage.id)) {
         glbModels.set(stage.id, null);
-        loadGLBModel(url, { parent: group, name: `glb-${stage.id}`, targetHeight: 2.35 }).then((loaded) => {
+        loadGLBModel(url, { parent: entrance.mount, name: `glb-${stage.id}`, targetHeight: 2.35 }).then((loaded) => {
           if (!loaded) return;
           glbModels.set(stage.id, loaded);
           if (stageId === stage.id) {
@@ -256,6 +265,7 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
       motion.prepare(move);
     },
     playIntro(){
+      entrance.start(stageId);
       transformVFX.trigger(1.05);
     },
     setState(next,seconds=0,kind='') {
@@ -269,6 +279,7 @@ export function createBossRig(scene, position = new THREE.Vector3(.35,0,-5)) {
     },
     setEnraged(active) {
       if (active && !enraged) {
+        entrance.reset();
         transformVFX.trigger(1.55);
       }
       enraged = active;

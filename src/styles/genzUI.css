@@ -521,9 +521,9 @@ button:active:not(:disabled) {
 /* ========== ANIME BOSS INTRO SLASH CARD (NON-BLOCKING) ========== */
 .boss-intro-splash {
   position: absolute;
-  top: 20%;
-  left: 0;
-  right: 0;
+  top: 16%;
+  left: 2%;
+  max-width: 38%;
   display: flex;
   justify-content: center;
   pointer-events: none;
@@ -533,7 +533,7 @@ button:active:not(:disabled) {
   padding: 0.6rem 0;
 }
 .boss-intro-splash.active {
-  animation: bossSplashLife 2.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: bossSplashLife 1.56s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 .boss-splash-slash {
   position: absolute;
@@ -556,7 +556,7 @@ button:active:not(:disabled) {
   display: flex;
   align-items: center;
   gap: clamp(0.65rem, 2.2vmin, 1.35rem);
-  padding: 0.65rem 1.4rem;
+  padding: 0.54rem .82rem;
   max-width: 92%;
 }
 .boss-splash-crest {
@@ -575,11 +575,11 @@ button:active:not(:disabled) {
   font-family: var(--font-display);
   font-size: clamp(0.56rem, 1.25vmin, 0.76rem);
   font-weight: 700;
-  letter-spacing: 0.18em;
+  letter-spacing: .06rem;
   color: var(--realm, #64faff);
 }
 .boss-splash-name {
-  font-size: clamp(1.5rem, 5.4vmin, 3.1rem);
+  font-size: clamp(1rem, 3.4vmin, 2.25rem);
   font-style: italic;
   font-weight: 900;
   line-height: 1;
@@ -599,7 +599,13 @@ button:active:not(:disabled) {
 .boss-splash-sub em {
   font-style: normal;
   color: #fde047;
-  letter-spacing: 0.08em;
+  letter-spacing: .025rem;
+}
+@media (orientation: portrait), (max-height: 29rem) {
+  .boss-intro-splash { top: 15%; max-width: 43%; }
+  .boss-splash-inner { padding: .32rem .5rem; }
+  .boss-splash-crest, .boss-splash-sub { display: none; }
+  .boss-splash-name { line-height: 1.18; }
 }
 @keyframes bossSplashLife {
   0% { opacity: 0; transform: translateX(-8%) scale(1.06); }

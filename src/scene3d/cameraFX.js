@@ -158,6 +158,10 @@ export function createCameraFX(camera) {
           ? (portrait ? Math.max(9.2, 6.2 / aspect) : Math.max(6.4, 10.6 / aspect))
           : (portrait ? Math.max(6.2, (model.userData.hero==='fox' ? 4.58 : 3.8) / aspect) :
             Math.max(4.15, 5.65 / aspect));
+        if(!detail && !exhibition && model.userData.boss==='oni') height*=1.11;
+        if(!detail && !exhibition && model.userData.arrivalZoom){
+          height*=1+model.userData.arrivalZoom;
+        }
         const action = !customFrame && !exhibition && !detail && !calm ? previewAction : 0;
         const actionFrame=action>0 && exhibitionFrame(model,false,
           aspect/(portrait ? 1 : 1.76),portrait ? 1.57 : 1.06);

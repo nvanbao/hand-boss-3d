@@ -20,21 +20,37 @@ export function createBeastSkillVFX({
       const start = from.clone();
       const end = to.clone();
 
-      if (beast === 'fox' || beast === 'flame') {
-        const isFlame = beast === 'flame';
-        const cMain = isFlame ? 0xff4928 : 0x46f6ff;
-        const cWarm = isFlame ? 0xffc845 : 0xffc864;
+      if(beast==='flame'){
+        // One damage callback per beat. The palm bolt travels, while the
+        // sword strikes release a cutting edge at the contact point.
+        const impact=()=>{
+          spawnSparks(end,0xff9b35,step===2 ? 28 : 16);
+          spawnRing(end,0xff5220,step===2 ? 4.6 : 2.6,.3);
+          onHit?.();
+        };
+        if(step===1){
+          drawTiltedHalo(start,0xffae38,1.8,.25,.24,.6);
+          drawCurvedOrb(start,end,0xff6422,new THREE.Vector3(0,.45,0),.19,.46,impact);
+        }else{
+          drawArcSlash(start,end,0xff5514,step===2 ? 1.54 : .16,step===2 ? 2.9 : 2.2,.33);
+          if(step===2) drawZenithPillar(end,0xff9224,.64,9,.4);
+          impact();
+        }
+        return;
+      }
+      if (beast === 'fox') {
+        const cMain=0x46f6ff, cWarm=0xffc864;
         if (step === 0) {
-          claws.strike(start, end, heavy || isFlame, 0, () => {
-            spawnSparks(end, isFlame ? 0xff6229 : 0xffdd7f, heavy ? 22 : 14);
+          claws.strike(start, end, heavy, 0, () => {
+            spawnSparks(end, 0xffdd7f, heavy ? 22 : 14);
             spawnRing(end, cMain, heavy ? 3.8 : 2.5, 0.3);
             onHit?.();
           });
           return;
         }
         if (step === 1) {
-          claws.strike(start, end, isFlame, 1);
-          drawArcSlash(start, end, cMain, 0.25, isFlame ? 2.1 : 1.85, 0.3);
+          claws.strike(start, end, false, 1);
+          drawArcSlash(start, end, cMain, 0.25, 1.85, 0.3);
           const offsets = [
             new THREE.Vector3(-2.1, 1.15, 0.2),
             new THREE.Vector3(0, 1.85, 0),
@@ -47,7 +63,7 @@ export function createBeastSkillVFX({
               idx === 1 ? cWarm : cMain,
               off,
               0.27 + idx * 0.03,
-              isFlame ? 0.25 : 0.22,
+              0.22,
               idx === 0
                 ? () => {
                     spawnSparks(end, cMain, 20);
@@ -61,7 +77,6 @@ export function createBeastSkillVFX({
         }
         drawArcSlash(start, end, 0xff5a28, 0.72, 2.35, 0.36);
         drawArcSlash(start, end, cMain, -0.72, 2.35, 0.36);
-        if (isFlame) drawZenithPillar(end, 0xff6b24, 0.76, 12.5, 0.52);
         claws.strike(start, end, true, 1, () => {
           spawnSparks(end, 0xff7a28, 30);
           spawnSparks(end, cMain, 18);

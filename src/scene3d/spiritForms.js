@@ -13,16 +13,17 @@ export function createSpiritForms(scene) {
   let active = null, rift;
   let previewTime = 0;
   let strikePulse = 0;
-  let strikeTimer = 0;
+  let strikeTimer = 0, phase=0;
   let framingScale = 0, paw = 0, power = 0, strikeMode = 'idle';
 
   function hide() {
     rift?.hide();
+    active?.resetTrail?.();
     if (active) active.root.visible = false;
     active = null;
     framingScale = 0;
     strikePulse = 0;
-    strikeTimer = 0;
+    strikeTimer = phase = 0;
     strikeMode = 'idle';
   }
 
@@ -56,7 +57,7 @@ export function createSpiritForms(scene) {
       active.root.rotation.y = player.rotation.y;
       const hit=pose?.force ?? 0, step=pose?.step ?? 0;
       active.pose(previewTime,hit,hit>.85 && step===2,1.15,hit ? step%2*2-1 : 0,
-        hit ? 'combo'+step : 'idle');
+        hit ? 'combo'+step : 'idle',pose?.phase ?? 0,dt);
     },
     animate(art, t, player, target, dt = 0, framing = 1) {
       const { root, pose } = active;
@@ -72,11 +73,20 @@ export function createSpiritForms(scene) {
         const dur = strikeMode.startsWith('art') ? 0.56 : 0.44;
         strikeTimer = Math.max(0, strikeTimer - Math.max(0, dt));
         const st = dur - strikeTimer;
+        phase=st/dur < .24 ? st/(dur*.24)-1 : (st/dur-.24)/.76;
         strikePulse = power * THREE.MathUtils.smoothstep(st, 0, dur * 0.24) *
           (1 - THREE.MathUtils.smoothstep(st, dur * 0.24, dur));
         if (strikeTimer === 0) strikeMode = 'idle';
       }
       const pounce = Math.max(introPounce, strikePulse);
+      let mode=strikeTimer ? strikeMode : 'idle';
+      let swingPhase=phase;
+      if(art.hero==='flame' && introPounce>0 && !strikeTimer){
+        const index=art.hits.findIndex(([at])=>Math.abs(t-at)===nearest);
+        const final=index===art.hits.length-1;
+        mode=final ? 'combo2' : 'combo'+index%3;
+        swingPhase=(t-art.hits[index][0])/.36;
+      }
       const distance = target
         ? Math.hypot(target.x - player.position.x, target.z - player.position.z)
         : 6;
@@ -90,12 +100,12 @@ export function createSpiritForms(scene) {
         finisherGlow || strikePulse > 0.85,
         distance / fullScale,
         strikeTimer ? paw * 2 - 1 : 0,
-        strikeTimer > 0 ? strikeMode : 'idle'
+        mode,swingPhase,dt
       );
     },
     origin(chain){
       if(!active) return null;
-      const point=chain==null ? active.source : active.strikes[chain%2];
+      const point=chain==null ? active.source : (active.edges ?? active.strikes)[chain%2];
       return point.getWorldPosition(new THREE.Vector3());
     }
   };

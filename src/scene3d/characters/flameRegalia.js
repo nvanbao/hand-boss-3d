@@ -44,7 +44,7 @@ export function flameVisor(g) {
   gem(gold,0,-.034,.284,.042,.086,.036);
 }
 
-function sunBreastplate(g){
+export function sunBreastplate(g){
   const {loft,plate,pair,gem}=g;
   const {ribbon}=regalia(g);
   loft(ink,[[-.065,.242,.18],[.185,.221,.19],[.51,.346,.24],[.654,.329,.213],[.745,.18,.14]]);
@@ -82,7 +82,7 @@ function sunBreastplate(g){
   gem(ink,0,.048,.251,.052,.054,.018);
 }
 
-function shoulderGuard(g,s) {
+export function shoulderGuard(g,s) {
   const {loft,gem}=g;
   const {ribbon}=regalia(g);
   loft(ink,[[-.452,.077,.085],[-.17,.114,.121],[.08,.125,.13]]);
