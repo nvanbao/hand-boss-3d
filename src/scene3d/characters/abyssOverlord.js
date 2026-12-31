@@ -5,7 +5,8 @@ import { createAbyssPlateMaterial } from './abyssPlateMaterial.js';
 import { regalia } from './regalia.js';
 import { smoothMesh } from './smoothGeometry.js';
 import { approach } from './stance.js';
-import { bloodCuirass, bloodShoulder, bloodGauntlet, crescentScythe, thornBlade } from './bloodRegalia.js';
+import { bloodWeapon, createBloodArms } from './bloodArsenal.js';
+import { bloodCuirass, bloodShoulder } from './bloodRegalia.js';
 
 const INK=0x171324, IRON=0x433954, GOLD=0xbb8445;
 const BURGUNDY=0x67102c, IVORY=0xd8bbc0;
@@ -28,25 +29,21 @@ export function createAbyssOverlord(parent) {
     wings.push({ wing, side });
   }
 
-  // The scythe pivots in the fist. The opposite blade is fixed to its gauntlet.
+  // Fists and weapons share a grip axis on each wrist.
   const arms = [];
   let edgeTrail;
   for (const side of [-1, 1]) {
     const shoulder = joint(body, 'abyss-arm', side * .653, .57, .04);
     const elbow = joint(shoulder, 'abyss-elbow', side * .1, -.517, .04);
-    const blade = joint(elbow, 'abyss-blade', 0, -.46, .16);
+    const blade = joint(elbow, 'abyss-blade', 0, -.56, .179);
 
     armor(shoulder, material, g => bloodShoulder(g, side));
-    armor(elbow, material, g => {
-      bloodGauntlet(g, side);
-      if (side>0) thornBlade(g,blade.position);
-    });
-    if (side<0) {
-      armor(blade, material, crescentScythe);
-      edgeTrail=createSwordTrail(parent,blade,-.19,-1.01);
-    }
+    smoothMesh(blade,material,b=>bloodWeapon(b,side),side<0 ? 'crescent-scythe' : 'thorn-saber');
+    if(side<0) edgeTrail=createSwordTrail(parent,blade,-.19,-1.01);
     arms.push({ shoulder, elbow, blade, side });
   }
+
+  const wield=createBloodArms(body,material,arms);
 
   // Long greaves and staggered feet keep the legs clear of the split robe.
   const legs = [];
@@ -128,24 +125,20 @@ export function createAbyssOverlord(parent) {
         wing.scale.setScalar(approach(wing.scale.x, 1 + .16 * rage + .12 * tf, 7, dt));
       }
 
-      for (const { shoulder, elbow, blade, side } of arms) {
+      for (const { shoulder, elbow, side } of arms) {
         const lead = side === action.side;
         const rightScythe = side === -1;
-        if (rightScythe) {
-          blade.rotation.x = approach(blade.rotation.x, .719 + .77*windup + 1.1*action.hit, 15, dt);
-          blade.rotation.z = approach(blade.rotation.z, .156 + .32*tf - 1.23*action.hit+.91*fold-1.55*reap, 14, dt);
-          blade.rotation.y = approach(blade.rotation.y, -.106 + .68*windup - .87*action.hit, 14, dt);
-        }
         const lift = fallen || stunned
           ? .42
           : (rightScythe ? -.18 : -.34) + .05 * breath - windup * (lead ? 1.8 : 1.05) - action.hit * (lead ? 1.25 : .55) - (strike ? .28 : 0) - tf * .42 - (rightScythe ? 1.36*burst : .77*fold);
         shoulder.rotation.x = approach(shoulder.rotation.x, lift, 12, dt);
         shoulder.rotation.y = approach(shoulder.rotation.y, side * (.18 + .42 * windup - action.hit * (lead ? .96 : .46) - .35 * tf+(rightScythe ? .62*fold-1.01*reap : .37*burst)), 12, dt);
         shoulder.rotation.z = approach(shoulder.rotation.z, side * (.415 + .12 * rage + .28 * windup + .45 * tf), 11, dt);
-        elbow.rotation.x = approach(elbow.rotation.x, fallen ? -.15 : -(rightScythe ? .5 : .68) - .22 * windup + .52 * action.hit, 12, dt);
+        elbow.rotation.x = approach(elbow.rotation.x, fallen ? -.15 : -(rightScythe ? .92 : .66) - .22 * windup + .52 * action.hit, 12, dt);
         elbow.rotation.z = approach(elbow.rotation.z, side * (.1 + .2 * action.hit), 11, dt);
       }
 
+      wield(windup,action,fold,burst,reap,fallen || stunned);
       edgeTrail(!fallen && !stunned && (burst>.28 || reap>.2 || action.hit>.31),dt,3);
       for (const { leg, side } of legs) {
         const basePitch = side < 0 ? -.29 + .05 * breath : .26 - .04 * breath;

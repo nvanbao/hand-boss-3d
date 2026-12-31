@@ -55,49 +55,13 @@ export function bloodShoulder(g,side){
   }
 }
 
-export function bloodGauntlet(g,side){
+export function bloodGauntlet(g){
   const {ribbon}=regalia(g);
   g.loft(IRON,[[-.479,.1,.116,.128],[-.165,.162,.167,.04],[.046,.138,.133]]);
   for(let i=-1;i<=1;i++){
     const x=i*.081;
     ribbon(INK,[[x,-.434,.254,.023],[x,-.18,.218,.054],[x*1.56,.125,.136,.002]],i===0?BLOOD:STEEL);
   }
-  g.loft(INK,[[-.606,.107,.094,.193],[-.471,.154,.131,.163],[-.412,.126,.116,.156]]);
-  for(let i=0;i<4;i++){
-    const x=(i-1.5)*.058;
-    ribbon(STEEL,[[x,-.479,.294,.022],[x,-.556,.308,.026],[x+.018*side,-.651,.239,.002]]);
-  }
-}
-
-export function crescentScythe(g){
-  const {ribbon,ring}=regalia(g);
-  g.loft(IRON,[[-.951,.006,.006],[-.738,.049,.049],[0,.04,.04],[1.32,.054,.054]]);
-  for(let i=0;i<6;i++){
-    const y=.223+i*.149;
-    g.loft(BRASS,[[y,.048,.048],[y+.024,.048,.048]]);
-  }
-  // Continuous hooked blade and inset cutting edge.
-  const blade=Array.from({length:19},(_,i)=>{
-    const t=i/18, a=1.9*t;
-    return [.142-1.221*Math.sin(a),.207+1.225*Math.cos(a),.037,
-      .014+.246*Math.pow(1-t,.81)];
-  });
-  ribbon(IRON,blade,STEEL);
-  ribbon(BLOOD,blade.map(([x,y,z,w])=>[x,y,z+.087,w*.61]),ENERGY);
-  ribbon(INK,[[.033,1.069,.055,.037],[.262,1.325,.037,.132],[.39,1.636,.015,.004]],BRASS);
-  ring(BRASS,0,1.37,.143,.151,.022);
-  g.gem(ENERGY,0,1.37,.154,.073,.116,.047);
-}
-
-export function thornBlade(g,grip){
-  const draw=regalia(g).ribbon;
-  const ribbon=(color,path,trim)=>draw(color,path.map(([x,y,z,w])=>
-    [x+grip.x,y+grip.y,z+grip.z,w]),trim);
-  ribbon(IRON,[[0,.011,.118,.09],[.087,-.341,.166,.163],[.157,-.882,.212,.103],
-    [.069,-1.293,.298,.076],[-.115,-1.628,.397,.001]],STEEL);
-  ribbon(ENERGY,[[.021,-.07,.203,.009],[.099,-.322,.236,.035],[.158,-.839,.269,.019],
-    [.064,-1.289,.339,.011],[-.115,-1.628,.403,.001]]);
-  for(const s of [-1,1]){
-    ribbon(BLOOD,[[0,-.091,.174,.044],[s*.157,-.038,.182,.055],[s*.31,.173,.166,.002]],BRASS);
-  }
+  g.loft(INK,[[-.557,.104,.108,.152],[-.479,.113,.106,.136]]);
+  g.loft(BRASS,[[-.486,.116,.119,.132],[-.458,.121,.124,.132]]);
 }
