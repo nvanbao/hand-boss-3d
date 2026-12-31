@@ -1,3 +1,4 @@
+import { createSolarVolley } from './solarVolley.js';
 import * as THREE from 'three';
 import { createRealmEffects } from './realmEffects.js';
 import { createSpiritClaws } from './spiritClaws.js';
@@ -86,7 +87,9 @@ export function createVFXSystem(scene,lighting) {
     });
   }
 
+  const arrows=createSolarVolley(scene);
   const beastVFX = createBeastSkillVFX({
+    shoot:arrows.shoot,
     drawLightning:channels.lightning,
     drawZenithPillar:channels.pillar,
     claws,
@@ -303,6 +306,7 @@ export function createVFXSystem(scene,lighting) {
       clashHalo.scale.setScalar(pulse);
     },
     update(dt) {
+      arrows.update(dt);
       claws.update(dt);
       danger.update(dt);
       shield.update(dt);

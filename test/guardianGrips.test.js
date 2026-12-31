@@ -24,69 +24,48 @@ test('both fire guardian eyes are exposed across the iris, not just the center',
   assert.ok(samples.every(n => n >= 5));
 });
 
-test('the sword stays in the fist and the fire seed clears the open palm throughout the combo', () => {
-  const rig = createFlameQilin(new THREE.Scene());
-  const [fist, palm] = rig.strikes;
-  const sword = fist.getObjectByName('firebrand');
-  const seed = palm.getObjectByName('palm-fire');
-  for (const mode of ['combo0', 'combo1', 'combo2']) {
-    for (const t of [-.5, 0, .5]) {
-      rig.pose(1, .8, false, 1.5, 1, mode, t);
-      assert.ok(world(fist).distanceTo(world(sword)) < 1e-6);
-      assert.ok(palm.worldToLocal(world(seed)).z > .2);
-    }
-  }
-});
-
-test('the guard points up and out, with the wrist behind the knuckles during a cut', () => {
-  const scene = new THREE.Scene();
-  const flame = createFlameQilin(scene);
-  const blood = createAbyssOverlord(scene);
-  const hands = blood.root.getObjectsByProperty('name', 'abyss-blade');
-  function check(hand, side, guarding) {
-    const forearm = world(hand).sub(world(hand.parent)).normalize();
-    const blade = new THREE.Vector3(0, 1, 0).transformDirection(hand.matrixWorld);
-    const knuckles = new THREE.Vector3(0, 0, 1).transformDirection(hand.matrixWorld);
-    assert.ok(knuckles.dot(forearm) > .65, 'wrist folds back');
-    if (guarding) {
-      assert.ok(blade.y > .52 && side * blade.x > .04, 'blade must clear the face and point up');
-      assert.ok(Math.abs(blade.dot(forearm)) < .5, 'neutral grip should cross the forearm');
-    }
-  }
-
-  for (let i = 0; i < 120; i++) {
-    const time = i / 30;
-    const hit = i < 60 ? 0 : Math.sin((i - 60) * Math.PI / 60);
-    flame.pose(time, hit, false, 1, 1, 'combo0', (i - 90) / 60);
-    blood.update({ time, dt: 1/30, rage: 0, windup: 0, strike: hit > 0, action: { side: 1, hit } });
-    check(flame.strikes[0], -1, !hit);
-    hands.forEach((hand, index) => check(hand, index ? 1 : -1, !hit && i > 15));
-  }
-});
-
-test('blood weapons track their respective gauntlets and clear the mask on either lead', () => {
-  const rig = createAbyssOverlord(new THREE.Scene());
-  const bracers = rig.root.getObjectByName('blood-vambraces');
-  const weapons = ['crescent-scythe', 'thorn-saber'].map(name => rig.root.getObjectByName(name));
-  const matrix = new THREE.Matrix4();
-  const point = new THREE.Vector3();
-  for (const side of [-1, 1]) {
-    for (let i = 0; i <= 60; i++) {
-      const hit = i <= 30 ? 0 : Math.sin((i-30)*Math.PI/30);
-      rig.update({ time: i/30, dt: 1/30, rage: Number(side > 0), strike: hit > 0,
-        windup: i <= 30 ? i/30 : 0, action: { hit, side } });
-      rig.root.updateMatrixWorld(true);
-      const head = world(rig.head);
-      for (const [index, weapon] of weapons.entries()) {
-        bracers.getMatrixAt(index, matrix);
-        const socket = point.set(0, -.56, .179).applyMatrix4(matrix).applyMatrix4(bracers.matrixWorld);
-        assert.ok(socket.distanceTo(world(weapon)) < 1e-5);
-        const vertices = weapon.geometry.attributes.position;
-        for (let j = 0; j < vertices.count; j += 5) {
-          point.fromBufferAttribute(vertices, j).applyMatrix4(weapon.matrixWorld);
-          assert.ok(point.distanceToSquared(head) > .5 ** 2, weapon.name);
-        }
+test('draw fingers, bow tips and moving string meet until the release', () => {
+  const rig=createFlameQilin(new THREE.Scene());
+  const [draw,grip]=rig.strikes;
+  const nock=grip.getObjectByName('bow-nock');
+  const cords=grip.getObjectsByProperty('name','bowstring');
+  assert.equal(cords.length,2);
+  for(const mode of ['combo0','combo1','combo2','art1','art2','art3']){
+    for(let i=0;i<=30;i++){
+      const phase=i/15-1;
+      rig.pose(1,1-Math.abs(phase),false,1,1,mode,phase);
+      const target=world(nock);
+      if(phase<-.12) assert.ok(target.distanceTo(world(draw))<1e-5);
+      for(const cord of cords){
+        assert.ok(cord.localToWorld(new THREE.Vector3(0,1,0)).distanceTo(target)<1e-5);
       }
+    }
+  }
+});
+
+test('both hands stay on one scythe through the entrance, wind-up and cut', () => {
+  const rig=createAbyssOverlord(new THREE.Scene());
+  const [front,rear]=rig.root.getObjectsByProperty('name','abyss-blade');
+  assert.equal(rig.root.getObjectByName('thorn-saber'),undefined);
+  const bracers=rig.root.getObjectByName('blood-vambraces');
+  const matrix=new THREE.Matrix4(), point=new THREE.Vector3();
+  const vertices=front.getObjectByName('crescent-scythe').geometry.attributes.position;
+  for(const side of [-1,1]) for(let i=0;i<=120;i++){
+    const hit=i>60 ? Math.sin((i-60)*Math.PI/60) : 0;
+    const intro=i<=30 ? {swing:i/30,fold:1-i/30} : {};
+    rig.update({time:i/60,dt:1/60,rage:Number(side>0),strike:hit>0,
+      windup:i>30 && i<=60 ? (i-30)/30 : 0,action:{hit,side,intro}});
+    rig.root.updateMatrixWorld(true);
+    assert.ok(front.localToWorld(point.set(0,-1.06,0)).distanceTo(world(rear))<1e-5);
+    for(const [j,hand] of [front,rear].entries()){
+      bracers.getMatrixAt(j,matrix);
+      point.set(0,-.56,.179).applyMatrix4(matrix).applyMatrix4(bracers.matrixWorld);
+      assert.ok(point.distanceTo(world(hand))<1e-5);
+    }
+    const head=world(rig.head);
+    for(let j=0;j<vertices.count;j+=5){
+      point.fromBufferAttribute(vertices,j).applyMatrix4(front.matrixWorld);
+      assert.ok(point.distanceTo(head)>.5);
     }
   }
 });

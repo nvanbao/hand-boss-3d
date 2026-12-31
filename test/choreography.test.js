@@ -1,3 +1,4 @@
+import { createSolarVolley } from '../src/scene3d/solarVolley.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -32,7 +33,7 @@ test('both hands grip the pole below its blade during guard and all three stroke
   assert.equal(hands[0].rotation.x,0);
 });
 
-test('the armoured pilot and blade edge follow the avatar through the opening combo',()=>{
+test('the armoured pilot and arrow rest follow the avatar through the opening combo',()=>{
   const scene=new THREE.Scene(), actor=new THREE.Group();
   const forms=createSpiritForms(scene);
   const art={tier:3,hero:'flame',hits:[[1,20],[2,20],[3,20]],duration:120};
@@ -40,33 +41,39 @@ test('the armoured pilot and blade edge follow the avatar through the opening co
   const pilot=root.getObjectByName('viem-hoang');
   assert.equal(pilot.parent,root.getObjectByName('ashura-torso'));
   const first=pilot.position.y;
-  forms.animate(art,.86,actor,null,.03);
+  forms.animate(art,.75,actor,null,.03);
   const early=forms.origin(0);
   assert.notEqual(pilot.position.y,first);
-  forms.animate(art,1,actor,null,.03);
-  assert.ok(root.getObjectByName('sword-trail').visible);
-  assert.ok(forms.origin(0).distanceTo(early)>1);
-  assert.ok(forms.origin(0).distanceTo(root.getObjectByName('ember-edge').getWorldPosition(new THREE.Vector3()))<.0001);
-  forms.animate(art,1.14,actor,null,.03);
-  assert.ok(forms.origin(0).x>early.x);
+  assert.ok(root.getObjectByName('nocked-arrow').visible);
+  forms.animate(art,.88,actor,null,.03);
+  assert.equal(root.getObjectByName('nocked-arrow').visible,false);
+  assert.ok(forms.origin(0).distanceTo(early)>.15);
+  assert.ok(forms.origin(0).distanceTo(root.getObjectByName('arrow-rest').getWorldPosition(new THREE.Vector3()))<.0001);
+  assert.equal(root.getObjectByName('ember-blade'),undefined);
   forms.hide();
-  assert.equal(root.getObjectByName('sword-trail').visible,false);
+  assert.equal(root.visible,false);
   assert.equal(forms.start(art,actor).getObjectByName('viem-hoang'),pilot);
 });
 
 test('Susanoo attacks resolve once without fox claws',()=>{
-  let hits=0, orbs=0, pillars=0;
+  let hits=0, pillars=0;
+  const scene=new THREE.Scene();
+  const arrows=createSolarVolley(scene);
   const noop=()=>{};
   const fx=createBeastSkillVFX({
     spawnSparks:noop,spawnRing:noop,drawArcSlash:noop,drawTiltedHalo:noop,
-    drawCurvedOrb(a,b,c,d,e,f,hit){ orbs++; hit(); },
+    shoot:arrows.shoot,
     drawZenithPillar(){ pillars++; }
   });
   for(let step=0;step<3;step++){
     fx.spawnBasicCombo(new THREE.Vector3(),new THREE.Vector3(0,2,3),'flame',false,step,()=>hits++);
+    arrows.update(.10);
+    assert.equal(hits,step);
+    assert.equal(scene.children.filter(m=>m.visible).length,[1,5,3][step]);
+    arrows.update(.10);
     assert.equal(hits,step+1);
   }
-  assert.equal(orbs,1);
+  assert.equal(scene.children.length,5);
   assert.equal(pillars,1);
 });
 

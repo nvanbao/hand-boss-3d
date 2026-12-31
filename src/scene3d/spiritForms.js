@@ -57,15 +57,16 @@ export function createSpiritForms(scene) {
       active.root.rotation.y = player.rotation.y;
       const hit=pose?.force ?? 0, step=pose?.step ?? 0;
       active.pose(previewTime,hit,hit>.85 && step===2,1.15,hit ? step%2*2-1 : 0,
-        hit ? 'combo'+step : 'idle',pose?.phase ?? 0,dt);
+        hit ? 'combo'+step : 'idle',pose?.phase ?? 0,dt,true);
     },
-    animate(art, t, player, target, dt = 0, framing = 1) {
+    animate(art, t, player, target, dt = 0, framing = 1, subCast = null) {
       const { root, pose } = active;
       rift?.update(t);
       framingScale=framingScale && dt>0 ? THREE.MathUtils.damp(framingScale,framing,9,dt) : framing;
       const fullScale=BEAST_SCALE[art.hero]*framingScale;
       const grow = THREE.MathUtils.smoothstep(Math.min(t, art.duration - t), 0, 0.55);
-      const nearest = Math.min(...art.hits.map(([at]) => Math.abs(t - at)));
+      const lead = art.hero==='flame' ? .16 : 0;
+      const nearest = Math.min(...art.hits.map(([at]) => Math.abs(t+lead-at)));
       const introPounce = t <= art.hits.at(-1)[0] + 0.6
         ? 1 - THREE.MathUtils.smoothstep(nearest, 0, 0.36)
         : 0;
@@ -78,14 +79,26 @@ export function createSpiritForms(scene) {
           (1 - THREE.MathUtils.smoothstep(st, dur * 0.24, dur));
         if (strikeTimer === 0) strikeMode = 'idle';
       }
-      const pounce = Math.max(introPounce, strikePulse);
+      let pounce = Math.max(introPounce, strikePulse);
       let mode=strikeTimer ? strikeMode : 'idle';
       let swingPhase=phase;
       if(art.hero==='flame' && introPounce>0 && !strikeTimer){
-        const index=art.hits.findIndex(([at])=>Math.abs(t-at)===nearest);
+        const index=art.hits.findIndex(([at])=>Math.abs(t+lead-at)===nearest);
         const final=index===art.hits.length-1;
         mode=final ? 'combo2' : 'combo'+index%3;
-        swingPhase=(t-art.hits[index][0])/.36;
+        swingPhase=(t+lead-art.hits[index][0])/.36;
+      }
+      if(art.hero==='flame' && subCast){
+        // Draw before each volley. Release when the projectile clock starts.
+        const aimTime=subCast.elapsed+dt+lead;
+        const next=subCast.hits[subCast.index]?.[0];
+        const last=subCast.hits[subCast.index-1]?.[0];
+        const offset=last!=null && (next==null || aimTime-last < next-aimTime) ? aimTime-last : aimTime-next;
+        if(Number.isFinite(offset)){
+          mode=subCast.mode;
+          swingPhase=offset/.24;
+          pounce=1-THREE.MathUtils.smoothstep(Math.abs(offset),0,.24);
+        }
       }
       const distance = target
         ? Math.hypot(target.x - player.position.x, target.z - player.position.z)

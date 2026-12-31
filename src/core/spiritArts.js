@@ -1,4 +1,4 @@
-import { playAegisNova, playClashBurst, playSlash, playThunderBarrage } from '../audio/skillSFX.js';
+import { playAttack, playAegisNova, playClashBurst, playSlash, playThunderBarrage } from '../audio/skillSFX.js';
 import { getBeastArt } from './beastMoveset.js';
 
 // The same clock drives the rig, HUD, launch effects and damage. No delayed
@@ -33,8 +33,7 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
         if (!spent) {
           hud.showBanner('Cần ' + tier + ' nấc nộ', 'telegraph', 850);
         } else {
-          if (tier >= 2) aiDirector?.breakShield();
-          if (beastArt.heal) heal(beastArt.heal);
+          if (tier >= 2 || beastArt.pierce) aiDirector?.breakShield();
           if (beastArt.extendSec) cast.duration += beastArt.extendSec;
           subCast = { ...beastArt, hero: cast.hero, elapsed: 0, index: 0, launched: false };
           hud.triggerSkillCutIn?.({ heroId: cast.hero, tier, skillName: beastArt.name });
@@ -52,7 +51,7 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
             1250
           );
           playAegisNova();
-          vfx.spirits.pulseAttack?.(tier === 3 ? 1.25 : 1.05, tier, beastArt.mode);
+          if(cast.hero!=='flame') vfx.spirits.pulseAttack?.(tier === 3 ? 1.25 : 1.05, tier, beastArt.mode);
         }
       }
     }
@@ -78,14 +77,15 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
     }
     if (!cast) return;
     elapsed+=dt;
-    const meleeHero=cast.hero==='fox' || cast.hero==='flame';
+    const fireForm=cast.hero==='flame' && cast.tier===3;
+    const meleeHero=cast.hero==='fox' || (cast.hero==='flame' && !fireForm);
     const hit=cast.hits[index];
     const final=index===cast.hits.length-1;
     const remaining=hit ? hit[0]-elapsed : Infinity;
     if (cast.tier===3) {
       playerRig.group.visible=elapsed<.17 || elapsed>cast.duration-.19;
       const scale=cameraFX.frameSpirit?.(cast.hero,playerRig.group.position,target);
-      vfx.spirits.animate(cast,elapsed,playerRig.group,target,dt,scale);
+      vfx.spirits.animate(cast,elapsed,playerRig.group,target,dt,scale,subCast);
     }
 
     // Advance layered Exclusive Beast Art timeline during free-combat Beast Form!
@@ -99,9 +99,10 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
         const subRem = subHit ? subHit[0] - subCast.elapsed : Infinity;
         if (subHit && !subCast.launched && subRem <= 0.16) {
           subCast.launched = true;
-          if (meleeHero) playSlash();
+          if (fireForm) playAttack();
+          else if (meleeHero) playSlash();
           else playThunderBarrage();
-          vfx.spirits.pulseAttack?.(subFinal ? 1.25 : 0.96, subCast.index, subCast.mode);
+          if(!fireForm) vfx.spirits.pulseAttack?.(subFinal ? 1.25 : 0.96, subCast.index, subCast.mode);
           hud.pulseBeastDock?.();
           const origin = vfx.spirits.origin?.(subCast.index) || playerRig.getAnchor(meleeHero ? 'front' : 'muzzle');
           vfx.spawnBeastArtHit?.(origin, target, cast.hero, subCast.tier, subCast.index, subFinal);
@@ -113,6 +114,11 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
           if (burst) playClashBurst();
           subCast.launched = false;
           subCast.index += 1;
+          if (subCast.drain) heal(subCast.drain);
+          if (subFinal && subCast.refund) {
+            rageSystem.add(subCast.refund);
+            hud.pushStyleCallout?.('+'+subCast.refund+' NỘ','cyan');
+          }
           deal(subHit[1]);
         }
         if (subCast && subCast.elapsed >= subCast.duration) {
@@ -121,10 +127,10 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
       }
     }
 
-    const fireForm=cast.hero==='flame' && cast.tier===3;
-    if (hit && target && !launched && remaining<=(fireForm ? .065 : .22)) {
+    if (hit && target && !launched && remaining<=(fireForm ? .16 : .22)) {
       launched=true;
-      if (meleeHero) playSlash();
+      if (fireForm) playAttack();
+      else if (meleeHero) playSlash();
       else if (index===0 || final) playThunderBarrage();
       if(cast.tier<3) playerRig.setState(meleeHero ? 'slash' : 'attack',.38,index%3);
       const step=final ? 2 : index%3;
@@ -161,6 +167,7 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
       }
     },
     get active(){return !!cast;},
+    get castingArt(){return !!subCast;},
     get introActive(){return !!cast && index<cast.hits.length;},
     get transformed(){return cast?.tier===3;},
     get inFreeForm(){return cast?.tier===3 && index>=cast.hits.length && !subCast;},

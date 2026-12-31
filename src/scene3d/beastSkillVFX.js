@@ -8,7 +8,7 @@ import * as THREE from 'three';
  * - Multi-beat Cinematic Boss Finisher spectacle & final supernova detonation
  */
 export function createBeastSkillVFX({
-  claws,spawnSparks,spawnRing,spawnBolt,drawLightning,drawZenithPillar,
+  shoot,claws,spawnSparks,spawnRing,spawnBolt,drawLightning,drawZenithPillar,
   drawArcSlash,drawCurvedOrb,drawTiltedHalo
 }) {
   return {
@@ -21,21 +21,12 @@ export function createBeastSkillVFX({
       const end = to.clone();
 
       if(beast==='flame'){
-        // One damage callback per beat. The palm bolt travels, while the
-        // sword strikes release a cutting edge at the contact point.
-        const impact=()=>{
+        shoot(start,end,step+1,.19,()=>{
           spawnSparks(end,0xff9b35,step===2 ? 28 : 16);
           spawnRing(end,0xff5220,step===2 ? 4.6 : 2.6,.3);
-          onHit?.();
-        };
-        if(step===1){
-          drawTiltedHalo(start,0xffae38,1.8,.25,.24,.6);
-          drawCurvedOrb(start,end,0xff6422,new THREE.Vector3(0,.45,0),.19,.46,impact);
-        }else{
-          drawArcSlash(start,end,0xff5514,step===2 ? 1.54 : .16,step===2 ? 2.9 : 2.2,.33);
           if(step===2) drawZenithPillar(end,0xff9224,.64,9,.4);
-          impact();
-        }
+          onHit?.();
+        });
         return;
       }
       if (beast === 'fox') {
@@ -155,9 +146,18 @@ export function createBeastSkillVFX({
     spawnBeastArtHit(from, to, beast, tier, index, final) {
       const start = from.clone();
       const end = to.clone();
-      if (beast === 'fox' || beast === 'flame') {
-        const c1 = beast === 'flame' ? 0xff4928 : 0x46f6ff;
-        const c2 = beast === 'flame' ? 0xffc845 : 0xff5a7a;
+      if(beast==='flame'){
+        drawTiltedHalo(start,0xffac39,tier===3 ? 2.6 : 1.2,.23,.1,index);
+        shoot(start,end,tier,.16,()=>{
+          spawnSparks(end,0xff7129,final ? 30 : 13);
+          if(tier===2) spawnRing(end,0xff7129,3.8,.28);
+          if(tier===3) drawZenithPillar(end,0xff9125,final ? 1.1 : .45,11,.45);
+        });
+        return;
+      }
+      if (beast === 'fox') {
+        const c1 = 0x46f6ff;
+        const c2 = 0xff5a7a;
         if (tier === 1) {
           for (let k = 0; k < 2; k += 1) {
             const ang = index * 1.9 + k * Math.PI;
@@ -174,7 +174,7 @@ export function createBeastSkillVFX({
         } else if (tier === 2) {
           drawArcSlash(start, end, index % 2 ? 0xffc864 : c1, (index % 2 ? 1 : -1) * 0.65, 2.5, 0.36);
           drawTiltedHalo(end, 0xff6229, final ? 6.6 : 4.5, 0.48, 0.25, index * 0.55);
-          if (final || beast === 'flame') drawZenithPillar(end, 0xff8c3b, final ? 0.95 : 0.62, 13, 0.62);
+          if (final) drawZenithPillar(end, 0xff8c3b, final ? 0.95 : 0.62, 13, 0.62);
         } else {
           const ang = index * 1.1;
           const pillarPos = end.clone().add(new THREE.Vector3(Math.cos(ang) * (final ? 0 : 1.7), 0, Math.sin(ang) * (final ? 0 : 1.4)));
@@ -215,8 +215,11 @@ export function createBeastSkillVFX({
      * Distinct Beast Parry Counter VFX when perfect-parrying in Beast Form!
      */
     spawnParryCounter(from, to, beast) {
-      if (beast === 'fox' || beast === 'flame') {
-        const c1 = beast === 'flame' ? 0xff4928 : 0x46f6ff;
+      if(beast==='flame'){
+        shoot(from,to,3,.17);
+        drawTiltedHalo(from,0xff9824,3.2,.32,.4,0);
+      } else if (beast === 'fox') {
+        const c1 = 0x46f6ff;
         drawTiltedHalo(from, c1, 4.6, 0.48, 0.2, 0.1);
         for (let i = 0; i < 4; i += 1) {
           const ang = (i / 4) * Math.PI * 2;

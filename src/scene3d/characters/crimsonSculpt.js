@@ -10,26 +10,30 @@ export function flameCrown(b){
   b.orb(0,.05,-.014,.309,.371,.296,INK);
   b.orb(0,-.118,.107,.231,.239,.197,WINE);
   for(const s of [-1,1]){
-    // Arched eye sockets sit below the swept brow.
+    // Narrow recess under a swept brow, with stepped cheek plates.
     b.patch(12,6,(u,v)=>[
-      s*(.012+.294*u),.002+.127*u+(.192*v-.091)*Math.sin(PI*u),.377-.148*u*u
+      s*(.008+.303*u),.005+.113*u+(.148*v-.076)*Math.sin(PI*u),.371-.141*u*u
     ],INK);
-    b.patch(10,8,(u,v)=>[
-      s*(.012+.31*u-.027*v),.088+.118*u+.165*v,.409-.173*u*u-.08*v
-    ],RED,-1);
-    b.patch(8,9,(u,v)=>[
-      s*(.094+.205*u-.068*v),-.048+.139*u*u-v*(.205+.11*u),.372-.145*u*u-.024*v
+    b.patch(12,6,(u,v)=>[
+      s*(.003+.42*u-.025*v),.067+.164*u+.101*v+.11*u**4,.415-.198*u*u-.028*v
     ],WINE,-1);
-    // Carved cheek guards frame a short, tapered faceplate.
-    line(b,[[s*.061,-.046,.358],[s*.163,-.033,.367],[s*.294,.065,.253]],
-      [.003,.014,.002],SUN,.43,8);
-    b.patch(6,9,(u,v)=>[
-      s*u*(.027+.059*Math.sin(PI*v)-.019*v),.064-v*.307-.07*u,
-      .393+.066*Math.sin(v*PI*.79)-.078*u
-    ],RED,-1);
-
-    line(b,[[s*.084,-.08,.379],[s*.081,-.172,.366],[s*.029,-.26,.35]],
-      [.009,.017,.002],INK,0,7);
+    line(b,[[s*.012,.108,.419],[s*.203,.188,.375],[s*.43,.375,.191]],
+      [.012,.024,.002],SUN,.7);
+    for(let i=0;i<3;i++){
+      b.patch(10,5,(u,v)=>[
+        s*(.026+.31*u-.014*i+.074*u**3),-.03+.111*u*u-.081*i-.093*v+.038*u,
+        .393-.145*u*u-.017*i-.038*v
+      ],i===1 ? INK : WINE,-1);
+    }
+    // Split jaw and cheek fins, leaving a dark mouth line.
+    b.patch(6,8,(u,v)=>[s*(.014+u*(.22-.14*v)), -.1-.207*v+.062*u, .391-.056*u-.086*v],INK);
+    line(b,[[s*.207,-.065,.342],[s*.136,-.213,.335],[s*.04,-.305,.301]],
+      [.035,.046,.005],RED,.24);
+    line(b,[[s*.122,-.2,.376],[s*.153,-.144,.39],[s*.154,-.096,.421]],
+      [.024,.017,.001],SUN,.64);
+    b.patch(5,6,(u,v)=>[s*u*(.012+.06*Math.sin(PI*v)),.11-v*.222,.429-.052*u],WINE,-1);
+    line(b,[[s*.204,.189,.212],[s*.38,.32,.148],[s*.552,.536,.024],[s*.59,.78,-.126]],
+      [.078,.095,.049,.001],RED,.11,18);
     for(let i=0;i<4;i++){
       const x=.18+i*.042, y=.16-.086*i;
       b.patch(5,10,(u,t)=>[
@@ -40,10 +44,10 @@ export function flameCrown(b){
   }
   // Flame-shaped crest, with an irregular skyline and a second row behind it.
   for(let i=-5;i<=5;i++){
-    const f=i/5, h=.83-.33*Math.abs(f)+.091*Math.sin(i*4);
+    const f=i/5, h=.69-.33*Math.abs(f)+.091*Math.sin(i*4);
     b.patch(7,15,(u,v)=>{
       const bend=.086*Math.sin(v*7+i*2)*v+f*.12*v;
-      const w=.148*(1-v*v);
+      const w=.119*(1-v*v);
       return [f*(.241+.24*v)+bend+(2*u-1)*w,
         .156+.074*f*f+h*v,.361-.29*f*f-.155*(i%2===0?0:1)-.375*v+.045*Math.sin(PI*u)];
     },i%2 ? WINE : RED,-6);
@@ -82,6 +86,9 @@ export function flameChest(b){
 export function flameShoulder(b,s){
   line(b,[[0,.023,0],[s*.087,-.312,.02],[s*.126,-.643,.054]],
     [.194,.17,.121],RED,.07);
+}
+
+export function flameMantlet(b,s){
   // Curved lamellar shoulder guard with three overlapping rows.
   for(let i=0;i<3;i++){
     b.patch(16,6,(u,v)=>{
@@ -109,37 +116,4 @@ export function flameLeg(b,s){
   },WINE,-1);
   line(b,[[s*.174,-1.593,-.044],[s*.178,-1.726,-.013],[s*.183,-1.817,.237]],
     [.112,.138,.086],RED,.06);
-}
-
-export function flameSword(b){
-  line(b,[[0,-.456,0],[0,0,0],[0,.332,0]],[.059,.06,.058],WINE,.11);
-  b.orb(0,-.464,0,.081,.087,.081,SUN,.46);
-  for(let i=0;i<6;i++){
-    const y=-.433+.103*i;
-    line(b,[[-.049,y,.034],[0,y+.04,.064],[.049,y+.08,.034]],.006,SUN,.94,4);
-  }
-  for(let i=0;i<2;i++){
-    const torus=Array.from({length:17},(_,j)=>{
-      const a=j*PI/8, r=.246+.03*Math.cos(a*5)-.058*i;
-      return [r*Math.cos(a),.266,r*Math.sin(a)];
-    });
-    line(b,torus,.017,SUN,.89,32);
-  }
-  for(const s of [-1,1]){
-    line(b,[[-.314,.374,0],[0,.237,s*.04],[.314,.374,0]],[.014,.053,.014],RED,.79);
-    b.patch(8,22,(u,t)=>{
-      const w=(.186-.048*t+.034*Math.sin(PI*t))*(1-t**10);
-      return [(2*u-1)*w-.192*t*t,.286+t*2.421,s*.056*Math.sin(PI*u)*(1-t**5)];
-    },SUN,-4);
-    // Polished edge and a recessed fuller follow the taper of the blade.
-    for(const side of [-1,1]){
-      b.patch(2,20,(u,t)=>{
-        const v=(.88+.12*u)*side;
-        const w=(.186-.048*t+.034*Math.sin(PI*t))*(1-t**10);
-        return [v*w-.192*t*t,.286+t*2.421,s*(.006+.056*Math.cos(v*PI*.5)*(1-t**5))];
-      },SUN,.82);
-    }
-    b.patch(3,18,(u,t)=>[(u-.5)*.084*(1-t)-.192*(.89*t)**2,.315+t*2.124,
-      s*(.059*(1-(.89*t)**5))],WINE,.09);
-  }
 }

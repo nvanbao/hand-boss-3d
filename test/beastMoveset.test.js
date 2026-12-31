@@ -48,8 +48,8 @@ test('skyFox & thunderHawk separate soft flowing fur/feathers/silk from hard met
   assert.equal(ashura.root.getObjectsByProperty('name', 'flame-mantle').length, 2);
   assert.ok(ashura.root.getObjectByName('crimson-cuirass'));
   assert.ok(ashura.root.getObjectByName('fire-spiral'));
-  assert.ok(ashura.strikes[0].getObjectByName('ember-blade'));
-  assert.ok(ashura.strikes[1].getObjectByName('palm-fire'));
+  assert.ok(ashura.strikes[0].getObjectByName('string-fingers'));
+  assert.ok(ashura.strikes[1].getObjectByName('solar-bow'));
   assert.ok(ashura.root.getObjectByName('spirit-irises'));
   assert.equal(ashura.strikes.length, 2);
   ashura.pose(1.2, 0.9, true, 5, 1, 'art3');
@@ -90,7 +90,7 @@ test('skyFox & thunderHawk separate soft flowing fur/feathers/silk from hard met
 test('beast forms unlock 3-stage evolving combos and exclusive Beast Arts during free form', () => {
   globalThis.window = {};
   const noop = () => {};
-  for (const hero of ['fox', 'hawk']) {
+  for (const hero of ['fox', 'hawk', 'flame']) {
     assert.equal(getBeastComboStep(hero, 0).mode, 'combo0');
     assert.equal(getBeastComboStep(hero, 1).mode, 'combo1');
     assert.equal(getBeastComboStep(hero, 2).finisher, true);
@@ -126,6 +126,7 @@ test('beast forms unlock 3-stage evolving combos and exclusive Beast Arts during
     // Build 300 Rage and cast Tier 3 Exclusive Beast Art (+30s extension + distinct hits)
     rageSystem.add(300);
     const hitsBefore = hits.length;
+    artVfxCalls.length=0;
     art.update(0.05, { id: hero }, 3, { x: 0, y: 2, z: -4 });
     assert.equal(art.status.castingBeastArt, true);
     assert.equal(art.status.name, BEAST_ARTS[hero][2].name);
@@ -134,6 +135,7 @@ test('beast forms unlock 3-stage evolving combos and exclusive Beast Arts during
     for (let i = 0; i < 60; i++) art.update(0.05, { id: hero }, 0, { x: 0, y: 2, z: -4 });
     assert.equal(hits.length - hitsBefore, BEAST_ARTS[hero][2].hits.length);
     assert.equal(artVfxCalls.length, BEAST_ARTS[hero][2].hits.length);
+    assert.equal(rageSystem.getValue(),hero==='hawk' ? 50 : 0);
     assert.equal(art.transformed, true); // Remains in Beast Form after casting Beast Art!
   }
   delete globalThis.window;
@@ -168,4 +170,41 @@ test('bossFinisher orchestrates smooth slow-mo beats, supernova and clean comple
   assert.equal(supernova, 1);
   assert.equal(completed, 1);
   assert.equal(finisher.active, false);
+});
+
+test('all nine seals resolve their own hit, healing, refund and shield effects', t=>{
+  const saved=globalThis.window;
+  globalThis.window={};
+  t.after(()=>{ if(saved===undefined) delete globalThis.window; else globalThis.window=saved; });
+  const noop=()=>{};
+  for(const id of ['fox','hawk','flame']) for(const tier of [1,2,3]){
+    let damage=[],heal=0,breaks=0;
+    const rageSystem=createRageSystem();
+    const art=createSpiritArts({
+      rageSystem,playerRig:{group:{},setState:noop,getAnchor:noop},
+      vfx:{spirits:{start:noop,animate:noop,origin:noop,hide:noop},spiritImpact:noop,
+        spiritVolley:noop,spawnSlashArc:noop},
+      hud:{showBanner:noop},cameraFX:{triggerShake:noop},
+      aiDirector:{breakShield(){breaks++;}},
+      heal:n=>{heal+=n;},deal:n=>damage.push(n)
+    });
+    const tick=(seal=0)=>art.update(.04,{id},seal,{});
+    rageSystem.add(300);
+    tick(3);
+    for(let i=0;i<210;i++) tick();
+    assert.ok(art.inFreeForm);
+    damage=[]; heal=breaks=0;
+    const skill=BEAST_ARTS[id][tier-1];
+    rageSystem.add(tier*100);
+    tick(tier);
+    assert.equal(art.status.name,skill.name);
+    for(let i=0;i<70;i++) tick();
+    assert.deepEqual(damage,skill.hits.map(pair=>pair[1]));
+    assert.equal(heal,id==='fox' ? [9,20,30][tier-1] : 0);
+    assert.equal(rageSystem.getValue(),id==='hawk' ? [20,35,50][tier-1] : 0);
+    assert.equal(breaks,Number(tier>1 || id==='flame'));
+    assert.ok(art.inFreeForm);
+    art.reset();
+    assert.equal(art.transformed,false);
+  }
 });
