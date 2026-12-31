@@ -1,6 +1,4 @@
-import { createSwordGuard } from './wristGuard.js';
-import { weaponGrip, cuppedHand } from './weaponGrip.js';
-import { createSwordTrail } from './swordTrail.js';
+import { createSolarBow } from './solarBow.js';
 import { createInnerFlame } from './innerFlame.js';
 import * as THREE from 'three';
 import { joint } from './armorGeometry.js';
@@ -9,7 +7,7 @@ import { addSpiritEyes } from './spiritEyes.js';
 import { createSpiritAuraParticles } from './spiritMaterial.js';
 import { createCrimsonSpirit, createCinderVeil, plumeBatch } from './crimsonSpirit.js';
 import { createFireMantle, createFireSpiral } from './solarWings.js';
-import { flameCrown, flameChest, flameShoulder, flameArm, flameSword, flameLeg } from './crimsonSculpt.js';
+import { flameCrown, flameChest, flameShoulder, flameArm, flameLeg, flameMantlet } from './crimsonSculpt.js';
 
 export function createFlameQilin(scene) {
   const root=joint(scene,'flame-ashura');
@@ -44,106 +42,38 @@ export function createFlameQilin(scene) {
     const hand=joint(elbow,'ashura-hand',0,-.657,.164);
     smoothMesh(shoulder,body,b=>flameShoulder(b,side),'flame-pauldron');
     smoothMesh(elbow,body,b=>flameArm(b,side),'flame-bracer');
-    smoothMesh(hand,body,side<0 ? b=>weaponGrip(b,side,true) : cuppedHand,'flame-claws');
+    const pad=joint(torso,'sun-mantlet',side*.714,.948,0);
+    smoothMesh(pad,body,b=>flameMantlet(b,side),'sun-plates');
     return {shoulder,elbow,hand,side};
   });
 
-  const sword=joint(arms[0].hand,'firebrand');
-  sword.scale.set(1.02,1.015,1);
-  smoothMesh(sword,body,flameSword,'ember-blade');
-  plumeBatch(sword,veil,'blade-fire',7,(i,t)=>{
-    const y=.29+i*.242+t*.68;
-    const x=.191-.021*y*y+.19*t*t;
-    return [x,y,.044*Math.sin(i*2),.126*(1-t*t),.008,.052];
-  });
-  // The open palm carries a small orbiting fire seed. Its position follows
-  // the articulated wrist, including during the second, off-hand strike.
-  const seed=joint(arms[1].hand,'palm-fire',0,-.264,.275);
-  smoothMesh(seed,body,b=>{
-    b.orb(0,0,0,.118,.118,.118,0xffc872,1);
-    for(let i=0;i<3;i++){
-      const path=Array.from({length:11},(_,j)=>{
-        const a=i*Math.PI*2/3+j*.273, r=.165+j*.018;
-        return [r*Math.cos(a),r*Math.sin(a),.098*Math.sin(a*2)];
-      });
-      b.tube(path,[.004,.036,.022,.003],{radialSegs:6,tubularSegs:16,
-        colorFn:()=>0xff4213,energyFn:t=>1-t*.64});
-    }
-  },'fire-seed');
-  plumeBatch(seed,veil,'palm-trails',5,(i,t)=>{
-    const a=i*1.257+2*t, r=.064+t*.325;
-    return [r*Math.cos(a),r*Math.sin(a),t*.24,.105*(1-t),.052,.065*(1-t)];
-  });
+  const bow=createSolarBow(arms,body);
+  const rest=arms[1].hand.getObjectByName('arrow-rest');
 
-  const trail=createSwordTrail(root,sword,2.707,-.192);
-  const tip=joint(sword,'ember-edge',-.107,2.14,0);
-  const guard = createSwordGuard(arms[0].hand);
-
-  function pose(time,pounce=0,burst=false,reach=0,claw=0,mode='idle',phase=0,dt=1/60){
+  function pose(time,pounce=0,burst=false,reach=0,claw=0,mode='idle',phase=0,dt=1/60,preview=false){
     const force=THREE.MathUtils.clamp(pounce,0,1);
     const power=burst ? 1 : force;
     const breath=Math.sin(time*2.12);
-    const cross=mode==='combo1'||mode==='art2'||(mode==='idle'&&claw<0);
-    const slam=mode==='combo2'||mode==='art3'||(mode==='idle'&&burst);
-    // Signed time separates loading the shoulder from the follow-through.
-    // The weapon crosses the target at zero, even during the eight-hit opener.
-    const load=force*THREE.MathUtils.smoothstep(-phase,0,.56);
-    const follow=force*THREE.MathUtils.smoothstep(phase,0,.52);
-    const thrust=force-load-follow;
-    const sweep=(cross ? -1 : 1)*(.27*thrust-.72*load+.84*follow);
-    const extension=Math.min(.39,reach*.12)*(thrust+.3*follow)-.12*load;
+    const draw=force*(1-THREE.MathUtils.smoothstep(phase,-.14,.12));
     body.uniforms.uTime.value=time;
     body.uniforms.uMotion.value=power;
-    torso.position.y=2.17+.066*breath+(slam ? .28*load-.18*follow : -.078*thrust);
-    torso.position.z=extension;
-    torso.rotation.set(.273+.028*breath+(slam ? .29 : .15)*thrust-.23*load+.19*follow,
-      -.086+.063*Math.sin(time*1.2)+sweep*.79, -.073+.035*Math.sin(time*1.48)-sweep*.08);
-    head.rotation.x=-.113-.032*breath-.13*force;
-    head.rotation.y=-torso.rotation.y*.61;
+    torso.position.y=2.17+.066*breath+.096*draw;
+    torso.position.z=.1*force;
+    torso.rotation.set(.095+.018*breath,-.12-(preview ? .37 : 1.08)*force,.035*breath-.04*draw);
+    head.rotation.x=-.085-.032*breath;
+    head.rotation.y=-torso.rotation.y*.87;
     for(const {leg,side} of legs){
-      leg.rotation.x=(side<0 ? .36 : -.36)+.052*breath+.33*force-side*.115*(thrust-load);
+      leg.rotation.x=(side<0 ? .36 : -.36)+.052*breath+.33*force-side*.115*(force-draw);
       leg.rotation.z=side*(.129+.06*force);
     }
     pilot(time,power);
     mantle(time,power);
     spiral(time,power);
     aura.update(time,.29+.6*power);
-    seed.rotation.z=-time*1.9-force*1.8;
-    seed.rotation.x=.95+.18*breath;
-    seed.scale.setScalar(.59+.047*breath+(cross ? .82 : .21)*force);
-
-    for(const {shoulder,elbow,hand,side} of arms){
-      const armed=side<0;
-      const lead=armed!==cross;
-      const drive=(thrust+.68*follow)*(lead ? 1 : .24);
-      const draw=lead ? load : 0;
-      if (armed) {
-        // Keep a high guard on the off-hand strike. Load the cut at the
-        // shoulder, then turn the forearm and extend through the target.
-        shoulder.rotation.set(
-          -.33 + .032*breath - .93*drive - (slam ? 1.22 : .25)*draw,
-          .09 + .26*drive - .54*draw + (cross ? -.25 : .8)*follow,
-          -.35 - .13*drive - .37*draw
-        );
-        elbow.rotation.x = -.86 + .55*drive - .35*draw;
-        elbow.rotation.z = -.035;
-        guard(.87 - 1.87*drive + .24*draw, .14 + .69*drive - .055*draw);
-      } else {
-        shoulder.rotation.set(
-          -.22+.035*breath-drive*.94+draw*.44,
-          .135-.41*drive+.66*draw-.79*follow,
-          .56+.036*breath+.11*drive+.59*draw
-        );
-        elbow.rotation.x=-.83+.68*drive-.53*draw;
-        elbow.rotation.z=.045+.072*breath;
-        hand.rotation.set(-1.12+.94*drive,.17-.41*drive,-.15);
-      }
-    }
-    trail(!cross && force>.15,dt,2);
+    bow(time,force,phase,mode);
   }
   pose(0);
   return {
-    root,head,source:head,strikes:[arms[0].hand,arms[1].hand],edges:[tip,seed],pose,
-    resetTrail:()=>trail(false,1)
+    root,head,source:rest,strikes:[arms[0].hand,arms[1].hand],edges:[rest,rest],pose
   };
 }

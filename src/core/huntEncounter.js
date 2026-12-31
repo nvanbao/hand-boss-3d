@@ -85,7 +85,7 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
         scout.root.position.set(patrol.position.x,0,patrol.position.z);
         const target = scout.anchor();
         const from = playerRig.getAnchor('front');
-        if (near && pose.started) skills.dash(target,hit);
+        if (near && pose.started) skills.dash(target,hit,beast);
         if (targetBeforeHit === patrol.position && !patrol.drop) {
           weapon.update(dt,{
             hero,target:targetBeforeHit,anchor:()=>scout.anchor(),range:()=>patrol.distance(pose),
@@ -97,8 +97,11 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
             ultCd = ultMaxCd;
             playerRig.setState('ultimate',.65);
             playUltimateBeam();
-            vfx.spawnUltimateLaser(from,target);
-            hit(260);
+            if(beast){
+              onBeastStrike?.(1.2,2,'art3');
+              vfx.spawnBeastArtHit(vfx.spirits.origin(),target,beast,3,2,true);
+            } else vfx.spawnUltimateLaser(from,target);
+            hit(beast ? 350 : 260);
           }
         }
       }

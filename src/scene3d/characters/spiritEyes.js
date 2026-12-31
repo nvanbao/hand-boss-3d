@@ -12,8 +12,8 @@ export function addSpiritEyes(head,body,fox,style=''){
       for(let j=0;j<=rows;j++){
         const v=(2*j/rows-1)*(1-.98*u*u);
         const dome=1-u*u-v*v;
-        const x=ember ? .152+.116*u : fox ? .289+.132*u : .265+.102*u;
-        const y=ember ? .056+.055*u+.061*v : fox ? .103+.077*u+.068*v : .128+.06*u+.066*v;
+        const x=ember ? .157+.123*u : fox ? .289+.132*u : .265+.102*u;
+        const y=ember ? .049+.058*u+.033*v : fox ? .103+.077*u+.068*v : .128+.06*u+.066*v;
         const z=ember ? .355-.068*u-.025*u*u : fox ? .396-.108*u-.04*u*u : .355-.112*u-.034*u*u;
         const n=positions.length/3;
         positions.push(side*(x+(ember ? .006 : .024)*dome),y,z+(ember ? .024 : .028)*dome);
@@ -54,10 +54,10 @@ export function addSpiritEyes(head,body,fox,style=''){
         if(ember){
           // A luminous almond and a darker limbal ring stay legible when
           // the pupil itself is smaller than one fragment.
-          float iris=length(p*vec2(1.79,.94));
+          float iris=length(p*vec2(2.91,.85));
           vec3 color=mix(vec3(1.24,.29,.033),vec3(1.62,1.04,.46),1.-smoothstep(.2,.94,rim));
           float detail=1.-smoothstep(.32,.84,fwidth(iris));
-          color=mix(color,vec3(.34,.024,.003),detail*(1.-smoothstep(.52,.76,iris)));
+          color=mix(color,vec3(.64,.053,.007),detail*(1.-smoothstep(.52,.76,iris)));
           color=mix(color,vec3(1.,.28,.015),1.-smoothstep(.31,.54,iris));
           color+=vec3(1.,.82,.47)*(1.-smoothstep(.08,.32,iris))*(1.+flare);
           color=mix(color,ink,smoothstep(.73,1.,rim));

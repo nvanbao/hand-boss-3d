@@ -1,3 +1,4 @@
+import { createSolarVolley } from './solarVolley.js';
 import * as THREE from 'three';
 import { planAttack } from '../core/bossPatterns.js';
 import { createShowcaseStage } from './showcaseStage.js';
@@ -16,6 +17,7 @@ export function createShowcasePerformance({playerRig,bossRig,spirits,cameraFX,gr
   fx.name='exhibition-effects';
   fx.visible=false;
   scene.add(fx);
+  const arrows=createSolarVolley(fx);
   let waves,lightning,particles,claws,strikes,columns;
   let actor=null,age=0,beat=-1,contact=-1,playing=false;
   const pose={force:0,step:0};
@@ -36,6 +38,7 @@ export function createShowcasePerformance({playerRig,bossRig,spirits,cameraFX,gr
     });
   }
   function advance(dt){
+    arrows.update(dt);
     waves.update(dt);
     lightning.update(dt);
     particles.update(dt);
@@ -113,9 +116,14 @@ export function createShowcasePerformance({playerRig,bossRig,spirits,cameraFX,gr
       const end=point(side*(beast ? .8 : .56),beast ? 1.34 : 1.16,beast ? 1.68 : .72);
       const tint=final ? gold : color;
       if(beast && !isFlame) claws.strike(start,end,final,index);
-      if(beast && isFlame && index===1){
+      if(beast && isFlame){
         waves.ring(start,gold,1.5,.24);
-        waves.halo(end,0xff6929,2.4,.33,.3,.6);
+        const aim=point(2.8,index===1 ? 2.95 : 1.45,3.5);
+        arrows.shoot(start,aim,index+1,.21,()=>{
+          particles.spawnSparks(aim,gold,final ? 21 : 9);
+          waves.halo(aim,0xff6929,2.4,.33,.3,.6);
+        });
+        return;
       }else{
         waves.slash(start,end,tint,final ? (isFlame ? 1.54 : 0) : side*.79,beast ? 2.2 : .84,.36);
       }
@@ -190,7 +198,7 @@ export function createShowcasePerformance({playerRig,bossRig,spirits,cameraFX,gr
     }
     if(kind==='spirit'){
       spirits.preview(dt,playerRig.group,pose);
-      // Sample the current blade or palm, after posing the arm for this frame.
+      // Sample the current attack origin, after posing the arm for this frame.
       if(spiritContact) hit(beat);
     }
   }
@@ -204,7 +212,7 @@ export function createShowcasePerformance({playerRig,bossRig,spirits,cameraFX,gr
       const move=kind==='boss' ? planAttack(0,true,model.position,id) : null;
       const fox=id==='fox', flame=id==='flame';
       const title=move?.name ?? (kind==='hero' ? (flame ? 'Long Kích Liên Trảm' : fox ? 'Liên hoàn kiếm' : 'Lôi Kích') :
-        flame ? 'Susanoo Phá Thiên' : fox ? 'Hồ Hỏa Liên Trảo' : 'Thiên Phạt Lôi Mâu');
+        flame ? 'Thiên Tiễn Phá Nhật' : fox ? 'Hồ Hỏa Liên Trảo' : 'Thiên Phạt Lôi Mâu');
       actor={model,id,kind,color,move,title};
       stage.present(model,id,kind,color,graphics?.reduced);
     },

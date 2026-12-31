@@ -28,7 +28,7 @@ export function createHeroAttack({playerRig,vfx,skills}) {
       cooldown=Math.max(0,cooldown-dt);
       gap+=dt;
       if (gap>1.05) chain=0;
-      const effectiveReach = beast==='fox' || beast==='flame' ? reach + 1.45 : hero.id==='flame' ? reach + .85 : reach;
+      const effectiveReach = hero.id==='flame' ? reach + .85 : reach;
       if (pending) {
         const hit=pending;
         if (hit.target!==target || hit.beast!==beast || !valid() || (!hit.beast && playerRig.state!==hit.state) ||
@@ -41,13 +41,14 @@ export function createHeroAttack({playerRig,vfx,skills}) {
           if (hit.beast && vfx.spawnSpiritBasicAttack) {
             const from=spiritFrom || playerRig.getAnchor(hit.beast==='hawk' ? 'muzzle' : 'front');
             const resolve=()=>{
-              if (hit.generation===generation && valid()) impact(skills.shot(to,hit.amount),hit.heavy);
+              if (hit.generation===generation && valid()) impact(skills.shot(to,hit.amount,hit.beast,hit.finisher),hit.heavy);
             };
             if (hit.beast==='hawk') {
               playThunderBarrage();
               vfx.spawnSpiritBasicAttack(from,to,'hawk',hit.heavy || hit.finisher,hit.chain,resolve);
             } else {
-              playSlash();
+              if(hit.beast==='flame') playAttack();
+              else playSlash();
               vfx.spawnSpiritBasicAttack(from,to,hit.beast,hit.heavy || hit.finisher,hit.chain,resolve);
             }
           } else if (hit.state==='slash') {
@@ -101,7 +102,7 @@ export function createHeroAttack({playerRig,vfx,skills}) {
         beast,
         chain,
         barrage: upgraded || heavy,
-        remaining: duration * (beast ? 0.24 : melee ? 0.45 : 0.31)
+        remaining: beast==='flame' ? .12 : duration * (beast ? 0.24 : melee ? 0.45 : 0.31)
       };
       chain=(chain+1)%3;
       gap=0;

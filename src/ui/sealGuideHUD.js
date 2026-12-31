@@ -194,7 +194,7 @@ export function createSealGuideHUD(hud, campaign, bindings) {
         message = channel.castingBeastArt
           ? '✦ ' + channel.name + ' · ' + channel.hits + '/' + channel.total + ' đòn · Linh Thú còn ' + channel.left.toFixed(1) + 's'
           : channel.form
-            ? channel.name + ' · Dạng Linh Thú · ' + channel.left.toFixed(1) + 's · Combo 3 đòn & Kết Ấn Độc Bản!'
+            ? channel.name + ' · ' + channel.left.toFixed(1) + 's · ' + list.map(art=>art.name).join(' / ')
             : channel.name + ' · ' + channel.hits + '/' + channel.total + ' đòn · ' + channel.left.toFixed(1) + 's';
       } else if (tier && combat.canCast) {
         const sign = SEAL_META[tier - 1].sign;

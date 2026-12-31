@@ -38,12 +38,14 @@ export function createAbyssOverlord(parent) {
     const blade = joint(elbow, 'abyss-blade', 0, -.56, .179);
 
     armor(shoulder, material, g => bloodShoulder(g, side));
-    smoothMesh(blade,material,b=>bloodWeapon(b,side),side<0 ? 'crescent-scythe' : 'thorn-saber');
-    if(side<0) edgeTrail=createSwordTrail(parent,blade,-.19,-1.01);
+    smoothMesh(blade,material,b=>bloodWeapon(b,side),side<0 ? 'crescent-scythe' : 'haft-grip');
+    if(side<0) edgeTrail=createSwordTrail(parent,blade,-.32,-1.4);
     arms.push({ shoulder, elbow, blade, side });
   }
 
   const wield=createBloodArms(body,material,arms);
+
+  wield(0,0,{hit:0},0,0,0,false);
 
   // Long greaves and staggered feet keep the legs clear of the split robe.
   const legs = [];
@@ -125,20 +127,7 @@ export function createAbyssOverlord(parent) {
         wing.scale.setScalar(approach(wing.scale.x, 1 + .16 * rage + .12 * tf, 7, dt));
       }
 
-      for (const { shoulder, elbow, side } of arms) {
-        const lead = side === action.side;
-        const rightScythe = side === -1;
-        const lift = fallen || stunned
-          ? .42
-          : (rightScythe ? -.18 : -.22) + .05 * breath - windup * (lead ? .93 : .52) - action.hit * (lead ? .55 : .19) - (strike ? .15 : 0) - tf * .42 - (rightScythe ? 1.36*burst : .77*fold);
-        shoulder.rotation.x = approach(shoulder.rotation.x, lift, 12, dt);
-        shoulder.rotation.y = approach(shoulder.rotation.y, side * ((rightScythe ? .18 : -.065) + .42 * windup - action.hit * (lead ? .96 : .11) - .35 * tf+(rightScythe ? .62*fold-1.01*reap : .37*burst)), 12, dt);
-        shoulder.rotation.z = approach(shoulder.rotation.z, side * (.415 + .12 * rage + .28 * windup + .45 * tf), 11, dt);
-        elbow.rotation.x = approach(elbow.rotation.x, fallen ? -.15 : -(rightScythe ? .92 : .91) - .22 * windup + .52 * action.hit, 12, dt);
-        elbow.rotation.z = approach(elbow.rotation.z, side * (.1 + .2 * action.hit), 11, dt);
-      }
-
-      wield(windup,action,fold,burst,reap,fallen || stunned);
+      wield(time,windup,action,fold,burst,reap,fallen || stunned);
       edgeTrail(!fallen && !stunned && (burst>.28 || reap>.2 || action.hit>.31),dt,3);
       for (const { leg, side } of legs) {
         const basePitch = side < 0 ? -.29 + .05 * breath : .26 - .04 * breath;
