@@ -6,12 +6,13 @@ const THREAT_STARS = {
   frost: '★★★☆☆',
   oni: '★★★★☆',
   storm: '★★★★☆',
-  void: '★★★★★'
+  void: '★★★★★',
+  abyss: '★★★★★+'
 };
 
 /**
- * Non-blocking Anime / ZZZ-style Boss Encounter Splash Card.
- * Slashes cleanly across upper-middle for ~2.1s without pausing combat or inputs.
+ * Keep the title outside the centre of the entrance choreography.
+ * Clear it before the first telegraph.
  */
 export function createBossIntroCard(parentEl) {
   if (typeof document === 'undefined' || !parentEl) {
@@ -26,7 +27,7 @@ export function createBossIntroCard(parentEl) {
     <div class="boss-splash-inner">
       <div class="boss-splash-crest" data-splash-crest></div>
       <div class="boss-splash-copy">
-        <span class="boss-splash-kicker" data-splash-kicker>WARNING // BOSS ENCOUNTER</span>
+        <span class="boss-splash-kicker" data-splash-kicker>THỦ LĨNH</span>
         <strong class="boss-splash-name" data-splash-name></strong>
         <div class="boss-splash-sub">
           <span data-splash-title></span>
@@ -51,7 +52,7 @@ export function createBossIntroCard(parentEl) {
       const crest = heraldry[stage.id] || heraldry.oni;
       root.style.setProperty('--realm', crest.tint);
       crestEl.innerHTML = sealIcon(stage.id);
-      kickerEl.textContent = `WARNING // ${stage.area.toUpperCase()} · ${stage.hp} HP`;
+      kickerEl.textContent = `${stage.area.toUpperCase()} · ${stage.hp} HP`;
       nameEl.textContent = stage.boss.toUpperCase();
       titleEl.textContent = crest.title;
       starsEl.textContent = THREAT_STARS[stage.id] || '★★★☆☆';
@@ -63,7 +64,7 @@ export function createBossIntroCard(parentEl) {
 
       hideTimer = setTimeout(() => {
         root.classList.remove('active');
-      }, 2150);
+      }, 1560);
     },
     hide() {
       clearTimeout(hideTimer);

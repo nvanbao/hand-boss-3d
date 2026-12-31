@@ -1,6 +1,6 @@
 // One smooth batch for the head and one per side for the three feather fans.
 // The material uses negative energy values for hair, feathers and mask pieces.
-const STEEL=0x797287, INK=0x170e25, SILVER=0xe3dfed, BONE=0xffddc3;
+const STEEL=0x797287, INK=0x170e25, SILVER=0xe3dfed, BONE=0x6c4e6a;
 const PI=Math.PI;
 
 function curve(b,points,widths,color,light=0,steps=10){
@@ -20,10 +20,19 @@ export function sovereignHead(b){
   },0xd29696,-7);
   for(const s of [-1,1]){
     b.patch(10,4,(u,v)=>[
-      s*(.038+.149*u),.016+.048*u+.036*(2*v-1)*Math.sin(PI*u),
-      .339-.096*u*u+.01*Math.sin(PI*u)
+      s*(.024+.171*u),.015+.064*u+.045*(2*v-1)*Math.sin(PI*u),
+      .373-.075*u*u+.014*Math.sin(PI*u)
     ],INK);
-    b.orb(s*.105,.037,.34,.027,.022,.013,0xff1e3b,1,10,6);
+    b.patch(14,4,(u,v)=>[s*(.049+.127*u),.017+.059*u+.021*(2*v-1)*Math.sin(PI*u),
+      .395-.069*u*u],0xff1e3b,1);
+    b.orb(s*.103,.042,.39,.009,.021,.006,INK);
+    // Carved cheek ridges sweep down to a pair of silver tusks.
+    curve(b,[[s*.247,.071,.303],[s*.19,-.062,.363],[s*.074,-.142,.4]],
+      [.006,.021,.003],0xb59884);
+    curve(b,[[s*.138,-.098,.381],[s*.126,-.184,.39],[s*.073,-.256,.351]],
+      [.024,.018,.001],SILVER);
+    curve(b,[[s*.302,.177,.274],[s*.21,.134,.341],[s*.087,.071,.402]],
+      [.002,.023,.004],0x931932,.69);
     curve(b,[[s*.036,.063,.36],[s*.119,.098,.327],[s*.201,.121,.25]],
       [.004,.016,.002],INK);
     curve(b,[[0,-.158,.335],[s*.048,-.156,.328],[s*.079,-.139,.312]],
@@ -63,8 +72,8 @@ export function sovereignHead(b){
     const mask=(i,points)=>{
       const [a,c,d]=points;
       b.patch(4,4,(u,v)=>a.map((value,j)=>
-        (value*(1-u)+c[j]*u)*(1-v)+d[j]*v+(j===2 ? .013*Math.sin(u*PI)*(1-v):0)),
-        i%2 ? BONE : 0xd9c6bf,s<0 ? -9 : -10-i);
+        (value*(1-u)+c[j]*u)*(1-v)+d[j]*v+(j===2 ? .044*Math.sin(u*PI)*(1-v):0)),
+        i%2 ? BONE : 0x31243f,s<0 ? -9 : -10-i);
     };
     const p=(x,y,z)=>[x*s,y,z];
     const bridge=p(.004,.112,.401), temple=p(.224,.121,.306), cheek=p(.195,-.069,.319);
@@ -83,7 +92,7 @@ export function sovereignHead(b){
 export function sovereignWings(b,s){
   // Each course has a different shoulder, carpal point, sweep and fold.
   for(let row=0;row<3;row++){
-    const y=[1.238,.367,-.512][row];
+    const y=[1.31,.37,-.522][row];
     const spread=[1.613,2.206,1.784][row];
     const drop=[.89,.76,1.14][row];
     const z=-.15-.104*row;
@@ -99,7 +108,7 @@ export function sovereignWings(b,s){
         const edge=(u-.5)*width;
         return [
           s*(ox+dx*v-edge*dy+.113*Math.sin(PI*v)),
-          oy+dy*v+edge*dx+.146*Math.sin(PI*v)+layer*.084,
+          oy+dy*v+edge*dx+.214*Math.sin(PI*v)+layer*.084-.22*v*v*row,
           z-.345*v+layer*.116+f*.181+.051*Math.sin(PI*u)-.056*Math.sin(PI*v)
         ];
       },i%2 ? 0x38243f : 0x271828,tag);

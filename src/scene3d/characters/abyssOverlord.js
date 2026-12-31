@@ -1,3 +1,4 @@
+import { createSwordTrail } from './swordTrail.js';
 import { sovereignHead, sovereignWings } from './bloodSovereign.js';
 import { armor, ENERGY, joint } from './armorGeometry.js';
 import { createAbyssPlateMaterial } from './abyssPlateMaterial.js';
@@ -29,6 +30,7 @@ export function createAbyssOverlord(parent) {
 
   // The scythe pivots in the fist. The opposite blade is fixed to its gauntlet.
   const arms = [];
+  let edgeTrail;
   for (const side of [-1, 1]) {
     const shoulder = joint(body, 'abyss-arm', side * .653, .57, .04);
     const elbow = joint(shoulder, 'abyss-elbow', side * .1, -.517, .04);
@@ -39,7 +41,10 @@ export function createAbyssOverlord(parent) {
       bloodGauntlet(g, side);
       if (side>0) thornBlade(g,blade.position);
     });
-    if (side<0) armor(blade, material, crescentScythe);
+    if (side<0) {
+      armor(blade, material, crescentScythe);
+      edgeTrail=createSwordTrail(parent,blade,-.19,-1.01);
+    }
     arms.push({ shoulder, elbow, blade, side });
   }
 
@@ -88,7 +93,7 @@ export function createAbyssOverlord(parent) {
   }
 
   return {
-    root,
+    root, resetTrail:()=>edgeTrail(false,1),
     head,
     core,
     material,
@@ -100,23 +105,25 @@ export function createAbyssOverlord(parent) {
       const breath = Math.sin(time * (2.3 + rage * 1.2));
       const sway = Math.cos(time * 1.4);
       const tf = action.transform || 0;
+      const fold=action.intro?.fold || 0, burst=action.intro?.impact || 0;
+      const reap=action.intro?.swing || 0;
       // Fold the wings around the body before rising into the second phase.
       const cocoon = tf > 0 ? Math.sin(Math.min(1, tf * 2.0) * Math.PI) * (tf < 0.5 ? 1 : 0) : 0;
       const hover = fallen ? -.44 : .16 + .08 * breath + .24 * rage + .14 * windup + .36 * tf;
 
       body.position.y = approach(body.position.y, 1.56 + hover, 8, dt);
-      body.rotation.x = approach(body.rotation.x, fallen ? 1.12 : stunned ? .44 : strike ? .32 : .08 - .2 * windup + .03 * breath - .18 * tf, 10, dt);
+      body.rotation.x = approach(body.rotation.x, fallen ? 1.12 : stunned ? .44 : strike ? .32 : .08 - .2 * windup + .03 * breath - .18 * tf + .28*fold, 10, dt);
       body.rotation.y = approach(body.rotation.y, .12 * sway + action.hit * action.side * .42, 10, dt);
       body.rotation.z = approach(body.rotation.z, stunned ? .18 * Math.sin(time * 9) : .035 * sway, 9, dt);
 
-      head.rotation.x = approach(head.rotation.x, fallen || stunned ? .54 : .05 + .18 * windup - .16 * rage - .22 * tf, 10, dt);
+      head.rotation.x = approach(head.rotation.x, fallen || stunned ? .54 : .05 + .18 * windup - .16 * rage - .22 * tf + .43*fold - .14*burst, 10, dt);
       head.rotation.y = approach(head.rotation.y, -.1 * sway + Math.sin(time * 1.1) * .1, 9, dt);
 
       for (const { wing, side } of wings) {
         const beat = Math.sin(time * (2.4 + rage * 1.6) + side * .18);
         const sweepY = fallen ? -.56 : cocoon > 0.1 ? -.62 * cocoon : .21 + .148 * beat + .36 * windup + .26 * rage + .28 * tf - .36 * action.hit;
-        wing.rotation.y = approach(wing.rotation.y, side * sweepY, 10, dt);
-        wing.rotation.z = approach(wing.rotation.z, side * (.04 + .12 * beat + .18 * rage + .22 * tf), 10, dt);
+        wing.rotation.y = approach(wing.rotation.y, side * (sweepY-1.51*fold+.36*burst), 15, dt);
+        wing.rotation.z = approach(wing.rotation.z, side * (.04 + .12 * beat + .18 * rage + .22 * tf+.22*burst), 10, dt);
         wing.rotation.x = approach(wing.rotation.x, -.08 + .08 * beat + .14 * windup, 9, dt);
         wing.scale.setScalar(approach(wing.scale.x, 1 + .16 * rage + .12 * tf, 7, dt));
       }
@@ -126,19 +133,20 @@ export function createAbyssOverlord(parent) {
         const rightScythe = side === -1;
         if (rightScythe) {
           blade.rotation.x = approach(blade.rotation.x, .719 + .77*windup + 1.1*action.hit, 15, dt);
-          blade.rotation.z = approach(blade.rotation.z, .156 + .32*tf - 1.23*action.hit, 14, dt);
+          blade.rotation.z = approach(blade.rotation.z, .156 + .32*tf - 1.23*action.hit+.91*fold-1.55*reap, 14, dt);
           blade.rotation.y = approach(blade.rotation.y, -.106 + .68*windup - .87*action.hit, 14, dt);
         }
         const lift = fallen || stunned
           ? .42
-          : (rightScythe ? -.18 : -.34) + .05 * breath - windup * (lead ? 1.8 : 1.05) - action.hit * (lead ? 1.25 : .55) - (strike ? .28 : 0) - tf * .42;
+          : (rightScythe ? -.18 : -.34) + .05 * breath - windup * (lead ? 1.8 : 1.05) - action.hit * (lead ? 1.25 : .55) - (strike ? .28 : 0) - tf * .42 - (rightScythe ? 1.36*burst : .77*fold);
         shoulder.rotation.x = approach(shoulder.rotation.x, lift, 12, dt);
-        shoulder.rotation.y = approach(shoulder.rotation.y, side * (.18 + .42 * windup - action.hit * (lead ? .96 : .46) - .35 * tf), 12, dt);
+        shoulder.rotation.y = approach(shoulder.rotation.y, side * (.18 + .42 * windup - action.hit * (lead ? .96 : .46) - .35 * tf+(rightScythe ? .62*fold-1.01*reap : .37*burst)), 12, dt);
         shoulder.rotation.z = approach(shoulder.rotation.z, side * (.415 + .12 * rage + .28 * windup + .45 * tf), 11, dt);
         elbow.rotation.x = approach(elbow.rotation.x, fallen ? -.15 : -(rightScythe ? .5 : .68) - .22 * windup + .52 * action.hit, 12, dt);
         elbow.rotation.z = approach(elbow.rotation.z, side * (.1 + .2 * action.hit), 11, dt);
       }
 
+      edgeTrail(!fallen && !stunned && (burst>.28 || reap>.2 || action.hit>.31),dt,3);
       for (const { leg, side } of legs) {
         const basePitch = side < 0 ? -.29 + .05 * breath : .26 - .04 * breath;
         leg.rotation.x = approach(leg.rotation.x, fallen ? -.45 : basePitch - .1 * rage, 8, dt);

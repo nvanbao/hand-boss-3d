@@ -121,13 +121,17 @@ export function createSpiritArts({playerRig,vfx,hud,cameraFX,aiDirector,rageSyst
       }
     }
 
-    if (hit && target && !launched && remaining<=.22) {
+    const fireForm=cast.hero==='flame' && cast.tier===3;
+    if (hit && target && !launched && remaining<=(fireForm ? .065 : .22)) {
       launched=true;
       if (meleeHero) playSlash();
       else if (index===0 || final) playThunderBarrage();
       if(cast.tier<3) playerRig.setState(meleeHero ? 'slash' : 'attack',.38,index%3);
-      const origin=cast.tier===3 ? vfx.spirits.origin() : playerRig.getAnchor(meleeHero ? 'front' : 'muzzle');
-      if (meleeHero && cast.tier!==2) {
+      const step=final ? 2 : index%3;
+      const origin=cast.tier===3 ? vfx.spirits.origin(fireForm ? step : undefined) : playerRig.getAnchor(meleeHero ? 'front' : 'muzzle');
+      if(fireForm){
+        vfx.spawnBeastArtHit?.(origin,target,'flame',step+1,index,final);
+      } else if (meleeHero && cast.tier!==2) {
         vfx.spawnSlashArc(origin,target,index%2 ? -2.4 : .52);
         if(final && cast.tier===3) vfx.spawnSlashArc(origin,target,-2.42);
       } else {

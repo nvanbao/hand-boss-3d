@@ -94,7 +94,9 @@ export function createAbyssPlateMaterial() {
         if(vEnergy < -8.5){
           if(vEnergy< -9.5 && phase>.59+.021*(-vEnergy-10.)) discard;
           col=vPaint*(.42+.56*key);
-          col+=vec3(.22,.14,.09)*rim;
+          float seam=min(min(vUv.x,1.-vUv.x),vUv.y);
+          float etch=1.-smoothstep(.0,.028+fwidth(seam),seam);
+          col+=vec3(.38,.19,.13)*rim+vec3(.48,.12,.065)*etch;
         }else if(vEnergy< -7.5){
           float strand=sin(vUv.x*29.+vUv.y*5.);
           col=vPaint*(.38+.51*key+.065*strand)*(.69+.31*sin(vUv.x*3.14159));
@@ -105,7 +107,9 @@ export function createAbyssPlateMaterial() {
           float quill=1.-smoothstep(.0,.064,edge);
           float barb=sin(49.*vUv.y-6.*edge);
           col=vPaint*(.44+key+.16*barb+.72*quill);
-          col+=vec3(.42,.009,.044)*pow(vUv.y,3.)*(.46+phase);
+          float veins=pow(max(0.,cos(24.*vUv.y-4.*edge-uTime*2.6)),8.);
+          col+=vec3(.54,.009,.044)*pow(vUv.y,3.)*(.37+phase+.38*veins);
+          col+=vec3(.41,.014,.036)*quill*(.4+phase);
           col+=vec3(.31,.012,.042)*smoothstep(.87,1.,edge)*vUv.y;
         } else {
           // Brushed blackened Damascus steel + antique bronze trim + micro forge pitting.

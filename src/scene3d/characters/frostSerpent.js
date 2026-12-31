@@ -175,6 +175,7 @@ export function createFrostSerpent(parent){
       crest.scale.setScalar(.12+rage*(.88+.14*windup));
     },
     update({time,dt=0.05,windup,rage,stunned,fallen,action}){
+      const dive=action.intro?.impact || 0, flare=action.intro?.swing || 0;
       const hit=action.hit, down=Number(fallen), phase=time*2.89;
       const sway=Math.sin(time*1.19);
       // Living figure-8 aerial drift + slow majestic sky-roar surge during idle flight
@@ -191,8 +192,8 @@ export function createFrostSerpent(parent){
       chest.rotation.z=approach(chest.rotation.z,-.062*sway-bank*.65,9,dt);
       neck(phase+.49,head);
       tail(phase);
-      flap(phase,Math.max(windup,roarPulse*1.4),hit,rage,down,dt);
-      face(phase,rage,Math.max(windup,roarPulse*1.8),hit);
+      flap(phase,Math.max(windup,roarPulse*1.4,flare),Math.max(hit,dive),rage,down,dt);
+      face(phase,rage,Math.max(windup,roarPulse*1.8,flare),Math.max(hit,dive));
       head.rotation.x=approach(head.rotation.x,.166+.22*hit-.28*windup-roarPulse*.32+(stunned ? .35 : 0),11,dt);
       head.rotation.y=approach(head.rotation.y,-.061*sway-.12*action.side*windup,10,dt);
       head.rotation.z=approach(head.rotation.z,.056*sway,10,dt);
