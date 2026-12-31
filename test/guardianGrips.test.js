@@ -38,6 +38,32 @@ test('the sword stays in the fist and the fire seed clears the open palm through
   }
 });
 
+test('the guard points up and out, with the wrist behind the knuckles during a cut', () => {
+  const scene = new THREE.Scene();
+  const flame = createFlameQilin(scene);
+  const blood = createAbyssOverlord(scene);
+  const hands = blood.root.getObjectsByProperty('name', 'abyss-blade');
+  function check(hand, side, guarding) {
+    const forearm = world(hand).sub(world(hand.parent)).normalize();
+    const blade = new THREE.Vector3(0, 1, 0).transformDirection(hand.matrixWorld);
+    const knuckles = new THREE.Vector3(0, 0, 1).transformDirection(hand.matrixWorld);
+    assert.ok(knuckles.dot(forearm) > .65, 'wrist folds back');
+    if (guarding) {
+      assert.ok(blade.y > .52 && side * blade.x > .04, 'blade must clear the face and point up');
+      assert.ok(Math.abs(blade.dot(forearm)) < .5, 'neutral grip should cross the forearm');
+    }
+  }
+
+  for (let i = 0; i < 120; i++) {
+    const time = i / 30;
+    const hit = i < 60 ? 0 : Math.sin((i - 60) * Math.PI / 60);
+    flame.pose(time, hit, false, 1, 1, 'combo0', (i - 90) / 60);
+    blood.update({ time, dt: 1/30, rage: 0, windup: 0, strike: hit > 0, action: { side: 1, hit } });
+    check(flame.strikes[0], -1, !hit);
+    hands.forEach((hand, index) => check(hand, index ? 1 : -1, !hit && i > 15));
+  }
+});
+
 test('blood weapons track their respective gauntlets and clear the mask on either lead', () => {
   const rig = createAbyssOverlord(new THREE.Scene());
   const bracers = rig.root.getObjectByName('blood-vambraces');
