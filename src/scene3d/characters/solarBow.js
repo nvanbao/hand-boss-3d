@@ -1,3 +1,4 @@
+import { createBlackFire } from '../blackFire.js';
 import * as THREE from 'three';
 import { joint } from './armorGeometry.js';
 import { smoothMesh } from './smoothGeometry.js';
@@ -71,6 +72,9 @@ export function createSolarBow(arms,material){
     }
   },'sun-arrow');
   joint(grip.hand,'arrow-rest',0,.21,.074);
+  const shroud=createBlackFire(arrow,'blackfire-draw');
+  shroud.position.set(2.46,0,0);
+  shroud.rotation.z=Math.PI/2;
   const nock=joint(grip.hand,'bow-nock');
   const strings=[-1,1].map(s=>{
     const cord=smoothMesh(grip.hand,material,b=>line(b,[[0,0,0],[0,1,0]],.009,gold,.93,3),'bowstring');
@@ -80,23 +84,30 @@ export function createSolarBow(arms,material){
   const up=new THREE.Vector3(0,1,0), delta=new THREE.Vector3();
   const position=new THREE.Vector3(), rotation=new THREE.Quaternion(), angle=new THREE.Euler();
   return (time,force,phase,mode)=>{
-    const heavy=mode==='combo2'||mode==='art3';
+    const darkShot=mode==='blackfire'||mode==='art3';
+    const heavy=mode==='combo2'||darkShot;
     const raised=mode==='combo1'||mode==='art2';
-    const release=THREE.MathUtils.smoothstep(phase,-.12,.08);
-    const loose=force*release;
+    const release=THREE.MathUtils.smoothstep(phase,-.045,.14);
+    const loose=release*THREE.MathUtils.smoothstep(force,.06,.59);
     // Aim with the shoulder open and the nock beside the cheek. The draw
     // hand follows through behind the jaw as the string springs forward.
-    const drawLength=1.91+.265*force;
+    const drawLength=1.35+.825*force;
     const length=drawLength+(.55-drawLength)*loose;
     const lift=raised ? .18 : heavy ? .06 : .015;
     // Cant the top limb out so the taut string clears the mask.
     angle.set(.22+.055*force,-.125-.048*force,-.12+.013*Math.sin(2*time)+(.084+lift)*force);
     rotation.setFromEuler(angle);
-    position.set(1.57+.08*force,.597+(.362+lift)*force,.78+.04*force);
+    position.set(1.18+.47*force,.32+(.639+lift)*force,.8+.02*force);
     aim[1](position,poles[1],rotation,fist);
     nock.position.set(-length,.21,.074);
     arrow.position.copy(nock.position);
-    arrow.visible=release<.64 || force<.18;
+    arrow.visible=phase<0 || force<.07;
+    shroud.visible=darkShot && force>.08 && arrow.visible;
+    if(shroud.visible){
+      const width=.23+.47*force;
+      shroud.scale.set(width,.42+1.57*force,width);
+      shroud.material.uniforms.clock.value=time;
+    }
     for(const cord of strings){
       delta.subVectors(nock.position,cord.position);
       cord.scale.y=delta.length();
@@ -104,7 +115,7 @@ export function createSolarBow(arms,material){
     }
     // Release the string and leave the drawing hand by the cheek.
     delta.copy(nock.position);
-    delta.x=-drawLength-.16*loose;
+    delta.x=-drawLength-.22*loose;
     delta.z+=.058*loose;
     position.add(delta.applyQuaternion(rotation));
     poles[0].y=-.27+.42*force;

@@ -5,6 +5,9 @@
  * - Transformed Beast Ultimate specs (DOUBLE_OPEN_PALM while in beast form)
  */
 
+// Release time of a regular transformed attack, shared by damage and pose.
+export const BEAST_RELEASE = {fox:.13,hawk:.12,flame:.21};
+
 export const BEAST_COMBO = {
   fox: [
     {
@@ -104,13 +107,31 @@ export const BEAST_ARTS = {
       hits:[[.32,154],[.84,214]] },
     { name:'Vũ Tiễn', fx:'Phá giáp · 3 loạt × 5 tên', duration:1.82,
       hits:[[.32,195],[.87,215],[1.48,265]] },
-    { name:'Phá Nhật', fx:'3 loạt · Nổ lớn · +30s', duration:2.36,
+    { name:'Phá Nhật', fx:'3 loạt · Hắc viêm · +30s', duration:2.36,
       hits:[[.4,248],[1,278],[1.98,558]] }
   ]
 };
 for (const list of Object.values(BEAST_ARTS)) {
   list.forEach((art,i)=>Object.assign(art,{tier:i+1,mode:'art'+(i+1),extendSec:i===2 ? 30 : 0}));
 }
+
+// One manual follow-up per transformation. A full rage bar keeps its
+// normal III action and leaves the follow-up available after spending.
+export const AWAKENING_SKILLS = {
+  fox: {
+    name:'Nguyệt Săn', fx:'Miễn phí · Vồ 2 lần, hút 16 HP',
+    tier:3, mode:'hunt', duration:1.38, drain:8, hits:[[.46,142],[1.05,186]]
+  },
+  hawk: {
+    name:'Lôi Dực', fx:'Miễn phí · Bổ nhào, hoàn 40 nộ',
+    tier:3, mode:'dive', duration:1.25, refund:40, hits:[[.46,104],[.89,208]]
+  },
+  flame: {
+    name:'Amaterasu', fx:'Miễn phí · Hắc viêm thiêu đốt',
+    tier:3, mode:'blackfire', duration:1.88, burnFrom:1,
+    hits:[[.62,205],[.96,52],[1.3,52],[1.64,52]]
+  }
+};
 
 export const BEAST_ULTIMATE = {
   fox: {

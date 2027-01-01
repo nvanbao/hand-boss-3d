@@ -2,7 +2,7 @@ import { createScoutHunt, reach, pickupRange } from './scoutHunt.js';
 import { createHeroAttack } from './heroAttack.js';
 import { playTelegraph, playUltimateBeam } from '../audio/skillSFX.js';
 
-export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,beginBoss,collect,onHit}) {
+export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,beginBoss,collect,onHit,castUltimate}) {
   const patrol = createScoutHunt();
   const weapon=createHeroAttack({playerRig,vfx,skills});
   let stage,hero,active=false,ultCd;
@@ -45,7 +45,7 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
         hud.showBanner('Đợt 1/'+stage.count+(hero.id==='hawk' ? ' · Giữ đánh để bắn nỏ' : ' · Giữ đánh để áp sát'),'parry',2200);
       }
     },
-    update(dt,pose,gesture,slash,equipped,beast=null,onBeastStrike) {
+    update(dt,pose,gesture,slash,equipped,beast=null,onBeastStrike,casting=false) {
       const event = patrol.update(dt,pose);
       if (event?.item) {
         collect(event.item);
@@ -89,7 +89,7 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
         if (targetBeforeHit === patrol.position && !patrol.drop) {
           weapon.update(dt,{
             hero,target:targetBeforeHit,anchor:()=>scout.anchor(),range:()=>patrol.distance(pose),
-            reach,active:gesture,heavy:slash,equipped,beast,onBeastStrike,
+            reach,active:gesture,heavy:slash,equipped,beast,onBeastStrike,casting,
             valid:()=>active && !patrol.drop && patrol.position===targetBeforeHit,
             impact:amount=>hit(amount)
           });
@@ -98,10 +98,13 @@ export function createHuntEncounter({scout,playerRig,vfx,hud,skills,show,hurt,be
             playerRig.setState('ultimate',.65);
             playUltimateBeam();
             if(beast){
-              onBeastStrike?.(1.2,2,'art3');
-              vfx.spawnBeastArtHit(vfx.spirits.origin(),target,beast,3,2,true);
-            } else vfx.spawnUltimateLaser(from,target);
-            hit(beast ? 350 : 260);
+              castUltimate(3,'Tuyệt kỹ linh thú',350,amount=>{
+                if(active && patrol.position===targetBeforeHit) hit(amount);
+              });
+            }else{
+              vfx.spawnUltimateLaser(from,target);
+              hit(260);
+            }
           }
         }
       }

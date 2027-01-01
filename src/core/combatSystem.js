@@ -98,6 +98,7 @@ export function createCombatSystem({
   const loot = createHuntLoot();
   const hunt = createHuntEncounter({
     scout,playerRig,vfx,hud,skills,show:showWorldDamage,
+    castUltimate:(...args)=>spirit.ultimate(...args),
     collect(item) {
       playerHp = loot.collect(item,playerHp,playerMaxHp);
       hud.setLoot?.(loot.label);
@@ -319,12 +320,12 @@ export function createCombatSystem({
         (spirit.transformed
           ? arts[heroId]?.[2]?.name
           : variant === 'ultimate'
-            ? (heroId === 'flame' ? 'THÁI DƯƠNG HỎA LÂN' : heroId === 'fox' ? 'CỬU VĨ NGUYỆT PHÁ' : 'THIÊN LÔI PHÁN QUYẾT')
+            ? (heroId === 'flame' ? 'HẮC VIÊM PHÁ NHẬT' : heroId === 'fox' ? 'CỬU VĨ NGUYỆT PHÁ' : 'THIÊN LÔI PHÁN QUYẾT')
             : variant === 'parry'
               ? 'PHẢN SÁT CHÍ MẠNG'
               : (heroId === 'flame' ? 'LIỆT DIỄM PHÁ THIÊN' : heroId === 'fox' ? 'TUYỆT TRẢM HỒ ẢNH' : 'TUYỆT TIỄN LÔI ƯNG'));
       const subtitle = spirit.transformed
-        ? (heroId === 'flame' ? 'KẾT LIỄU · HỎA LÂN THỨC TỈNH' : heroId === 'fox' ? 'KẾT LIỄU · THIÊN HỒ THỨC TỈNH' : 'KẾT LIỄU · THIÊN ƯNG THỨC TỈNH')
+        ? (heroId === 'flame' ? 'KẾT LIỄU · SUSANOO THỨC TỈNH' : heroId === 'fox' ? 'KẾT LIỄU · THIÊN HỒ THỨC TỈNH' : 'KẾT LIỄU · THIÊN ƯNG THỨC TỈNH')
         : variant === 'ultimate'
           ? 'KẾT LIỄU · TUYỆT CHIÊU TỐI THƯỢNG'
           : 'KẾT LIỄU · HẠ GỤC THỦ LĨNH';
@@ -711,7 +712,7 @@ export function createCombatSystem({
         if(casting) slashedThisFrame=false;
 
         if (hunt.active) {
-          const stats = hunt.update(simDt,movement.pose,active,slashedThisFrame,equipped,spirit.beast,spirit.strike);
+          const stats = hunt.update(simDt,movement.pose,active,slashedThisFrame,equipped,spirit.beast,spirit.strike,casting);
           playerRig.update(simDt);
           vfx.update(simDt);
           const beatPhaseHunt = beatClock % 0.62;
@@ -815,7 +816,7 @@ export function createCombatSystem({
         weapon.update(simDt,{
           hero,target:bossRig.group,anchor:()=>bossRig.getAnchor('chest'),
           range:bossDistance,reach:bossReach,active,heavy:slashedThisFrame,equipped,
-          beast:spirit.beast,onBeastStrike:spirit.strike,
+          beast:spirit.beast,onBeastStrike:spirit.strike,casting,
           valid:()=>matchState==='PLAYING' && !hunt.active && !beamClash.isActive(),
           impact(amount,heavy) {
             if (heavy && aiDirector?.breakShield()) {
@@ -867,18 +868,17 @@ export function createCombatSystem({
 
           const beastUlt = spirit.beast ? BEAST_ULTIMATE[spirit.beast] : null;
           if (beastUlt) {
-            spirit.strike(1.25, 2, 'art3');
+            const meteor = equipped.ultimate.id === 'meteor_storm';
+            const banner=meteor ? beastUlt.meteorBanner : beastUlt.beamBanner;
+            const name=banner.replace(/^[^\s]+\s/, '');
             hud.triggerSkillCutIn?.({
               heroId: spirit.beast,
               tier: 3,
-              skillName: equipped.ultimate.id === 'meteor_storm' ? beastUlt.meteorBanner.replace(/^[^\s]+\s/, '') : beastUlt.beamBanner.replace(/^[^\s]+\s/, '')
+              skillName: name
             });
-            const meteor = equipped.ultimate.id === 'meteor_storm';
-            playClashBurst();
-            hud.showBanner(meteor ? beastUlt.meteorBanner : beastUlt.beamBanner,'ultimate',1050);
-            vfx.spawnBeastArtHit(spirit.origin,bossRig.getAnchor('chest'),spirit.beast,meteor ? 3 : 2,2,true);
-            cameraFX.triggerShake(.5,.36);
-            damageBoss(meteor ? beastUlt.meteorDmg : beastUlt.beamDmg,'ultimate');
+            hud.showBanner(banner,'ultimate',1050);
+            spirit.ultimate(meteor ? 3 : 2,name,meteor ? beastUlt.meteorDmg : beastUlt.beamDmg,
+              amount=>damageBoss(amount,'ultimate'));
           } else if (equipped.ultimate.id === 'meteor_storm') {
             playMeteorStorm();
             hud.showBanner('☄️ METEOR STORM!', 'ultimate', 1050);

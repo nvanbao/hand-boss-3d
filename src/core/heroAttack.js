@@ -1,5 +1,5 @@
 import { playAttack, playSlash, playThunderBarrage } from '../audio/skillSFX.js';
-import { getBeastComboStep } from './beastMoveset.js';
+import { BEAST_RELEASE, getBeastComboStep } from './beastMoveset.js';
 
 export const bossReach=3.65;
 
@@ -24,11 +24,12 @@ export function createHeroAttack({playerRig,vfx,skills}) {
   return {
     reset,
     get cooldown(){ return cooldown; },
-    update(dt,{hero,target,anchor,range,reach,active,heavy,equipped,valid,impact,beast=null,onBeastStrike}) {
+    update(dt,{hero,target,anchor,range,reach,active,heavy,equipped,valid,impact,beast=null,onBeastStrike,casting=false}) {
       cooldown=Math.max(0,cooldown-dt);
       gap+=dt;
       if (gap>1.05) chain=0;
       const effectiveReach = hero.id==='flame' ? reach + .85 : reach;
+      if (casting) { pending=null; return; }
       if (pending) {
         const hit=pending;
         if (hit.target!==target || hit.beast!==beast || !valid() || (!hit.beast && playerRig.state!==hit.state) ||
@@ -53,7 +54,7 @@ export function createHeroAttack({playerRig,vfx,skills}) {
             }
           } else if (hit.state==='slash') {
             if (range()<=hit.reach) {
-              vfx.spawnBladeContact(to,hit.heavy || hit.finisher);
+              vfx.spawnBladeContact(to,hit.heavy || hit.finisher,hero.id,hit.chain,playerRig.getAnchor?.('front'));
               impact(hit.amount,hit.heavy);
             }
           } else {
@@ -61,6 +62,7 @@ export function createHeroAttack({playerRig,vfx,skills}) {
             const resolve=()=>{
               if (hit.generation===generation && valid()) impact(skills.shot(to,hit.amount),hit.heavy);
             };
+            vfx.spawnMuzzleFlash?.(from,to,hit.chain);
             if (hit.barrage) {
               playThunderBarrage();
               vfx.spawnThunderBarrage(from,to,resolve);
@@ -102,7 +104,7 @@ export function createHeroAttack({playerRig,vfx,skills}) {
         beast,
         chain,
         barrage: upgraded || heavy,
-        remaining: beast==='flame' ? .12 : duration * (beast ? 0.24 : melee ? 0.45 : 0.31)
+        remaining: beast ? BEAST_RELEASE[beast] : duration * (melee ? .45 : .38)
       };
       chain=(chain+1)%3;
       gap=0;

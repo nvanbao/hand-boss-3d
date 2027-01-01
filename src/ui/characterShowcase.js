@@ -1,4 +1,4 @@
-import { BEAST_ARTS } from '../core/beastMoveset.js';
+import { AWAKENING_SKILLS, BEAST_ARTS } from '../core/beastMoveset.js';
 import { createArtViewer } from './awakeningArt.js';
 import '../styles/showcase.css';
 import '../styles/hunt.css';
@@ -225,7 +225,7 @@ export function createCharacterShowcase(el, { playerRig, bossRig, cameraFX, camp
     number.textContent='Nộ III · '+arts[hero][2].duration+' giây';
     name.textContent=arts[hero][2].name;
     el.querySelector('[data-lore]').textContent=BEAST_ARTS[hero].map((art,i)=>
-      ['I','II','III'][i]+' · '+art.name+' ('+art.hits.length+' đòn)').join('   /   ');
+      ['I','II','III'][i]+' · '+art.name).join('  /  ')+'  ·  Ấn III miễn phí một lần sau khi hóa thân — '+AWAKENING_SKILLS[hero].name;
     action.textContent='Thử combo';
   };
   action.addEventListener('click', () => {

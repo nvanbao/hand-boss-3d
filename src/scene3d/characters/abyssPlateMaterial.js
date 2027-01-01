@@ -100,10 +100,12 @@ export function createAbyssPlateMaterial() {
           col=vec3(1.6,.89,.43);
         }else if(vEnergy < -8.5){
           if(vEnergy< -9.5 && phase>.59+.021*(-vEnergy-10.)) discard;
-          col=vPaint*(.42+.56*key);
+          float grain=hash21(floor(vLocalPos.xy*185.));
+          float patina=.044*grain*smoothstep(.002,.019,length(fwidth(vLocalPos)));
+          col=vPaint*(.52+.59*key-patina);
           float seam=min(min(vUv.x,1.-vUv.x),vUv.y);
           float etch=1.-smoothstep(.0,.028+fwidth(seam),seam);
-          col+=vec3(.38,.19,.13)*rim+vec3(.48,.12,.065)*etch;
+          col+=vec3(.22,.07,.09)*rim+vec3(.14,.028,.017)*etch;
         }else if(vEnergy< -7.5){
           float strand=sin(vUv.x*29.+vUv.y*5.);
           col=vPaint*(.38+.51*key+.065*strand)*(.69+.31*sin(vUv.x*3.14159));

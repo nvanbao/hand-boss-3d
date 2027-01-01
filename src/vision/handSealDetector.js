@@ -83,6 +83,7 @@ function classifyNarutoSeal(a, b) {
 
 export function createHandSealDetector() {
   let holdingSign = null;
+  let consumed = null;
   let heldMs = 0;
   let lastSeenAt = -SEAL_GRACE_MS;
   let lastTickAt = null;
@@ -92,6 +93,7 @@ export function createHandSealDetector() {
   function decay(nowMs, cdLeftMs) {
     const dt = lastTickAt == null ? 0 : Math.max(0, Math.min(80, nowMs - lastTickAt));
     lastTickAt = nowMs;
+    if (nowMs-lastSeenAt>SEAL_GRACE_MS) consumed=null;
     if (holdingSign && nowMs - lastSeenAt > SEAL_GRACE_MS) {
       heldMs = Math.max(0, heldMs - dt * 1.8);
       if (heldMs <= 0) holdingSign = null;
@@ -110,6 +112,7 @@ export function createHandSealDetector() {
 
   return {
     reset() {
+      consumed=null;
       holdingSign = null;
       heldMs = 0;
       lastSeenAt = -SEAL_GRACE_MS;
@@ -126,6 +129,12 @@ export function createHandSealDetector() {
       }
 
       const sign = classifyNarutoSeal(a, b);
+      // Holding the transformation sign through the intro must not
+      // trigger the free follow-up. Brief tracking gaps are tolerated.
+      if(sign && sign===consumed){
+        lastSeenAt=lastTickAt=nowMs;
+        return {active:true,sign,tier:SIGN_TIER[sign],progress:0,triggered:false,seq,cdSec:cdLeftMs/1000};
+      }
       if (!sign || cdLeftMs > 0) {
         if (cdLeftMs > 0) {
           holdingSign = null;
@@ -152,6 +161,7 @@ export function createHandSealDetector() {
       if (progress >= 1) {
         holdingSign = null;
         heldMs = 0;
+        consumed=sign;
         lastTriggerAt = nowMs;
         seq += 1;
         return { active: true, sign, tier, progress: 1, triggered: true, seq, cdSec: SEAL_COOLDOWN_MS / 1000 };

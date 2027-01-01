@@ -489,16 +489,19 @@ export function createSkyFox(scene) {
     root,
     source,
     strikes,
-    pose(t, hit, final, distance, lead = 0, mode = 'idle') {
+    pose(t, hit, final, distance, lead = 0, mode = 'idle', phase=0) {
+      const hunt=mode==='hunt';
+      const sweep=hit*Math.sin(phase*2.4);
       const breath = Math.sin(t * 2.6);
       const trot = Math.sin(t * 6.8);
       const isTailSpin = mode === 'combo1' || mode === 'art2';
       const isCataclysm = mode === 'combo2' || mode === 'art3';
-      const spinYaw = isTailSpin ? Math.sin(hit * Math.PI) * 1.45 : 0;
+      const spinYaw = isTailSpin ? 1.54*sweep : -.31*lead*sweep;
       const crouch = hit * (isCataclysm ? 0.64 : 0.26);
 
-      spine.position.z = Math.min(distance * 0.2, 1.35) * hit;
-      spine.position.y = 1.42 + breath * 0.045 + crouch;
+      spine.position.z = Math.min(distance*(hunt ? .48 : .2),hunt ? 2.1 : 1.35)*hit;
+      spine.position.x=hunt ? lead*.64*sweep : 0;
+      spine.position.y = 1.42 + breath * 0.045 + crouch+(hunt ? hit*.44 : 0)-.37*sweep;
       spine.rotation.x = (isCataclysm ? -0.24 : 0.12) * hit - 0.03 + breath * 0.025;
       spine.rotation.y = (1 - Math.min(1, t / 0.95)) * 1.4 + Math.sin(t * 1.9) * 0.06 + spinYaw;
       head.rotation.set(-0.04 + (isCataclysm ? -0.2 : 0.24) * hit + breath * 0.03, -0.1 * Math.sin(t * 2.1) - spinYaw * 0.35, 0.04 * Math.sin(t * 1.7));
@@ -516,7 +519,7 @@ export function createSkyFox(scene) {
         // Gentle flowing follow-through lag on outer fluffy plumes.
         tailTip.rotation.z = 0.14 * tipLag + (isTailSpin ? hit * 0.24 : 0);
         tailTip.rotation.x = 0.12 * tipCross + 0.18 * hit;
-        tailTip.rotation.y = 0.1 * tipLag;
+        tailTip.rotation.y = .1*tipLag+(isTailSpin ? .81*sweep : .14*lead*hit);
 
         tailMat.uniforms.uTime.value = t;
         tailMat.uniforms.uMotion.value = motionPower;
@@ -531,9 +534,9 @@ export function createSkyFox(scene) {
         if (paw && hit > 0.02) {
           // Leading forepaw raises shoulder & extends elbow into a slashing strike!
           upper.rotation.x = -0.18 - hit * (isCataclysm ? 1.38 : 1.18);
-          upper.rotation.z = side * 0.26 * hit;
-          upper.rotation.y = -side * 0.32 * hit;
-          lower.rotation.x = 0.24 - hit * 0.52;
+          upper.rotation.z = side * (.26*hit-.59*sweep);
+          upper.rotation.y = -side * (.32*hit+.72*sweep);
+          lower.rotation.x = .24-hit*.52-.48*sweep;
         } else {
           const baseUpper = end === 1 ? (0.14 + idleShift) : (-0.22 - idleShift);
           const baseLower = end === 1 ? (-0.22 - idleShift * 1.4) : (0.34 + idleShift * 1.4);

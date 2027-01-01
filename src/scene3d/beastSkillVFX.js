@@ -143,16 +143,33 @@ export function createBeastSkillVFX({
     /**
      * Transformed Exclusive Beast Art VFX (Ấn I / II / III while in Beast Form).
      */
-    spawnBeastArtHit(from, to, beast, tier, index, final) {
+    spawnBeastArtHit(from, to, beast, tier, index, final, mode) {
       const start = from.clone();
       const end = to.clone();
       if(beast==='flame'){
-        drawTiltedHalo(start,0xffac39,tier===3 ? 2.6 : 1.2,.23,.1,index);
-        shoot(start,end,tier,.16,()=>{
+        const black=mode==='blackfire' || mode==='art3';
+        drawTiltedHalo(start,black ? 0xb765ff : 0xffac39,tier===3 ? 2.6 : 1.2,.23,.1,index);
+        shoot(start,end,mode==='blackfire' ? 1 : tier,.16,()=>{
           spawnSparks(end,0xff7129,final ? 30 : 13);
           if(tier===2) spawnRing(end,0xff7129,3.8,.28);
-          if(tier===3) drawZenithPillar(end,0xff9125,final ? 1.1 : .45,11,.45);
-        });
+          if(black) drawTiltedHalo(end,0xc05bff,4.1,.38,.25,index);
+          else if(tier===3) drawZenithPillar(end,0xff9125,final ? 1.1 : .45,11,.45);
+        },black);
+        return;
+      }
+      if(mode==='hunt'){
+        claws.strike(start,end,true,index);
+        drawArcSlash(start,end,0xa1ffff,final ? -.84 : .84,2.15,.26);
+        drawCurvedOrb(end,start,0x4dffcc,new THREE.Vector3(final ? 2 : -2,1.4,0),.38,.19);
+        return;
+      }
+      if(mode==='dive'){
+        const sky=end.clone().add(new THREE.Vector3(0,7,0));
+        drawLightning(start,sky,0xb098ff,.11,.32,index);
+        for(const s of [-1,1]){
+          drawLightning(sky.clone().setX(sky.x+s*1.7),end,0x77ffff,.13,.36,index+s+2);
+        }
+        if(final) drawZenithPillar(end,0xf4e4ff,.55,8,.38);
         return;
       }
       if (beast === 'fox') {

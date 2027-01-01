@@ -15,10 +15,10 @@ export function createCrimsonSpirit() {
       varying float base, heat;
       void main(){
         vec3 p=position;
-        if(energy< -5.5){
+        if(energy< -5.5 && energy> -6.5){
           p.x+=.077*uv.y*uv.y*sin(uTime*3.+position.x*12.+uv.y*6.);
           p.y+=.07*uv.y*(uMotion+.4*sin(3.*uTime+uv.y));
-        }else if(energy< -4.5){
+        }else if(energy< -4.5 && energy> -5.5){
           p.y+=.074*uv.y*uv.y*sin(position.x*6.-uTime*3.);
           p.z+=.126*uv.y*uv.y*cos(uTime*3.7+position.y*7.);
         }
@@ -72,7 +72,16 @@ export function createCrimsonSpirit() {
         float lattice=stroke(vec2(st.x+st.y,st.x-st.y)*3.);
         float plate=stroke(st*vec2(4.,1.));
         float mark=heat<-.5 ? hem : 0.;
-        if(heat< -5.5){
+        if(heat< -7.5){
+          // Layered cinnabar wash with a thin gold silhouette.
+          float wash=.56*light+.27*fire+.17*st.y;
+          color=mix(vec3(.11,.004,.008),vec3(.99,.129,.01),wash);
+          color+=vec3(.25,.04,.002)*smoothstep(.48,.91,fire)*uMotion;
+          mark=.26*hem;
+        }else if(heat< -6.5){
+          color=vec3(.037,.002,.005)*(.4+.46*light);
+          mark=0.;
+        }else if(heat< -5.5){
           color+=vec3(.66,.084,.008)*st.y*fire;
           mark*=.7;
         }else if(heat< -4.5){
@@ -88,7 +97,7 @@ export function createCrimsonSpirit() {
         }else if(heat< -1.5){
           mark=max(mark,lattice*.54);
         }
-        color+=vec3(.28,.04,.004)*edge*edge;
+        color+=vec3(.28,.04,.004)*edge*edge*(heat< -6.5 ? .24 : 1.);
         color=mix(color,ink,max(max(mark*.65,clamp(heat,0.,1.)),.38*pow(edge,8.)));
         #ifdef SPIRIT_SHELL
           vec2 q=vec2(local.x/.36,(local.y-.61)/.55);

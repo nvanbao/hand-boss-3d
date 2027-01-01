@@ -19,7 +19,7 @@ export function createAbyssOverlord(parent) {
   const head = joint(body, 'abyss-crown', 0, 1.013, .117);
   const core = joint(body, 'abyss-heart', 0, .319, .46);
 
-  head.scale.setScalar(1.11);
+  head.scale.setScalar(1.18);
   armor(body, material, bloodCuirass);
   smoothMesh(head, material, sovereignHead, 'sovereign-mask');
 
