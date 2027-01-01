@@ -24,7 +24,7 @@ export function createFlameQilin(scene) {
     smoothMesh(leg,body,b=>flameLeg(b,side),'fire-greave');
     return {leg,side};
   });
-  const head=joint(torso,'qilin-crown',0,1.454,.146);
+  const head=joint(torso,'qilin-crown',0,1.454,.066);
   smoothMesh(head,body,flameCrown,'flame-mask');
   addSpiritEyes(head,body,true,'ember');
   const mantle=createFireMantle(torso,body,veil);
@@ -61,7 +61,7 @@ export function createFlameQilin(scene) {
     torso.position.z=.1*force;
     torso.rotation.set(.095+.018*breath,-.12-(preview ? .37 : 1.08)*force,.035*breath-.04*draw);
     head.rotation.x=-.085-.032*breath;
-    head.rotation.y=-torso.rotation.y*.87;
+    head.rotation.y=.265-torso.rotation.y*.78;
     for(const {leg,side} of legs){
       leg.rotation.x=(side<0 ? .36 : -.36)+.052*breath+.33*force-side*.115*(force-draw);
       leg.rotation.z=side*(.129+.06*force);

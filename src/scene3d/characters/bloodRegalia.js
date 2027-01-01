@@ -33,16 +33,16 @@ export function bloodCuirass(g){
       [.064,-.801,.413],.019);
     ribbon(BRASS,[[.158,-.373,.334,.011],[.124,-1.01,.418,.009],[0,-1.259,.462,.001]]);
   });
+  for (const side of [-1,1]) bloodShoulder(g,side);
   gem(BLOOD,0,.312,.377,.126,.267,.078);
   gem(ENERGY,0,.319,.454,.053,.152,.037);
   gem(IRON,0,-.29,.337,.159,.122,.062);
   gem(BRASS,0,-.29,.398,.099,.076,.036);
 }
 
-export function bloodShoulder(g,side){
+function bloodShoulder(g,side){
   const {ribbon}=regalia(g);
-  const ridge=(color,path,trim)=>ribbon(color,path.map(([x,y,z,w])=>[side*x,y,z,w]),trim);
-  g.loft(INK,[[-.545,.122,.126,.04,.08*side],[-.191,.158,.152],[.107,.19,.184]]);
+  const ridge=(color,path,trim)=>ribbon(color,path.map(([x,y,z,w])=>[side*(.653+x),.57+y,.04+z,w]),trim);
   for(let j=0;j<3;j++){
     const y=.144-j*.146, w=.245+j*.092;
     ridge(j===0?IRON:INK,[[-.24,y,.154,.04],[.018,y-.079,.265,.116],
@@ -55,6 +55,11 @@ export function bloodShoulder(g,side){
   }
 }
 
+export function upperSleeve(g){
+  g.loft(INK,[[-.568,.095,.092,.04],[-.408,.132,.137,.031],[-.22,.163,.153,.02],[.09,.164,.159]]);
+  g.loft(IRON,[[-.348,.154,.148,.026],[-.31,.16,.152,.025]]);
+}
+
 export function bloodGauntlet(g){
   const {ribbon}=regalia(g);
   g.loft(IRON,[[-.479,.1,.116,.128],[-.165,.162,.167,.04],[.046,.138,.133]]);
@@ -62,6 +67,6 @@ export function bloodGauntlet(g){
     const x=i*.081;
     ribbon(INK,[[x,-.434,.254,.023],[x,-.18,.218,.054],[x*1.56,.125,.136,.002]],i===0?BLOOD:STEEL);
   }
-  g.loft(INK,[[-.557,.104,.108,.152],[-.479,.113,.106,.136]]);
+  g.loft(INK,[[-.495,.106,.108,.145],[-.479,.113,.106,.136]]);
   g.loft(BRASS,[[-.486,.116,.119,.132],[-.458,.121,.124,.132]]);
 }

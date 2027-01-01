@@ -93,17 +93,19 @@ export function flameMantlet(b,s){
   for(let i=0;i<3;i++){
     b.patch(16,6,(u,v)=>{
       const a=PI*(u-.5), r=.329+.027*i+.034*v;
-      return [s*(-.294+.333*i+.379*v),.092+.307*Math.cos(a)-.04*i-.064*v,.04+r*Math.sin(a)];
+      return [s*(-.256+.192*i+.29*v),.076+.268*Math.cos(a)-.06*i-.07*v,.028+r*Math.sin(a)];
     },i%2 ? RED : WINE,-3);
   }
 }
 
 export function flameArm(b,s){
-  line(b,[[0,.059,0],[s*.023,-.207,.046],[0,-.644,.156]],
-    [.111,.154,.092],RED,.09);
+  line(b,[[0,.059,0],[s*.023,-.207,.046],[0,-.521,.13]],
+    [.128,.156,.102],RED,.09);
+  line(b,[[0,-.407,.103],[0,-.432,.111],[0,-.459,.118]],
+    [.129,.135,.122],SUN,.6,5);
   b.patch(20,8,(u,t)=>{
     const a=u*PI*2, r=.179-.064*t;
-    return [s*.013+r*Math.sin(a),-.133-.431*t+.067*Math.cos(a),.04+.11*t+r*Math.cos(a)];
+    return [s*.013+r*Math.sin(a),-.118-.31*t+.04*Math.cos(a),.04+.11*t+r*Math.cos(a)];
   },WINE,-1);
 }
 
