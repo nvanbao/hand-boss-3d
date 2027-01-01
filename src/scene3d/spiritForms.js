@@ -1,3 +1,4 @@
+import { BEAST_RELEASE } from '../core/beastMoveset.js';
 import { createAwakeningRift } from './awakeningRift.js';
 import * as THREE from 'three';
 import { createSkyFox } from './characters/skyFox.js';
@@ -12,8 +13,7 @@ export function createSpiritForms(scene) {
   const models = {};
   let active = null, rift;
   let previewTime = 0;
-  let strikePulse = 0;
-  let strikeTimer = 0, phase=0;
+  let strikeTimer=0;
   let framingScale = 0, paw = 0, power = 0, strikeMode = 'idle';
 
   function hide() {
@@ -22,8 +22,7 @@ export function createSpiritForms(scene) {
     if (active) active.root.visible = false;
     active = null;
     framingScale = 0;
-    strikePulse = 0;
-    strikeTimer = phase = 0;
+    strikeTimer=0;
     strikeMode = 'idle';
   }
 
@@ -57,7 +56,7 @@ export function createSpiritForms(scene) {
       active.root.rotation.y = player.rotation.y;
       const hit=pose?.force ?? 0, step=pose?.step ?? 0;
       active.pose(previewTime,hit,hit>.85 && step===2,1.15,hit ? step%2*2-1 : 0,
-        hit ? 'combo'+step : 'idle',pose?.phase ?? 0,dt,true);
+        hit ? (step===2 && active.root.userData.spirit==='flame' ? 'art3' : 'combo'+step) : 'idle',pose?.phase ?? 0,dt,true);
     },
     animate(art, t, player, target, dt = 0, framing = 1, subCast = null) {
       const { root, pose } = active;
@@ -65,39 +64,38 @@ export function createSpiritForms(scene) {
       framingScale=framingScale && dt>0 ? THREE.MathUtils.damp(framingScale,framing,9,dt) : framing;
       const fullScale=BEAST_SCALE[art.hero]*framingScale;
       const grow = THREE.MathUtils.smoothstep(Math.min(t, art.duration - t), 0, 0.55);
-      const lead = art.hero==='flame' ? .16 : 0;
-      const nearest = Math.min(...art.hits.map(([at]) => Math.abs(t+lead-at)));
-      const introPounce = t <= art.hits.at(-1)[0] + 0.6
-        ? 1 - THREE.MathUtils.smoothstep(nearest, 0, 0.36)
-        : 0;
+      let pounce=0, mode='idle', swingPhase=0, lead=0;
+      if(subCast) strikeTimer=0;
       if (strikeTimer > 0) {
-        const dur = strikeMode.startsWith('art') ? 0.56 : 0.44;
-        strikeTimer = Math.max(0, strikeTimer - Math.max(0, dt));
-        const st = dur - strikeTimer;
-        phase=st/dur < .24 ? st/(dur*.24)-1 : (st/dur-.24)/.76;
-        strikePulse = power * THREE.MathUtils.smoothstep(st, 0, dur * 0.24) *
-          (1 - THREE.MathUtils.smoothstep(st, dur * 0.24, dur));
-        if (strikeTimer === 0) strikeMode = 'idle';
-      }
-      let pounce = Math.max(introPounce, strikePulse);
-      let mode=strikeTimer ? strikeMode : 'idle';
-      let swingPhase=phase;
-      if(art.hero==='flame' && introPounce>0 && !strikeTimer){
-        const index=art.hits.findIndex(([at])=>Math.abs(t+lead-at)===nearest);
-        const final=index===art.hits.length-1;
-        mode=final ? 'combo2' : 'combo'+index%3;
-        swingPhase=(t+lead-art.hits[index][0])/.36;
-      }
-      if(art.hero==='flame' && subCast){
-        // Draw before each volley. Release when the projectile clock starts.
-        const aimTime=subCast.elapsed+dt+lead;
-        const next=subCast.hits[subCast.index]?.[0];
-        const last=subCast.hits[subCast.index-1]?.[0];
-        const offset=last!=null && (next==null || aimTime-last < next-aimTime) ? aimTime-last : aimTime-next;
-        if(Number.isFinite(offset)){
-          mode=subCast.mode;
-          swingPhase=offset/.24;
-          pounce=1-THREE.MathUtils.smoothstep(Math.abs(offset),0,.24);
+        const artStrike=strikeMode.startsWith('art');
+        const dur=artStrike ? .56 : .44;
+        const launch=artStrike ? .24 : BEAST_RELEASE[art.hero];
+        strikeTimer=Math.max(0,strikeTimer-dt);
+        const age=dur-strikeTimer;
+        const phase=(age-launch)/(age<launch ? launch : dur-launch);
+        pounce=power*(1-THREE.MathUtils.smoothstep(Math.abs(phase),0,1));
+        mode=strikeMode;
+        lead=paw*2-1;
+        swingPhase=phase;
+      } else if(subCast || t<art.hits.at(-1)[0]+.36) {
+        // Evaluate the nearest launch, not every damage tick. A burn
+        // following a single arrow must never play another draw cycle.
+        const track=subCast || art;
+        const flight=subCast || art.hero==='flame' ? .16 : .22;
+        const clock=(subCast ? subCast.elapsed+dt : t)+flight;
+        const count=track.burnFrom ?? track.hits.length;
+        let beat=0;
+        while(beat+1<count && clock>(track.hits[beat][0]+track.hits[beat+1][0])*.5) beat++;
+        const at=track.hits[beat][0];
+        const offset=clock-at;
+        const previous=beat ? (at-track.hits[beat-1][0])*.5 : at-flight;
+        const next=beat+1<count ? (track.hits[beat+1][0]-at)*.5 : .36;
+        const span=offset<0 ? Math.min(previous,track.mode==='blackfire' ? .46 : .36) : Math.min(.36,next);
+        swingPhase=offset/Math.max(.06,span);
+        pounce=1-THREE.MathUtils.smoothstep(Math.abs(swingPhase),0,1);
+        if(pounce>0){
+          mode=track.mode || (beat===count-1 ? 'combo2' : 'combo'+beat%3);
+          lead=beat%2 ? 1 : -1;
         }
       }
       const distance = target
@@ -107,13 +105,16 @@ export function createSpiritForms(scene) {
       root.rotation.y = player.rotation.y;
       root.scale.setScalar(Math.max(0.001, fullScale * grow));
       const finisherGlow = t > art.hits.at(-1)[0] - 0.38 && t < art.hits.at(-1)[0] + 0.65;
+      const drop=art.hero==='flame' && target && Number.isFinite(target.y)
+        ? THREE.MathUtils.clamp(Math.atan2(root.position.y+3.25*root.scale.y-target.y,distance),-.2,.41)
+        : 0;
       pose(
         t,
         pounce,
-        finisherGlow || strikePulse > 0.85,
+        finisherGlow || pounce > .85,
         distance / fullScale,
-        strikeTimer ? paw * 2 - 1 : 0,
-        mode,swingPhase,dt
+        lead,
+        mode,swingPhase,dt,false,drop
       );
     },
     origin(chain){

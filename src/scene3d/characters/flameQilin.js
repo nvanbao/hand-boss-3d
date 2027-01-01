@@ -25,6 +25,7 @@ export function createFlameQilin(scene) {
     return {leg,side};
   });
   const head=joint(torso,'qilin-crown',0,1.454,.066);
+  head.scale.setScalar(1.08);
   smoothMesh(head,body,flameCrown,'flame-mask');
   addSpiritEyes(head,body,true,'ember');
   const mantle=createFireMantle(torso,body,veil);
@@ -50,7 +51,7 @@ export function createFlameQilin(scene) {
   const bow=createSolarBow(arms,body);
   const rest=arms[1].hand.getObjectByName('arrow-rest');
 
-  function pose(time,pounce=0,burst=false,reach=0,claw=0,mode='idle',phase=0,dt=1/60,preview=false){
+  function pose(time,pounce=0,burst=false,reach=0,claw=0,mode='idle',phase=0,dt=1/60,preview=false,drop=0){
     const force=THREE.MathUtils.clamp(pounce,0,1);
     const power=burst ? 1 : force;
     const breath=Math.sin(time*2.12);
@@ -59,9 +60,14 @@ export function createFlameQilin(scene) {
     body.uniforms.uMotion.value=power;
     torso.position.y=2.17+.066*breath+.096*draw;
     torso.position.z=.1*force;
-    torso.rotation.set(.095+.018*breath,-.12-(preview ? .37 : 1.08)*force,.035*breath-.04*draw);
-    head.rotation.x=-.085-.032*breath;
-    head.rotation.y=.265-torso.rotation.y*.78;
+    // Turn side-on and hold alignment through the release. A lighter
+    // basic shot must still point at the same target as a full draw.
+    const align=THREE.MathUtils.smoothstep(force,0,1);
+    const bank=preview ? .37*force : 1.28*align;
+    const slope=mode==='combo1' || mode==='art2' ? 0 : drop;
+    torso.rotation.set(.095+.018*breath+slope*align,-.12-bank,.035*breath-.04*draw);
+    head.rotation.x=-.085-.032*breath+.093*draw;
+    head.rotation.y=.359+(preview ? .289 : .84)*force;
     for(const {leg,side} of legs){
       leg.rotation.x=(side<0 ? .36 : -.36)+.052*breath+.33*force-side*.115*(force-draw);
       leg.rotation.z=side*(.129+.06*force);

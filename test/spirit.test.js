@@ -127,3 +127,14 @@ test('ice preserves momentum, a dash breaks freezing, quicksand slows and gravit
   m.reset();
   assert.ok(m.update(.15,{},false,{pullZ:1.84}).z>0);
 });
+
+test('keeping the same seal through transformation requires a release before the bonus',()=>{
+  const hands=createHandSealDetector();
+  const left=handAt(.45,.5,15),right=handAt(.55,.5,15);
+  let seq=0;
+  for(let t=0;t<=9200;t+=40) seq=hands.update(left,right,t).seq;
+  assert.equal(seq,1);
+  for(let t=9240;t<9750;t+=40) hands.update(null,null,t);
+  for(let t=9760;t<=10100;t+=40) seq=hands.update(left,right,t).seq;
+  assert.equal(seq,2);
+});

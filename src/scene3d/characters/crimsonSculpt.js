@@ -7,39 +7,58 @@ function line(b,points,radii,color=SUN,heat=.92,n=10){
 }
 
 export function flameCrown(b){
-  b.orb(0,.05,-.014,.309,.371,.296,INK);
-  b.orb(0,-.118,.107,.231,.239,.197,WINE);
+  // A recessed eye socket sits under a continuous flame-shaped diadem.
+  // Energy -7 is the burnt umber lining, -8 the ridged lacquer surface.
+  b.orb(0,.046,-.018,.315,.37,.31,INK,-7,24,16);
+  b.orb(0,-.091,.092,.232,.245,.195,WINE,-7,18,12);
   for(const s of [-1,1]){
-    // Narrow recess under a swept brow, with stepped cheek plates.
-    b.patch(12,6,(u,v)=>[
-      s*(.008+.303*u),.005+.113*u+(.148*v-.076)*Math.sin(PI*u),.371-.141*u*u
-    ],INK);
-    b.patch(12,6,(u,v)=>[
-      s*(.003+.42*u-.025*v),.067+.164*u+.101*v+.11*u**4,.415-.198*u*u-.028*v
-    ],WINE,-1);
-    line(b,[[s*.012,.108,.419],[s*.203,.188,.375],[s*.43,.375,.191]],
-      [.012,.024,.002],SUN,.7);
-    for(let i=0;i<3;i++){
-      b.patch(10,5,(u,v)=>[
-        s*(.026+.31*u-.014*i+.074*u**3),-.03+.111*u*u-.081*i-.093*v+.038*u,
-        .393-.145*u*u-.017*i-.038*v
-      ],i===1 ? INK : WINE,-1);
+    b.patch(18,10,(u,v)=>[
+      s*(.004+.302*u),.036+.059*u+(.118*v-.073)*2*Math.sin(PI*u)**.58,
+      .385-.143*u*u-.017*(2*v-1)**2
+    ],INK,-7);
+    // Swept gilt brow above each deep orbit.
+    const band=(u,v)=>[
+      s*(.329*u+.074*v*u*u),.078+.104*u+.033*u*u+(.206+.097*u)*v,
+      .441-.2*u*u-.092*v+.022*Math.sin(PI*v)
+    ];
+    b.patch(16,8,band,RED,-8);
+    line(b,[band(0,0),band(.4,0),band(.8,0),band(1,0)],[.009,.012,.008,.002],SUN,.78,16);
+    // Mantle of the jaw sweeps back past the ear in a single curve.
+    b.patch(14,10,(u,v)=>{
+      const x=.116+.219*u-.074*v+.04*u*v;
+      return [s*x,-.032+.12*u**3-.264*v-.06*Math.sin(PI*v)+.314*v*u,
+        .364-.178*u*u+.058*Math.sin(PI*u)-.136*v+.067*Math.sin(PI*v)];
+    },WINE,-8);
+    line(b,[[s*.21,.006,.355],[s*.295,.045,.274],[s*.36,.12,.138],[s*.42,.31,-.09]],
+      [.014,.051,.064,.002],RED,-8,16);
+    line(b,[[s*.231,-.007,.361],[s*.207,-.134,.392],[s*.086,-.318,.295]],
+      [.006,.01,.003],SUN,.67);
+    // The projecting ridge curves down to a point. Flutes follow the
+    // same surface in profile rather than crossing over the eye slits.
+    const guard=(u,v)=>[
+      s*u*(.047+.133*Math.sin(v*PI)**.78),
+      .039-.44*v+.078*u*v,
+      .439+.146*Math.sin(PI*v)-.074*v-(.062+.117*Math.sin(PI*v))*u**1.45
+    ];
+    b.patch(12,18,guard,RED,-8);
+    for(const u of [.36,.72]){
+      b.patch(4,12,(x,y)=>{
+        const v=.28+.58*y;
+        const p=guard(u+(x-.5)*.148*Math.sin(y*PI)**.56,v);
+        p[2]+=.008;
+        return p;
+      },INK,-7);
     }
-    // Split jaw and cheek fins, leaving a dark mouth line.
-    b.patch(6,8,(u,v)=>[s*(.014+u*(.22-.14*v)), -.1-.207*v+.062*u, .391-.056*u-.086*v],INK);
-    line(b,[[s*.207,-.065,.342],[s*.136,-.213,.335],[s*.04,-.305,.301]],
-      [.035,.046,.005],RED,.24);
-    line(b,[[s*.122,-.2,.376],[s*.153,-.144,.39],[s*.154,-.096,.421]],
-      [.024,.017,.001],SUN,.64);
-    b.patch(5,6,(u,v)=>[s*u*(.012+.06*Math.sin(PI*v)),.11-v*.222,.429-.052*u],WINE,-1);
-    line(b,[[s*.204,.189,.212],[s*.38,.32,.148],[s*.552,.536,.024],[s*.59,.78,-.126]],
-      [.078,.095,.049,.001],RED,.11,18);
-    for(let i=0;i<4;i++){
-      const x=.18+i*.042, y=.16-.086*i;
-      b.patch(5,10,(u,t)=>[
-        s*(x+.16*t+(u-.5)*.194*(1-t*t)),y-.078*u-.055*Math.sin(t*PI)+.29*t*t,
-        .129-.128*i-.585*t
-      ],i%2 ? WINE : RED,-1);
+    line(b,[guard(.02,.08),guard(.02,.37),guard(.02,.61),guard(.02,.98)],
+      [.004,.01,.007,.002],SUN,.83,18);
+    line(b,[[s*.163,-.22,.211],[s*.268,-.112,.155],[s*.305,.027,.039]],
+      [.055,.076,.041],WINE,-8,12);
+    // Recurved temples and short flame wisps frame the face in profile.
+    for(let i=0;i<3;i++){
+      const a=.17-i*.117;
+      const path=[[s*.215,a,.163],[s*(.34+.041*i),a+.064,.042],
+        [s*(.48+.045*i),a+.256,-.179],[s*(.422+.103*i),a+.54,-.378]];
+      line(b,path,[.083,.085,.052,.001],i===1 ? WINE : RED,-8,18);
     }
   }
   // Flame-shaped crest, with an irregular skyline and a second row behind it.
@@ -53,7 +72,7 @@ export function flameCrown(b){
     },i%2 ? WINE : RED,-6);
   }
   for(const s of [-1,1]){
-    b.patch(3,3,(u,v)=>[s*.076*u,.115+.157*v+(.074-.148*v)*u,.397-.018*u-.026*v],SUN,-1);
+    b.patch(3,3,(u,v)=>[s*.065*u,.115+.134*v+(.067-.134*v)*u,.456-.01*u-.034*v],SUN,-1);
   }
 }
 

@@ -1,6 +1,6 @@
 // One smooth batch for the head and one per side for the three feather fans.
 // The material uses negative energy values for hair, feathers and mask pieces.
-const STEEL=0x797287, INK=0x170e25, SILVER=0xe3dfed, BONE=0xe7d6be;
+const INK=0x170e25, BONE=0xe7d6be;
 const PI=Math.PI;
 
 function curve(b,points,widths,color,light=0,steps=10){
@@ -8,69 +8,82 @@ function curve(b,points,widths,color,light=0,steps=10){
 }
 
 export function sovereignHead(b){
-  // Dark under-mask remains visible beneath the articulated cheek scales.
-  b.orb(0,.02,.06,.292,.367,.302,INK,0,28,18);
-  b.orb(0,-.11,.166,.222,.248,.195,0x381633,0,18,12);
+  // Obsidian skull, exposed fangs and a bone mask. During rage the
+  // right half flakes away, leaving the eye and jaw anchored to the skull.
+  b.orb(0,.03,.034,.314,.357,.31,INK,0,26,16);
+  b.orb(0,-.143,.132,.236,.246,.213,0x280e24,0,18,12);
+  b.orb(0,-.204,.274,.204,.113,.144,0x14081b,0,18,10);
   for(const s of [-1,1]){
-    // Recessed eyes, sharp at the nose and tapering into the temples.
-    const socket=(u,v,w,z)=>[
-      s*(.026+.226*u),.011+.092*u+.012*u*u+w*(2*v-1)*Math.sin(PI*u),
-      .421-.105*u*u+z
+    function bone(id,paint,path){
+      b.patch(12,7,path,paint,s<0 ? -9 : -10-id);
+    }
+    // Brow, cheek and fang roots recede around the orbit.
+    const eye=(u,v,width,z)=>[
+      s*(.021+.253*u),.018+.092*u+width*(2*v-1)*Math.sin(PI*u)**.72,
+      .417-.104*u*u+z
     ];
-    b.patch(14,4,(u,v)=>socket(u,v,.068,0),INK);
-    b.patch(14,5,(u,v)=>socket(.075+.83*u,v,.036*Math.sin(PI*u)**.42,.008),0xff173c,1);
-    b.orb(s*.131,.057,.415,.015,.024,.009,0xffebcc,2,10,6);
-    // Upper and lower jaw plates follow the same curved cheek surface.
-    // Only the outer shell sheds on the right side in the second phase.
-    const plate=(id,paint,path)=>{
-      b.patch(9,4,path,paint,s<0 ? -9 : -10-id);
-    };
-    plate(0,0x452e54,(u,v)=>[
-      s*(.013+.342*u),.064+.171*u+.135*v+.103*u**4,
-      .424-.205*u*u-.094*v+.026*Math.sin(PI*v)
+    b.patch(14,8,(u,v)=>eye(u,v,.112,0),0x0b0513,-7);
+    b.patch(14,6,(u,v)=>eye(.09+.77*u,v,.044*Math.sin(PI*u)**.5,.012),0xe4032d,1);
+    b.orb(s*.131,.057,.418,.012,.03,.011,0xffebcc,2,10,6);
+    bone(0,BONE,(u,v)=>[
+      s*(.262+.045*v)*u,.084+.164*u+.014*Math.sin(PI*u)+(.256-.162*u)*v,
+      .435-.218*u*u-.11*v+.052*Math.sin(PI*v)
     ]);
-    curve(b,[[s*.017,.063,.437],[s*.154,.148,.409],[s*.296,.25,.311],[s*.422,.44,.137]],
-      [.017,.044,.035,.001],0xb52649,.22,13);
-    curve(b,[[s*.018,.084,.441],[s*.142,.181,.409],[s*.317,.302,.285],[s*.418,.44,.141]],
-      [.005,.016,.008,.001],SILVER,.02);
-    plate(1,0xb2a5b9,(u,v)=>[
-      s*(.038+.246*u-.045*v),-.025+.084*u*u-v*(.09+.033*u),
-      .421-.113*u*u-.018*v+.019*Math.sin(v*PI)
+    bone(1,0xe3c5ae,(u,v)=>[
+      s*(.018+.281*u-.036*v),-.047-.033*Math.sin(PI*u)+.179*u**3-v*(.072+.055*u),
+      .434-.153*u*u-.014*v+.024*Math.sin(PI*v)
     ]);
-    plate(2,STEEL,(u,v)=>[
-      s*(.171+.15*u-.062*v),.055*u-.058-v*(.148+.031*u),
-      .382-.148*u+.043*v
+    bone(2,0xc4a698,(u,v)=>[
+      s*(.226+.093*u-.105*v),.018+.125*u-.176*v-.067*u*v,
+      .358-.135*u+.054*v+.023*Math.sin(PI*u)
     ]);
-    plate(3,0x543152,(u,v)=>[
-      s*(.196+.197*u+.019*v),-.145+.23*u+.102*v+.054*u*u,
-      .336-.18*u-.024*v
+    // Lower mandible and projecting nasal bone leave a hollow at the tip.
+    bone(3,0xbc9890,(u,v)=>[
+      s*(.216-.085*v)*u,-.294+.093*u**2-(.096-.036*u)*v,
+      .395-.084*u*u-.082*v+.028*Math.sin(PI*v)
     ]);
-    plate(4,0x38263e,(u,v)=>[
-      s*(.178-.083*v)*u,-.126-.048*u*u-v*(.212-.063*u),
-      .392-.037*u*u-.071*v+.014*Math.sin(v*PI)
+    bone(4,BONE,(u,v)=>[
+      s*u*(.023+.07*v),.14-.23*v-.069*u*u*v,
+      .451-.033*u+.039*Math.sin(v*PI)-.017*v
     ]);
-    // Segmented jaw guard and two swept ivory tusks.
+    bone(5,0x9f837d,(u,v)=>[
+      s*(.132+.154*u-.025*v),-.255+.16*u-.063*v,.366-.147*u-.01*v
+    ]);
+    bone(6,BONE,(u,v)=>[
+      s*(.028+.123*u),-.087-.043*v-.026*u,.423+.01*v-.031*u*u
+    ]);
+    b.patch(7,6,(u,v)=>[
+      s*(.008+.032*v+.026*(2*u-1)*Math.sin(PI*v)),.008-.106*v+.012*u,
+      .502-.045*v-.012*u
+    ],0x130918,-7);
+    // Long upper canines frame a shorter serrated inner row.
+    curve(b,[[s*.147,-.13,.376],[s*.153,-.203,.45],[s*.124,-.317,.469]],
+      [.041,.029,.001],0xffefd6,.06,12);
     for(let i=0;i<3;i++){
-      const x=.024+i*.044;
-      curve(b,[[s*x,-.125-i*.012,.405],[s*(x-.006),-.21,.399],[s*x*.47,-.315+i*.027,.34]],
-        [.005,.017,.003],i===0 ? 0x9b3547 : STEEL,0,6);
+      const x=.022+i*.039;
+      curve(b,[[s*x,-.106,.407],[s*x,-.153,.433],[s*x*.96,-.188-i*.009,.431]],
+        [.021,.019,.001],BONE,0,5);
+      curve(b,[[s*x,-.298,.371],[s*x,-.279,.407],[s*x,-.249+.009*i,.425]],
+        [.018,.021,.001],0xe8c4a7,0,5);
     }
-    curve(b,[[s*.115,-.246,.359],[s*.163,-.174,.405],[s*.217,-.051,.432]],
-      [.027,.028,.001],BONE,.05,9);
-    curve(b,[[s*.107,-.251,.354],[s*.184,-.182,.364],[s*.284,-.056,.284]],
-      [.018,.034,.002],0x761635,.22);
-    plate(5,0x291a37,(u,v)=>[s*u*(.026+.019*Math.sin(v*PI)),.137-.226*v,
-      .464-.054*u+.033*Math.sin(PI*v)]);
-    plate(6,0x611529,(u,v)=>[s*(.168+.115*u),.171+.135*u+.195*v,
-      .334-.138*u-.133*v]);
-    // Split crown with raised silver edges, swept backwards at the tips.
-    for(let i=0;i<3;i++){
-      const x=.096+i*.093, y=.775-i*.098;
-      const path=[[s*x,.187,.194-i*.09],[s*(x+.09),.374,.085-i*.114],
-        [s*(x+.139+.05*i),y-.13,-.049-i*.089],[s*(x+.039+.117*i),y,-.156]];
-      curve(b,path,[.046,.058,.03,.001],INK);
-      curve(b,path.map(([a,h,z])=>[a-.018*s,h,z+.04]),[.01,.015,.009,.001],STEEL,0,8);
-    }
+    curve(b,[[s*.188,-.266,.339],[s*.227,-.195,.383],[s*.253,-.113,.366]],
+      [.034,.022,.001],0xd3b29a);
+    // Black horns spiral outwards, then hook back in over the temples.
+    const path=[[s*.203,.209,.066],[s*.374,.286,.126],
+      [s*.559,.468,.124],[s*.57,.64,.053],[s*.434,.812,-.046]];
+    b.tube(path,[.14,.132,.095,.051,.001],{
+      radialSegs:14,tubularSegs:30,ridgeAmp:.064,ridgeCount:7,
+      colorFn:t=>0x161125+((Math.round(t**3*202))<<16)+Math.round(t*22)
+    });
+    curve(b,[[s*.292,.203,.197],[s*.46,.323,.239],[s*.559,.473,.215],[s*.59,.647,.086]],
+      [.003,.018,.011,.001],0xb8244a,.53,15);
+    curve(b,[[s*.203,.174,.063],[s*.327,.104,.041],[s*.527,.282,-.177]],
+      [.081,.069,.001],INK);
+    // Bloody tear at the outer socket and a swept dark brow.
+    curve(b,[[s*.177,-.014,.391],[s*.191,-.065,.412],[s*.17,-.144,.4]],
+      [.014,.009,.001],0xa61c2c,.34);
+    curve(b,[[s*.023,.081,.448],[s*.156,.151,.414],[s*.272,.253,.286]],
+      [.007,.022,.003],0x581127);
     // The dark roots are anchored to the skull. Only the free ends move.
     for(let i=0;i<10;i++){
       const f=i/9, curl=.13*Math.cos(i*3.61);
@@ -83,20 +96,14 @@ export function sovereignHead(b){
         colorBase:i%3 ? 0xffebfa : 0xb3accf,colorTip:0xa69dcb,
         energyBase:-8,energyTip:-8,segL:15,segW:3});
     }
-    for(let i=0;i<4;i++){
-      const f=i/3;
-      b.ribbon([[s*.025,.256,.183],[s*(.071+.05*f),.202,.316],
-        [s*(.175+.039*f),.087+.06*f,.301],[s*(.198+.092*f),-.093-.229*f,.247-.108*f]],
-        [.032,.084,.06,.001],{normalHint:[0,0,1],colorBase:SILVER,colorTip:0xa797ba,
-          energyBase:-8,energyTip:-8,segL:9,segW:3});
-    }
-    curve(b,[[0,.143,.333],[s*.138,.244,.274],[s*.319,.341,.081]],
-      [.026,.042,.007],INK);
-    curve(b,[[0,.151,.36],[s*.139,.246,.313],[s*.337,.375,.089]],
-      [.012,.014,.001],STEEL);
+    // Forehead sigil is kept separate from the fragments.
+    curve(b,[[s*.02,.208,.413],[s*.108,.27,.405],[s*.204,.392,.179]],
+      [.007,.024,.002],0x65102b);
   }
-  curve(b,[[0,.135,.34],[0,.33,.308],[0,.716,.12]],[.002,.062,.002],INK);
-  curve(b,[[0,.184,.375],[0,.314,.366],[0,.469,.323]],[.001,.041,.001],0x98051d,.84);
+  curve(b,[[0,.121,.467],[0,.261,.438],[0,.411,.302],[0,.55,.211]],
+    [.001,.071,.042,.001],INK);
+  curve(b,[[0,.151,.478],[0,.253,.506],[0,.37,.397]],
+    [.001,.036,.002],0xcc1637,.98);
 }
 
 export function sovereignWings(b,s){

@@ -25,13 +25,14 @@ export function createThunderBow(hand,material) {
     gem(ENERGY,0,.14,-.291,.069,.085,-.04);
   });
   const local=new THREE.Quaternion(), forward=new THREE.Vector3(0,0,1);
-  const direction=new THREE.Vector3();
+  const direction=new THREE.Vector3(),bank=new THREE.Quaternion();
   bow.visible=false;
-  return {bow,muzzle,aim(torso,arm,pitch,recoil) {
+  return {bow,muzzle,aim(torso,arm,pitch,recoil,raise,style) {
     local.copy(torso.quaternion).multiply(arm.shoulder.quaternion)
       .multiply(arm.elbow.quaternion).multiply(hand.quaternion).invert();
     direction.set(-.056,pitch+recoil*.23,1).normalize();
     bow.quaternion.setFromUnitVectors(forward,direction).premultiply(local);
-    bow.scale.z=1-recoil*.19;
+    bank.setFromAxisAngle(forward,raise*(style===1 ? -.53 : style===2 ? .06 : .26));
+    bow.quaternion.multiply(bank);
   }};
 }

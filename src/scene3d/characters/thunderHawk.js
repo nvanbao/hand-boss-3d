@@ -336,24 +336,26 @@ export function createThunderHawk(scene) {
     root,
     source,
     strikes: wings.map(({ fan }) => fan),
-    pose(t, hit, final, distance, lead = 0, mode = 'idle') {
+    pose(t, hit, final, distance, lead = 0, mode = 'idle', beat=0) {
+      const plunge=mode==='dive';
+      const snap=hit*Math.sin(beat*2.7);
       const phase = t * 3.5;
       const stroke = Math.sin(phase);
       const liftPhase = Math.sin(phase - 1.05);
       const wristLag = Math.sin(phase - 0.88);
       const isCrossSlash = mode === 'combo1' || mode === 'art2';
       const isSkyCall = mode === 'combo2' || mode === 'art3';
-      const dive = hit * (final || isSkyCall ? 1.0 : isCrossSlash ? 0.72 : 0.48);
+      const dive = hit * (plunge ? 1.22 : final || isSkyCall ? 1.0 : isCrossSlash ? 0.72 : 0.48);
 
       body.position.set(
         0,
-        2.32 + liftPhase * 0.24 + (isSkyCall ? dive * 0.72 : -dive * 0.5),
+        2.32 + liftPhase * 0.24 - (plunge ? 1.35 : .34)*snap + (isSkyCall ? dive * 0.72 : -dive * 0.5),
         dive * Math.min(2.4, distance * 0.42)
       );
       body.rotation.set(
-        0.1 + stroke * 0.05 + (isSkyCall ? -0.28 : 0.38) * dive,
-        Math.max(0, 1 - t / 1.05) * 1.6 + (isCrossSlash ? Math.sin(hit * Math.PI) * 0.8 : 0),
-        0.04 * Math.cos(phase) + (isCrossSlash ? lead * 0.3 * hit : 0)
+        0.1 + stroke * 0.05 + (plunge ? .62 : .14)*snap + (isSkyCall ? -0.28 : 0.38) * dive,
+        Math.max(0, 1 - t / 1.05) * 1.6 + (isCrossSlash ? snap * 1.12 : 0),
+        0.04 * Math.cos(phase) - lead*.38*snap + (isCrossSlash ? lead * 0.3 * hit : 0)
       );
       head.rotation.x = -0.08 - stroke * 0.04 + (isSkyCall ? -0.28 : -0.16) * dive;
       halo.rotation.z = t * (0.42 + hit * 0.85);
@@ -362,9 +364,9 @@ export function createThunderHawk(scene) {
       for (const { wing, fan, side } of wings) {
         const upLift = Math.max(0, stroke);
         const downPush = Math.max(0, -stroke);
-        wing.rotation.z = side * (0.3 * stroke + 0.04 + (isSkyCall ? 0.36 * hit : -0.2 * dive));
+        wing.rotation.z = side * (0.3 * stroke - (plunge ? 1.23 : .77)*snap + 0.04 + (isSkyCall ? 0.36 * hit : -0.2 * dive));
         wing.rotation.x = 0.16 * downPush - 0.2 * upLift;
-        fan.rotation.z = side * (0.3 * wristLag - 0.22 * upLift);
+        fan.rotation.z = side * (0.3 * wristLag - 0.22 * upLift + hit*.33 - .61*snap);
         fan.rotation.x = -0.14 * upLift + 0.08 * downPush;
 
         const cast = (side === lead || isCrossSlash || isSkyCall) ? hit : 0;

@@ -140,7 +140,9 @@ export function createSealGuideHUD(hud, campaign, bindings) {
     update(combat, hands) {
       const heroId = campaign.hero.id;
       const inBeastForm = Boolean(combat.spiritActive && combat.channel?.form);
-      const list = inBeastForm ? BEAST_ARTS[heroId] : arts[heroId];
+      const bonus = inBeastForm && combat.channel.bonus;
+      const base = inBeastForm ? BEAST_ARTS[heroId] : arts[heroId];
+      const list = bonus ? [base[0],base[1],bonus] : base;
       const rage = combat.rage || 0;
       const { channel, selection, realm } = combat;
       const tier = selection?.tier;
@@ -150,23 +152,28 @@ export function createSealGuideHUD(hud, campaign, bindings) {
         const key = hands ? meta.roman + '·' + meta.sign : bindings.name('RAGE' + (i + 1));
         label(item.topLine, key + ' · ' + list[i].name);
         const name = list[i].name;
-        const aria = meta.roman + ' · ' + name + (hands ? ' · ' + meta.hint : '');
+        const aria = meta.roman + ' · ' + name + (hands ? ' · ' + meta.hint : '') + (bonus===list[i] ? ' · Miễn phí' : '');
         if (item.btn.getAttribute('aria-label') !== aria) {
           item.btn.dataset.skill = name;
           item.btn.setAttribute('aria-label', aria);
         }
         label(item.subLine, inBeastForm ? list[i].fx : meta.fx);
-        item.btn.disabled = !combat.canCast || rage < (i + 1) * 100;
+        const free = i===2 && Boolean(bonus);
+        item.btn.disabled = !combat.canCast || (!free && rage < (i + 1) * 100);
+        item.btn.classList.toggle('free-seal',free);
+        const hint=meta.label+' · '+meta.hint+' → '+name+' · '+(inBeastForm ? list[i].fx : meta.fx);
+        if(item.btn.title!==hint) item.btn.title=hint;
         item.btn.classList.toggle('focused', tier === i + 1 || (channel?.castingBeastArt && channel?.tier === i + 1) || (!inBeastForm && channel?.tier === i + 1));
       }
 
       const unlockedTier = Math.min(3, Math.floor(rage / 100));
-      const guideTier = tier || unlockedTier || 1;
+      const guideTier = tier || (bonus ? 3 : unlockedTier || 1);
       // Show the detailed 2-hand seal card whenever a tier is unlocked or held (including in free-roam Beast Form!).
-      const showCard = hands && combat.canCast && (!channel || channel.form) && (unlockedTier > 0 || Boolean(tier));
+      const showCard = hands && combat.canCast && (!channel || channel.form) && (bonus || unlockedTier > 0 || Boolean(tier));
       card.hidden = !showCard;
       card.dataset.tier = String(guideTier);
-      card.classList.toggle('ready', unlockedTier >= guideTier);
+      const freeGuide=guideTier===3 && Boolean(bonus);
+      card.classList.toggle('ready', freeGuide || unlockedTier >= guideTier);
       if (showCard && lastCardTier !== guideTier) {
         lastCardTier = guideTier;
         const meta = SEAL_META[guideTier - 1];
@@ -174,7 +181,7 @@ export function createSealGuideHUD(hud, campaign, bindings) {
       }
       if (showCard) {
         const meta = SEAL_META[guideTier - 1];
-        const readyTag = unlockedTier >= guideTier ? 'SẴN SÀNG' : 'CẦN ' + (guideTier * 100) + ' NỘ';
+        const readyTag = freeGuide ? 'MIỄN PHÍ' : unlockedTier >= guideTier ? 'SẴN SÀNG' : 'CẦN ' + (guideTier * 100) + ' NỘ';
         const modePrefix = inBeastForm ? 'Linh Thú · Ấn ' : 'Ấn ';
         label(cardTitle, modePrefix + meta.roman + ' · ' + meta.label + ' [' + readyTag + ']');
         label(cardLeft, meta.left);
@@ -202,7 +209,7 @@ export function createSealGuideHUD(hud, campaign, bindings) {
           selection.cdSec > 0 ? 'Hồi ' + selection.cdSec.toFixed(1) + 's' : 'Giữ ' + Math.round(selection.progress * 100) + '%');
       }
       label(cast, message);
-      const compact = channel ? channel.name + ' · ' + channel.left.toFixed(1) + 's' : message;
+      const compact = bonus ? 'III · '+bonus.name+' miễn phí' : channel ? channel.name + ' · ' + channel.left.toFixed(1) + 's' : message;
       if (cast.dataset.compact !== compact) cast.dataset.compact = compact;
       const progress = channel
         ? (channel.form ? Math.min(1, channel.left / 120) : channel.hits / channel.total)

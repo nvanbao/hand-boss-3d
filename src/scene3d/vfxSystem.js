@@ -114,8 +114,13 @@ export function createVFXSystem(scene,lighting) {
       spawnRing(anchor.clone().setY(.12),color,11,1.2,true);
       spawnSparks(anchor,color,22);
     },
-    spiritImpact(target,fox,final) {
-      const color=fox ? 0xffae52 : 0xbf98ff;
+    spiritImpact(target,fox,final,mode) {
+      if(mode==='blackfire'){
+        lighting?.strike(target,0xa852ff,.65);
+        spawnRing(target,0xc788ff,2.7,.26);
+        return;
+      }
+      const color=mode==='hunt' ? 0x60ffd4 : mode==='dive' ? 0x87ebff : fox ? 0xffae52 : 0xbf98ff;
       lighting?.strike(target,color,final ? 1.2 : .63);
       spawnRing(target,color,final ? 6 : 2.5,.36);
       spawnSparks(target,color,final ? 27 : 10);
@@ -253,9 +258,28 @@ export function createVFXSystem(scene,lighting) {
         true
       );
     },
-    spawnBladeContact(point,heavy) {
-      lighting?.strike(point,heavy ? 0xffc153 : 0x66f5ff,heavy ? 1 : .55);
-      spawnSparks(point,heavy ? 0xffc153 : 0x66f5ff,heavy ? 22 : 11);
+    spawnMuzzleFlash(from,to,step){
+      const tint=step===1 ? 0xbb8bff : 0x76ecff;
+      waves.ring(from,tint,step===2 ? 2.2 : 1.14,.16);
+      const end=from.clone().lerp(to,.31);
+      channels.lightning(from,end,tint,.047,.15,step+1);
+      if(step===2) channels.lightning(from,to,0xfff6b3,.066,.23,5);
+    },
+    spawnBladeContact(point,heavy,hero,step,from){
+      const flame=hero==='flame';
+      const tint=flame ? 0xff6524 : step===1 ? 0xa5baff : 0x66f5ff;
+      lighting?.strike(point,tint,heavy ? .93 : .48);
+      spawnSparks(point,tint,heavy ? 22 : 11);
+      if(!from) return;
+      if(flame && step===0){
+        waves.ring(point,0xffb537,2.18,.2);
+        spawnSparks(from,0xffbc45,7);
+      }else{
+        const angle=step===2 ? 1.52 : step===1 ? -.64 : .74;
+        waves.slash(from,point,tint,angle,heavy ? 1.72 : 1.16,.19);
+        if(step===2 && flame) channels.pillar(point,0xff5923,.37,4.4,.29);
+        if(step===2 && !flame) waves.slash(from,point,0xd3fdff,-.45,1.32,.26);
+      }
     },
     spawnSlashArc(from, to, angle = 0, color = 0x67e8f9, radius = 1.15) {
       waves.slash(from,to,color,angle,radius,.3);
@@ -263,8 +287,13 @@ export function createVFXSystem(scene,lighting) {
     spawnSpiritBasicAttack(from, to, beast, heavy, chain = 0, onHit) {
       beastVFX.spawnBasicCombo(from, to, beast, heavy, chain, onHit);
     },
-    spawnBeastArtHit(from, to, beast, tier, index, final) {
-      beastVFX.spawnBeastArtHit(from, to, beast, tier, index, final);
+    blackFireTick(target,final){
+      arrows.ignite(target,final ? .67 : .44);
+      spawnSparks(target,0xbf61ff,final ? 19 : 7);
+      if(final) waves.halo(target,0xd244ff,4.5,.41,.32,.11);
+    },
+    spawnBeastArtHit(from, to, beast, tier, index, final, mode) {
+      beastVFX.spawnBeastArtHit(from, to, beast, tier, index, final, mode);
     },
     spawnBeastParryCounter(from, to, beast) {
       beastVFX.spawnParryCounter(from, to, beast);

@@ -121,8 +121,8 @@ export function createShowcasePerformance({playerRig,bossRig,spirits,cameraFX,gr
         const aim=point(2.8,index===1 ? 2.95 : 1.45,3.5);
         arrows.shoot(start,aim,index+1,.21,()=>{
           particles.spawnSparks(aim,gold,final ? 21 : 9);
-          waves.halo(aim,0xff6929,2.4,.33,.3,.6);
-        });
+          waves.halo(aim,final ? 0xbd66ff : 0xff6929,2.4,.33,.3,.6);
+        },final);
         return;
       }else{
         waves.slash(start,end,tint,final ? (isFlame ? 1.54 : 0) : side*.79,beast ? 2.2 : .84,.36);

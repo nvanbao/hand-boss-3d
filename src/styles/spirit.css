@@ -188,3 +188,9 @@
 @media (max-height: 30rem) {
   .spirit-status { top: 19%; }
 }
+.spirit-keys button.free-seal:enabled {
+  color: #ffedff;
+  border-color: #ea9fff;
+  background: linear-gradient(135deg,#65287e,#251139 80%);
+  box-shadow: inset 0 -.15rem #ed8cff, 0 0 .55rem #bd46ff61;
+}
