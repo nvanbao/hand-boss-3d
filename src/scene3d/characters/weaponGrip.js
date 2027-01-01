@@ -1,23 +1,37 @@
-// The grip axis is local Y. Keep four separate curled fingers outside the
-// shaft and close the thumb over the index finger on the opposite side.
+// Axis Y is the handle. Fingers curl around the shaft from the back of
+// the hand. A continuous palm and wrist cuff support the knuckle plates.
 export function weaponGrip(b,side,fire=false){
-  const leather=fire ? 0x711319 : 0x211929;
-  const knuckle=fire ? 0xd33912 : 0x807188;
-  const rim=fire ? 0xff9334 : 0xd9ad80;
-  const size=fire ? 1.23 : 1;
-  function cord(points,widths,color,heat=0){
+  const glove=fire ? 0x701222 : 0x211627;
+  const plate=fire ? 0xc43511 : 0x81455b;
+  const trim=fire ? 0xff9328 : 0xffce8a;
+  const size=fire ? 1.18 : 1;
+  function form(points,widths,color,heat=0,steps=9){
     b.tube(points.map(([x,y,z])=>[x*side*size,y*size,z*size]),
-      widths.map(r=>r*size),{radialSegs:7,tubularSegs:11,colorFn:()=>color,energyFn:()=>heat});
+      widths.map(r=>r*size),{radialSegs:7,tubularSegs:steps,colorFn:()=>color,energyFn:()=>heat});
   }
-  b.orb(side*.026*size,0,-.096*size,.126*size,.153*size,.084*size,leather,0,12,8);
+  b.orb(side*.021*size,0,-.106*size,.121*size,.15*size,.091*size,glove,.03,14,9);
+  form([[0,0,-.223],[0,0,-.15],[.035,0,-.073]],[.084,.107,.112],glove);
+  // Back plate, flared toward the knuckles.
+  b.patch(9,7,(u,v)=>{
+    const a=(u-.5)*2.16;
+    return [side*size*(.018+(.114+.02*v)*Math.cos(a)),
+      size*(.149+.018*v)*Math.sin(a),size*(-.169+.203*v-.042*Math.abs(a))];
+  },plate,-1);
   for(let i=0;i<4;i++){
-    const y=.104-.069*i, w=1-.045*i;
-    cord([[.065,y,-.116],[.112*w,y,-.042],[.106*w,y,.058],
-      [.039,y-.007,.104],[-.046,y-.012,.085],[-.067,y-.016,.041]],
-      [.042,.041,.037,.034,.03,.018],knuckle,.035);
-    cord([[.104*w,y+.014,.073],[.067,y+.012,.118],[.003,y+.006,.127]],
-      [.005,.009,.003],rim,fire ? .34 : .05);
+    const y=.105-.07*i, k=1-.047*i;
+    form([[.077,y,-.103],[.119*k,y,-.025],[.102*k,y,.065],
+      [.031,y-.006,.105],[-.051,y-.008,.078],[-.072,y-.01,.012]],
+      [.043,.042,.038,.036,.03,.02],glove);
+    form([[.116*k,y,-.027],[.121*k,y,.032],[.085*k,y,.088]],
+      [.039,.041,.03],plate,.14,6);
+    form([[.075*k,y,.102],[.033,y,.121],[-.013,y,.112]],
+      [.025,.029,.021],plate,.17,6);
+    form([[.123*k,y+.019,.061],[.095*k,y+.018,.095],[.074*k,y+.014,.104]],
+      [.004,.008,.003],trim,.14,4);
   }
-  cord([[-.045,.028,-.105],[-.11,.092,-.052],[-.125,.11,.039],
-    [-.08,.071,.126],[.006,.037,.137]],[.061,.062,.052,.045,.022],knuckle,.06);
+  // Opposing thumb locks across the first two curled fingers.
+  form([[-.037,.036,-.137],[-.097,.082,-.069],[-.121,.092,.02],
+    [-.094,.071,.112],[-.02,.033,.135]],[.076,.073,.059,.048,.032],glove);
+  form([[-.133,.092,.016],[-.115,.077,.094],[-.072,.051,.135],[-.023,.033,.146]],
+    [.041,.046,.039,.021],plate,.08);
 }

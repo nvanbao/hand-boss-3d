@@ -58,6 +58,10 @@ test('both hands stay on one scythe through the entrance, wind-up and cut', () =
     rig.root.updateMatrixWorld(true);
     assert.ok(front.localToWorld(point.set(0,-1.06,0)).distanceTo(world(rear))<1e-5);
     for(const [j,hand] of [front,rear].entries()){
+      const wrist=hand.getObjectByName('reaper-fist');
+      const arm=world(hand).sub(world(hand.parent)).normalize();
+      const palm=point.set(0,0,1).transformDirection(wrist.matrixWorld);
+      assert.ok(arm.dot(palm)>.45);
       bracers.getMatrixAt(j,matrix);
       point.set(0,-.56,.179).applyMatrix4(matrix).applyMatrix4(bracers.matrixWorld);
       assert.ok(point.distanceTo(world(hand))<1e-5);
@@ -67,5 +71,50 @@ test('both hands stay on one scythe through the entrance, wind-up and cut', () =
       point.fromBufferAttribute(vertices,j).applyMatrix4(front.matrixWorld);
       assert.ok(point.distanceTo(head)>.5);
     }
+  }
+});
+
+test('the drawing arm lines up with the arrow and the string clears the face', () => {
+  const rig=createFlameQilin(new THREE.Scene());
+  const [draw,grip]=rig.strikes;
+  const nock=grip.getObjectByName('bow-nock');
+  const fingers=draw.getObjectByName('string-fingers');
+  const cords=grip.getObjectsByProperty('name','bowstring');
+  const ray=new THREE.Raycaster();
+  for(const preview of [false,true]) for(const mode of ['combo0','combo1','art3']){
+    for(const phase of [-1,-.6,-.2,0,.2,1]){
+      const force=Math.min(1,1.2-Math.abs(phase));
+      rig.pose(1,force,false,1,1,mode,phase,1/60,preview);
+      rig.root.updateMatrixWorld(true);
+      for(const cord of cords){
+        const origin=world(cord);
+        const delta=world(nock).sub(origin);
+        ray.far=delta.length();
+        ray.set(origin,delta.normalize());
+        assert.equal(ray.intersectObject(rig.head,true).length,0);
+      }
+      if(phase===-.2){
+        const axis=new THREE.Vector3(1,0,0).transformDirection(grip.matrixWorld);
+        const arm=world(draw).sub(world(draw.parent)).normalize();
+        assert.ok(arm.dot(axis)>.85);
+        assert.ok(world(grip).distanceTo(world(draw))>2);
+        assert.equal(Math.abs(fingers.rotation.y),0);
+      }else if(phase===.2){
+        assert.ok(world(nock).distanceTo(world(draw))>1);
+        assert.ok(Math.abs(fingers.rotation.y)>.9);
+      }
+    }
+  }
+});
+
+test('both luminous pupils of the blood emperor are visible through the mask', () => {
+  const {root}=createAbyssOverlord(new THREE.Scene());
+  root.updateMatrixWorld(true);
+  const mask=root.getObjectByName('sovereign-mask');
+  const forward=new THREE.Vector3(0,0,-1).transformDirection(mask.matrixWorld);
+  for(const side of [-1,1]){
+    const origin=mask.localToWorld(new THREE.Vector3(.131*side,.057,.8));
+    const [hit]=new THREE.Raycaster(origin,forward).intersectObject(mask,false);
+    assert.equal(mask.geometry.attributes.energy.getX(hit.face.a),2);
   }
 });

@@ -1,8 +1,7 @@
 import { createArmReach } from './armReach.js';
 import * as THREE from 'three';
 import { armor } from './armorGeometry.js';
-import { bloodGauntlet } from './bloodRegalia.js';
-import { weaponGrip } from './weaponGrip.js';
+import { bloodGauntlet, upperSleeve } from './bloodRegalia.js';
 
 const iron=0x483955, edge=0xf5c6a9, red=0xaa1735, brass=0xcf935a;
 const rod=(b,path,radii,color,heat=0,steps=10)=>b.tube(path,radii,{
@@ -26,9 +25,7 @@ function forge(b,shape){
   }
 }
 
-export function bloodWeapon(b,side){
-  weaponGrip(b,side);
-  if(side>0) return;
+export function bloodWeapon(b){
 
   // One long haft. The other hand sits 1.06 units below this one.
   rod(b,[[0,-1.94,0],[0,0,0],[0,1.45,0]],.049,0x211327);
@@ -69,14 +66,19 @@ export function bloodWeapon(b,side){
 }
 
 export function createBloodArms(body,material,arms){
-  const source=armor(body,material,bloodGauntlet);
-  source.removeFromParent();
-  const bracers=new THREE.InstancedMesh(source.geometry,material,2);
-  bracers.name='blood-vambraces';
-  bracers.frustumCulled=false;
-  body.add(bracers);
+  function pair(sculpt,name){
+    const source=armor(body,material,sculpt);
+    source.removeFromParent();
+    const mesh=new THREE.InstancedMesh(source.geometry,material,2);
+    mesh.name=name;
+    mesh.frustumCulled=false;
+    body.add(mesh);
+    return mesh;
+  }
+  const sleeves=pair(upperSleeve,'reaper-sleeves');
+  const bracers=pair(bloodGauntlet,'blood-vambraces');
   const solve=arms.map(({shoulder,elbow,blade})=>createArmReach(shoulder,elbow,blade));
-  const poles=arms.map(({side})=>new THREE.Vector3(.46*side,-1,-.3));
+  const poles=arms.map(({side})=>new THREE.Vector3(.92*side,-.8,-.42));
   const orientation=new THREE.Quaternion(), angle=new THREE.Euler(0,0,0,'YXZ');
   const center=new THREE.Vector3(), target=new THREE.Vector3(), matrix=new THREE.Matrix4();
   return (time,windup,action,fold,burst,reap,down)=>{
@@ -85,18 +87,20 @@ export function createBloodArms(body,material,arms){
     const wave=Math.sin(2.3*time);
     const slash=action.side<0 ? 1 : -1;
     // Draw the hook up, sweep it forward, then recover across the hips.
-    angle.set(.04-.84*strike-.045*load, .12+.46*slash*strike,
-      down ? 1.41 : .93+.048*wave-.46*load+.44*strike+.29*fold);
+    angle.set(.04-.84*strike-.045*load, .12+.28*slash*strike,
+      down ? 1.41 : 1.12+.036*wave-.51*load+.35*strike+.29*fold);
     orientation.setFromEuler(angle);
-    center.set(-.045+.095*strike,down ? .02 : .26+.032*wave+.2*load-.08*strike,.715-.075*strike);
+    center.set(-.115+.17*strike,down ? -.04 : .136+.028*wave+.28*load-.07*strike,.765-.14*strike);
     for(let i=0;i<arms.length;i++){
-      const {shoulder,elbow,side}=arms[i];
+      const {shoulder,elbow,side,fist}=arms[i];
       target.set(0,-side*.53,0).applyQuaternion(orientation).add(center);
-      solve[i](target,poles[i],orientation);
+      solve[i](target,poles[i],orientation,fist);
       shoulder.updateMatrix();
       elbow.updateMatrix();
+      sleeves.setMatrixAt(i,shoulder.matrix);
       bracers.setMatrixAt(i,matrix.multiplyMatrices(shoulder.matrix,elbow.matrix));
     }
+    sleeves.instanceMatrix.needsUpdate=true;
     bracers.instanceMatrix.needsUpdate=true;
   };
 }

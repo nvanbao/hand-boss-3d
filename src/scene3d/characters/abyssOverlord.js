@@ -5,8 +5,9 @@ import { createAbyssPlateMaterial } from './abyssPlateMaterial.js';
 import { regalia } from './regalia.js';
 import { smoothMesh } from './smoothGeometry.js';
 import { approach } from './stance.js';
+import { weaponGrip } from './weaponGrip.js';
 import { bloodWeapon, createBloodArms } from './bloodArsenal.js';
-import { bloodCuirass, bloodShoulder } from './bloodRegalia.js';
+import { bloodCuirass } from './bloodRegalia.js';
 
 const INK=0x171324, IRON=0x433954, GOLD=0xbb8445;
 const BURGUNDY=0x67102c, IVORY=0xd8bbc0;
@@ -18,6 +19,7 @@ export function createAbyssOverlord(parent) {
   const head = joint(body, 'abyss-crown', 0, 1.013, .117);
   const core = joint(body, 'abyss-heart', 0, .319, .46);
 
+  head.scale.setScalar(1.11);
   armor(body, material, bloodCuirass);
   smoothMesh(head, material, sovereignHead, 'sovereign-mask');
 
@@ -37,10 +39,12 @@ export function createAbyssOverlord(parent) {
     const elbow = joint(shoulder, 'abyss-elbow', side * .1, -.517, .04);
     const blade = joint(elbow, 'abyss-blade', 0, -.56, .179);
 
-    armor(shoulder, material, g => bloodShoulder(g, side));
-    smoothMesh(blade,material,b=>bloodWeapon(b,side),side<0 ? 'crescent-scythe' : 'haft-grip');
-    if(side<0) edgeTrail=createSwordTrail(parent,blade,-.32,-1.4);
-    arms.push({ shoulder, elbow, blade, side });
+    const fist=smoothMesh(blade,material,b=>weaponGrip(b,side),'reaper-fist');
+    if(side<0){
+      smoothMesh(blade,material,bloodWeapon,'crescent-scythe');
+      edgeTrail=createSwordTrail(parent,blade,-.32,-1.4);
+    }
+    arms.push({ shoulder, elbow, blade, fist, side });
   }
 
   const wield=createBloodArms(body,material,arms);

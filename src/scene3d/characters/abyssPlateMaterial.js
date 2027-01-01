@@ -96,7 +96,9 @@ export function createAbyssPlateMaterial() {
         vec3 col = vPaint * (vec3(0.24, 0.19, 0.29) + key * vec3(0.88, 0.83, 0.96)) * ao;
         col += vec3(0.18, 0.03, 0.06) * backLight * backLight * 0.45;
 
-        if(vEnergy < -8.5){
+        if(vEnergy > 1.9){
+          col=vec3(1.6,.89,.43);
+        }else if(vEnergy < -8.5){
           if(vEnergy< -9.5 && phase>.59+.021*(-vEnergy-10.)) discard;
           col=vPaint*(.42+.56*key);
           float seam=min(min(vUv.x,1.-vUv.x),vUv.y);

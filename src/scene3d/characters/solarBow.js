@@ -10,7 +10,6 @@ function line(b,points,radii,color,heat=.1,steps=14){
 }
 
 function sunbow(b){
-  weaponGrip(b,1,true);
   line(b,[[0,-.36,0],[0,.36,0]],.057,dark);
   for(const s of [-1,1]){
     const limb=[[0,.22*s,0],[.095,.46*s,0],[.064,.78*s,0],[-.24,1.17*s,0],
@@ -31,22 +30,37 @@ function sunbow(b){
     line(b,[[.01,.22*s,0],[.2,.33*s,0],[.32,.56*s,0]],[.044,.064,.001],gold,.64);
   }
 }
-function drawFingers(b){
-  b.orb(-.095,0,-.038,.124,.139,.098,dark,.06);
-  for(let i=0;i<4;i++){
-    const y=(1.5-i)*.071;
-    line(b,[[-.13,y,.006],[-.073,y,.077],[.057,y,.064],[.066,y,-.018],[.011,y,-.054]],
-      [.045,.044,.034,.03,.017],red,.1);
+// Three-finger archery release. The index sits above the nock, the
+// middle and ring fingers below it. The little finger stays folded.
+function drawingGlove(b){
+  b.orb(-.179,-.038,.008,.129,.141,.085,dark,.03,14,8);
+  line(b,[[-.261,-.047,.011],[-.172,-.02,.063],[-.111,.006,.063]],
+    [.064,.077,.052],red,.08);
+  line(b,[[-.161,-.114,.057],[-.098,-.152,.072],[-.056,-.139,.008],[-.1,-.117,-.019]],
+    [.032,.03,.024,.017],red,.07);
+  line(b,[[-.239,.009,-.04],[-.165,.082,-.078],[-.085,.099,-.063],[-.045,.094,-.022]],
+    [.055,.047,.033,.016],red,.12);
+  line(b,[[-.226,-.011,.118],[-.174,.024,.14],[-.129,.026,.117]],
+    [.004,.012,.002],gold,.74);
+}
+
+function hookedFingers(b){
+  for(const y of [.076,-.047,-.104]){
+    line(b,[[0,y,.005],[.063,y,.014],[.136,y,-.017],[.147,y,-.089],[.105,y,-.126]],
+      [.038,.035,.032,.028,.018],red,.1);
+    line(b,[[.028,y+.008,.035],[.059,y+.008,.048],[.096,y+.006,.04]],
+      [.004,.009,.003],gold,.45,5);
   }
-  line(b,[[-.104,.096,-.096],[.014,.152,-.032],[.018,.097,.074],[-.035,.042,.102]],
-    [.064,.054,.041,.02],red,.23);
 }
 
 export function createSolarBow(arms,material){
   const [draw,grip]=arms;
   const aim=arms.map(a=>createArmReach(a.shoulder,a.elbow,a.hand));
-  const poles=[new THREE.Vector3(-1,-.38,-.4),new THREE.Vector3(.8,-.37,0)];
-  smoothMesh(draw.hand,material,drawFingers,'string-fingers');
+  const poles=[new THREE.Vector3(-1,-.27,-.05),new THREE.Vector3(.55,-1,-.24)];
+  smoothMesh(draw.hand,material,drawingGlove,'drawing-glove');
+  const fingers=smoothMesh(draw.hand,material,hookedFingers,'string-fingers');
+  fingers.position.set(-.102,0,.052);
+  const fist=smoothMesh(grip.hand,material,b=>weaponGrip(b,1,true),'bow-fist');
   smoothMesh(grip.hand,material,sunbow,'solar-bow');
   const arrow=joint(grip.hand,'nocked-arrow');
   smoothMesh(arrow,material,b=>{
@@ -69,13 +83,17 @@ export function createSolarBow(arms,material){
     const heavy=mode==='combo2'||mode==='art3';
     const raised=mode==='combo1'||mode==='art2';
     const release=THREE.MathUtils.smoothstep(phase,-.12,.08);
-    const drawPower=force*(1-release);
-    const length=1.18+.73*drawPower-.65*force*release;
-    const lift=raised ? .38 : heavy ? .12 : .02;
-    angle.set(-.08+.14*force,-.17-.23*force,-.27+.32*force+.035*Math.sin(2*time)+lift*force);
+    const loose=force*release;
+    // Aim with the shoulder open and the nock beside the cheek. The draw
+    // hand follows through behind the jaw as the string springs forward.
+    const drawLength=1.91+.265*force;
+    const length=drawLength+(.55-drawLength)*loose;
+    const lift=raised ? .18 : heavy ? .06 : .015;
+    // Cant the top limb out so the taut string clears the mask.
+    angle.set(.22+.055*force,-.125-.048*force,-.12+.013*Math.sin(2*time)+(.084+lift)*force);
     rotation.setFromEuler(angle);
-    position.set(1.49-.085*force,.47+.455*force,.61+.31*force);
-    aim[1](position,poles[1],rotation);
+    position.set(1.57+.08*force,.597+(.362+lift)*force,.78+.04*force);
+    aim[1](position,poles[1],rotation,fist);
     nock.position.set(-length,.21,.074);
     arrow.position.copy(nock.position);
     arrow.visible=release<.64 || force<.18;
@@ -86,9 +104,11 @@ export function createSolarBow(arms,material){
     }
     // Release the string and leave the drawing hand by the cheek.
     delta.copy(nock.position);
-    delta.x-=force*release*1.12;
-    delta.z+=force*release*.13;
+    delta.x=-drawLength-.16*loose;
+    delta.z+=.058*loose;
     position.add(delta.applyQuaternion(rotation));
+    poles[0].y=-.27+.42*force;
     aim[0](position,poles[0],rotation);
+    fingers.rotation.y=-1.08*loose;
   };
 }
